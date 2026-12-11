@@ -36,7 +36,7 @@ flowchart LR
 ### 1. インストール
 
 ```bash
-git clone https://github.com/YOUR-ORG/tsumugi.git
+git clone https://github.com/togakyo/tsumugi.git
 cd tsumugi
 python3 -m venv ~/.venvs/tsumugi
 ~/.venvs/tsumugi/bin/pip install .

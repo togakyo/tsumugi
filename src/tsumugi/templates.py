@@ -80,7 +80,7 @@ jobs:
           node-version: "22"
       - name: Install tools
         run: |
-          pip install "git+https://github.com/YOUR-ORG/tsumugi.git"
+          pip install "git+https://github.com/togakyo/tsumugi.git"
           npm install -g @github/copilot
       - name: Mine review comments and propose
         env:
