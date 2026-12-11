@@ -1,0 +1,112 @@
+import http.client
+import json
+import threading
+from unittest.mock import patch
+
+from helpers import TsumugiTestCase
+from tsumugi.dashboard import create_server
+from tsumugi.pipeline import save_proposals
+from tsumugi.proposals import Proposal
+from tsumugi.service import ReadService
+from tsumugi.store import Store
+from tsumugi.cli import main
+
+
+class DashboardTest(TsumugiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.register()
+        self.p = Proposal('instruction', 'logging <img src=x onerror=alert(1)>', 'logging', '- LOG_INFO')
+        self.q = Proposal('hook', 'format', 'format', hook={'event':'Stop','command':'make fmt'})
+        save_proposals(self.repo, [self.p,self.q], 'heuristic')
+        self.server, self.token = create_server(self.repo)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.stop()
+        super().tearDown()
+
+    def stop(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=3)
+
+    def request(self, path, *, auth=True, method='GET', headers=None):
+        h = {'Authorization':'Bearer '+self.token} if auth else {}
+        h.update(headers or {})
+        conn = http.client.HTTPConnection('127.0.0.1', self.server.server_port, timeout=4)
+        try:
+            conn.request(method, path, headers=h)
+            r = conn.getresponse()
+            return r.status, dict(r.getheaders()), r.read()
+        finally:
+            conn.close()
+
+    def data(self, path):
+        status, _, body = self.request(path)
+        self.assertEqual(status,200,body)
+        return json.loads(body)
+
+    def test_assets_and_headers(self):
+        status, h, body = self.request('/',auth=False)
+        self.assertEqual(status,200)
+        self.assertIn(b'tsumugi',body)
+        self.assertEqual(h['Cache-Control'],'no-store')
+        self.assertIn("frame-ancestors 'none'",h['Content-Security-Policy'])
+        for path in ['/app.js','/style.css']:
+            self.assertEqual(self.request(path,auth=False)[0],200)
+        self.assertEqual(self.server.server_address[0],'127.0.0.1')
+
+    def test_api_authentication(self):
+        for route in ['/api/dashboard','/api/overview','/api/proposals','/api/history','/api/proposal?id='+self.p.id]:
+            self.assertEqual(self.request(route,auth=False)[0],401)
+            self.assertEqual(self.request(route,headers={'Authorization':'Bearer wrong'})[0],401)
+
+    def test_cross_origin_and_host_rejected(self):
+        for headers in [{'Host':'evil.invalid'}, {'Origin':'https://evil.invalid'}, {'Sec-Fetch-Site':'cross-site'}]:
+            self.assertEqual(self.request('/api/proposals',headers=headers)[0],403)
+
+    def test_no_mutating_routes_or_arbitrary_file_access(self):
+        for method in ['POST','PUT','PATCH','DELETE']:
+            self.assertEqual(self.request('/api/proposal?id='+self.p.id,method=method)[0],405)
+        for route in ['/../../README.md','/api/proposal?id=../../README.md','/api/history?repo=/tmp']:
+            self.assertEqual(self.request(route)[0],404)
+
+    def test_overview_list_detail_and_history(self):
+        self.assertEqual(self.data('/api/overview')['proposal_count'],2)
+        combined=self.data('/api/dashboard')
+        self.assertEqual(combined['overview']['proposal_count'],len(combined['proposals']))
+        rows=self.data('/api/proposals')
+        self.assertEqual(rows,ReadService(self.repo).list())
+        data=self.data('/api/proposal?id='+self.p.id)
+        self.assertEqual(data['id'],self.p.id)
+        self.assertIn('LOG_INFO',next(iter(data['diffs'].values())))
+        self.assertTrue(self.data('/api/proposal?id='+self.q.id)['policy_issue'])
+        self.assertEqual(self.data('/api/history')['deployments'],[])
+        self.assertFalse((self.repo/'.github').exists())
+        self.assertEqual(Store().proposals(str(self.repo)),[])
+
+    def test_cli_approval_visible_and_revision_change(self):
+        revision=self.data('/api/proposal?id='+self.p.id)['revision']
+        self.assertEqual(main(['accept',self.p.id,'--revision',revision,'--repo',str(self.repo)]),0)
+        self.assertEqual(self.data('/api/proposal?id='+self.p.id)['review_status'],'accepted')
+        self.p.content='changed';save_proposals(self.repo,[self.p],'heuristic')
+        self.assertEqual(self.data('/api/proposal?id='+self.p.id)['review_status'],'pending')
+
+    def test_conflict_preview_and_interrupted_journal(self):
+        target=self.repo/'.github/instructions/logging.instructions.md'
+        target.parent.mkdir(parents=True);target.write_text('human')
+        data=self.data('/api/proposal?id='+self.p.id)
+        self.assertIn('.github/instructions/logging.instructions.md',data['conflicts'])
+        store=Store()
+        with store.conn:
+            store.conn.execute('INSERT INTO deployments VALUES (?,?,?,?,?)',('test',str(self.repo),1,'writing','{}'))
+        store.close()
+        self.assertEqual(self.data('/api/overview')['incomplete'][0]['id'],'test')
+
+    def test_missing_proposals_is_empty_and_malformed_is_error(self):
+        file=self.repo/'.tsumugi/proposals.json';file.unlink()
+        self.assertEqual(self.data('/api/proposals'),[])
+        file.write_text('invalid')
+        self.assertEqual(self.request('/api/proposals')[0],409)

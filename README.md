@@ -1,0 +1,298 @@
+# tsumugi（紡ぎ）
+
+GitHub Copilot とのやり取りを手元で常駐して集め、**エージェント向けの指示文・スキル・hooks・CIでCopilotを使うワークフロー**の下書きと、**ハーネス設計レポート**を自動で作るツールです。
+
+- 「同じ指摘を何度もしている」→ 指示ファイル（`.github/instructions/*.instructions.md`）
+- 「同じ依頼を何度もしている」→ スキル（`.github/skills/*/SKILL.md`）
+- 「同じコマンドが失敗して、別のコマンドで直している」→ 指示ファイル
+- 「エージェントが毎回ビルド・テストを手で回している」→ CIワークフロー（GitHub Agentic Workflows / Actions + Copilot CLI）
+- 「フォーマッタをかけてと何度も言っている」→ hook（指示より確実に強制）
+- 承認待ち・検証漏れ・文脈の圧迫・秘密情報の混入 → ハーネス設計レポートの所見
+
+生成物はすべて**下書き**です。人がレビューしてから取り込みます。
+
+```mermaid
+flowchart LR
+  A[VS Code Copilot Chat / Copilot CLI] -- hooks --> B[capture<br/>マスクして記録]
+  B --> C[(手元のSQLite)]
+  G[PRのレビューコメント] -. gh .-> C
+  C --> D[シグナル抽出<br/>規則ベース]
+  D --> E[提案に変換<br/>ローカルLLM / Copilot CLI / 規則ベース / VS Codeのチャット]
+  E --> F[下書き・ドラフトPR<br/>ハーネス設計レポート]
+```
+
+## 特徴
+
+- **ログを手元から出さない**：会話はマスクしてから手元の SQLite に保存します。外に出るのは、人がレビューする提案（PR）だけです。
+- **ローカルLLMで完結できる**：Ollama / LM Studio / Foundry Local など OpenAI 互換APIを直接呼べます。VS Code のチャットでローカルモデルを選んで仕上げることもできます。
+- **小さなモデルでも動く設計**：集計・クラスタリング・候補出しは規則ベースで行い、LLMにはシグナル1件ずつ小さな質問を投げます。JSONが崩れても規則ベースの下書きに戻ります。
+- **公式の仕組みだけで収集**：Copilot の hooks（VS Code と Copilot CLI で共通）を使います。非公開の保存形式を読むのは、過去分の取り込み（実験的）だけです。
+- **ハーネス設計の観点で整理**：コンテキスト／ツールと権限／検証／人の介在／コスト／観測／安全の7観点（設定で差し替え可）でスコアカードを出します。
+
+依存は Python 3.10+ の標準ライブラリのみです（3.10 では `tomli` を使います）。
+
+## クイックスタート
+
+### 1. インストール
+
+```bash
+git clone https://github.com/YOUR-ORG/tsumugi.git
+cd tsumugi
+python3 -m venv ~/.venvs/tsumugi
+~/.venvs/tsumugi/bin/pip install .
+mkdir -p ~/.local/bin && ln -sf ~/.venvs/tsumugi/bin/tsumugi ~/.local/bin/tsumugi
+```
+
+### 2. デモで流れを見る
+
+サンプルの会話（架空の車載メディアプレーヤーのC++リポジトリ）で、収集から提案・レポートまでを一通り動かします。
+
+```bash
+tsumugi demo                                   # LLMなし（規則ベース）
+tsumugi demo --engine openai --model qwen2.5-coder:7b   # ローカルLLM（Ollama）で
+```
+
+出力例は [docs/examples/HARNESS_REPORT.sample.md](docs/examples/HARNESS_REPORT.sample.md) にあります。
+
+### 3. 自分のリポジトリで有効にする
+
+```bash
+cd ~/work/your-repo
+tsumugi init
+```
+
+`init` は次のファイルを作ります。どれも `.git/info/exclude` に登録するので、**git には入りません**（チームに影響しません）。
+
+| ファイル | 役割 |
+|---|---|
+| `.tsumugi/config.toml` | このリポジトリ用の設定 |
+| `.github/hooks/tsumugi-capture.json` | 収集用 hooks（VS Code の Local / Copilot harness、Copilot CLI 共通の形式） |
+| `.github/hooks/tsumugi-capture-copilot.json` | Copilot ランタイム専用イベント（失敗・エラー・承認要求・終了） |
+| `.github/prompts/tsumugi-distill.prompt.md` / `.github/skills/tsumugi-distill/SKILL.md` | VS Code のチャットで仕上げるときに使う `/tsumugi-distill` |
+
+あとは普段どおり Copilot を使い、記録されているかを確認します。
+
+```bash
+tsumugi status
+```
+
+### 4. 提案を作る
+
+```bash
+tsumugi run            # 取り込み → 分析 → 提案 → .tsumugi/out/ に下書き → レポート
+```
+
+`.tsumugi/out/run-*/` の下書きを見て、使うものだけ取り込みます。`tsumugi list` と `tsumugi show <ID>` で確認し、`tsumugi accept <ID>` で現リビジョンを採用してから、`tsumugi apply --mode write --id <ID>` で新規ファイルだけを作成します。`--mode pr --id <ID>` はローカルブランチを作成し、明示的な `--publish` の場合だけ push / PR 作成を試みます。Hook / Workflow は下書きのみです。
+
+### 5. 常駐させる
+
+```bash
+tsumugi systemd install
+systemctl --user daemon-reload && systemctl --user enable --now tsumugi
+journalctl --user -u tsumugi -f
+```
+
+常駐プロセスは2分ごとに記録を取り込みます。前回から24時間以上たち、新しいプロンプトが10件以上たまったリポジトリについて、提案サイクルを回します（`[daemon]` で変更できます）。
+
+## ローカルLLMで試す
+
+### A. VS Code のチャットで仕上げる（設定不要）
+
+VS Code のモデル選択でローカルモデル（Ollama / Foundry Local / 内蔵の on-device モデルなど）を選んだまま実行します。
+
+```bash
+tsumugi distill --engine vscode    # .tsumugi/digest.md を作る
+# VS Code のチャットで /tsumugi-distill を実行 → .tsumugi/proposals.json ができる
+tsumugi apply                      # 下書きとレポートを作る
+```
+
+VS Code 内蔵の on-device モデルのように外部APIを持たないモデルでも、この方法なら使えます。
+
+### B. 常駐側から直接呼ぶ（自動化向け）
+
+`.tsumugi/config.toml`：
+
+```toml
+[engine]
+kind = "openai"
+base_url = "http://localhost:11434/v1"   # Ollama。LM Studio は http://localhost:1234/v1
+model = "qwen2.5-coder:7b"               # ollama list の名前
+```
+
+`tsumugi status` で接続を確認できます。`kind = "auto"` のままでも、`model` が設定されていて接続できれば使われます。接続できなければ規則ベースで続けます。
+
+> **外部LLMへの送信は既定で禁止です。** `copilot-cli` や非ループバックの OpenAI 互換APIを使うにはユーザー管理のグローバル設定で `[engine] allow_external = true` と対応する `kind`・`base_url` の設定が必要です（リポジトリ側の `kind`・`base_url` も一致させるか削除します）。VS Codeへの手動ハンドオフは選択したモデルの送信設定を別途確認してください。
+
+### VS Code の hooks について（重要）
+
+- VS Code では、hooks は選択中の **harness** に従います。BYOK のローカルモデルは **Local harness** でそのまま使えます（2027年2月に削除予定）。**Copilot harness** で使うには `chat.agentHost.byokModels.enabled`（実験的）が必要です。
+- tsumugi はどちらの harness でも拾えるように、PascalCase の共通イベントを1ファイルに、Copilot 専用イベントを別ファイルに分けて入れます。同じイベントが二重に届いた場合は、取り込み時に重複を除きます。
+- hooks は VS Code ではプレビュー機能です。記録されないときは、ワークスペースの信頼、`chat.useHooks`、組織ポリシー（`ChatHooks`、BYOK ポリシー）を確認してください。
+- Copilot CLI をどのリポジトリでも記録したい場合は、`tsumugi init --user-hooks` を使います。`~/.copilot/hooks/` に入り、登録したリポジトリの中の会話だけを記録します。
+
+## コマンド
+
+| コマンド | 内容 |
+|---|---|
+| `tsumugi init [--user-hooks] [--no-hooks]` | リポジトリを登録し、設定・収集hooks・`/tsumugi-distill` を置く |
+| `tsumugi status` | 記録件数・hooks・エンジン接続・常駐の状態・直近のエラー |
+| `tsumugi run [--engine …] [--mode stage]` | 1サイクル実行 |
+| `tsumugi analyze` | シグナル抽出と `.tsumugi/digest.md` の作成だけ |
+| `tsumugi distill [--engine …]` | 提案を `.tsumugi/proposals.json` に保存 |
+| `tsumugi apply [--mode …] [--id ID / --all] [--publish] [--proposals FILE]` | 提案から下書き／PR／レポートを作る |
+| `tsumugi report` | レポートだけ作り直す |
+| `tsumugi reject <ID>` / `accept <ID>` | 提案を却下（同じシグナルは次回から出ない）／採用 |
+| `tsumugi import --copilot-sessions` | `~/.copilot/session-state` から過去分を取り込む（実験的） |
+| `tsumugi import FILE…` | VS Code のチャットのエクスポート（JSON）や `copilot --share` の Markdown を取り込む |
+| `tsumugi review-mine [--since-days N]` | マージ済みPRのレビューコメントを取り込む（`gh` が必要） |
+| `tsumugi hooks install\|uninstall\|status [--scope workspace\|user\|all]` | 収集hooksの管理 |
+| `tsumugi daemon [--once]` / `tsumugi systemd install` | 常駐 |
+| `tsumugi ci scaffold` | GitHub 側で毎週レビュー指摘を集めてPRを作るワークフローの雛形 |
+| `tsumugi demo [--engine …] [--model …]` | サンプルで試す |
+
+## 何を見つけるか（シグナル）
+
+| シグナル | 検出のしかた | 主な提案 |
+|---|---|---|
+| 繰り返しの指摘 | 「〜じゃなくて」「禁止」「必ず」「don't」などを含む文を、識別子・カタカナ語・漢字語の重なりでまとめる（2回以上） | 指示ファイル（対象ファイルは編集履歴から `applyTo` を推定）。フォーマッタ系なら hook |
+| 既存の指示が効いていない | 上の指摘が既存の指示ファイルの記述と重なる | 対象を絞った指示として切り出す |
+| 繰り返しの依頼 | 似たプロンプトが3回以上・2セッション以上 | スキル |
+| ツールの失敗 | 同じコマンド／同じエラーの失敗が2回以上。直後に成功した別コマンドも記録 | 「AではなくBを使う」指示 |
+| 承認待ち | 同じ操作の許可要求が3回以上 | 危険な操作（`git push` など）は「人が行う」指示、安全な操作は許可リスト |
+| 検証漏れ | 最後の編集の後にビルド／テストが走っていないセッション | 「変更後は必ず検証」指示 |
+| 繰り返しのコマンド | エージェントが同じビルド／テストを何度も手で実行 | CI ワークフロー |
+| 文脈の圧迫 | コンテキスト圧縮や長いセッション | 所見（タスク分割・スキル化） |
+| 秘密情報 | 保存前のマスクで見つかった件数 | 所見 |
+| レビュー指摘 | PR のレビューコメントで同じ趣旨が繰り返される | 指示ファイル |
+
+詳しくは [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
+
+## CI との組み合わせ
+
+- 生成される CI ワークフローは、既定で [GitHub Agentic Workflows](https://github.github.com/gh-aw/) 形式（`.github/workflows/tsumugi-*.md`）です。権限は読み取りのみで、書き込みは safe-outputs 経由になります。`gh aw compile` で `.lock.yml` を作ってからコミットしてください。
+- gh-aw を使えない環境では `ci_style = "actions"` にします。Copilot CLI を直接呼ぶ通常の Actions YAML になり、`secrets.COPILOT_GITHUB_TOKEN` が必要です。
+- `tsumugi ci scaffold` で作るワークフローは、GitHub 側で毎週マージ済みPRのレビュー指摘を集め、ドラフトPRで指示ファイルを提案します（GitHub 側で常駐させる版）。
+
+## データの扱い
+
+- 保存場所：`~/.local/share/tsumugi/`（SQLite・hooks の受信箱）、各リポジトリの `.tsumugi/`（digest・提案・下書き・レポート）。どちらも git に入りません。
+- マスク：GitHub/OpenAI/AWS/Slack のトークン、秘密鍵、JWT、URL 内の認証情報、`password=` などの代入、メールアドレス、ホームディレクトリのパスを、**ディスクに書く前に**伏せます。社内固有のパターンは `[redact] extra_patterns` に追加できます。
+- ツールの出力は既定で1,200文字に切り詰めます。`store_tool_results = "metadata"` にすると文字数だけを残します。
+- 収集するのは登録したリポジトリ内の会話だけです。
+- LLM に渡すのは、マスク済みの抜粋とシグナルの要約だけです。
+
+## 既知の制約
+
+- hooks のイベント形式は harness ごとに異なり、VS Code ではプレビューです。tsumugi は camelCase と snake_case の両方を受け付けますが、将来の変更で取りこぼす可能性があります。
+- 応答本文は hooks に含まれないため、transcript のパスが渡されたときだけ参考として読みます（形式は非公開APIです）。
+- 規則ベースの下書きは、開発者の言い方をそのまま引用します。命令形に整えるのはLLMか人の役目です。
+- `copilot-cli` エンジンの非対話オプションは Copilot CLI のバージョンによって変わる可能性があります。
+- Linux / macOS 向けです（hooks のコマンドが sh 前提のため）。Windows は WSL で使ってください。
+
+## ほかの選択肢との関係
+
+- **Copilot Dreaming（GitHub 公式、プレビュー）**：過去のセッションとレビュー指摘からメモリを更新し、指示ファイルやスキルの変更をPRで提案します。ただし、セッション履歴の GitHub への同期、対応プランとモデル、実行ごとのクレジット消費が前提です。tsumugi は手元で完結し、CI・hooks・ハーネス設計レポートまで扱うので、併用できます。
+- **Hermes Agent（Nous Research）**：「経験からスキルを自動で作る」学習ループの発想を借りています（シグナル → スキル化、定期実行）。tsumugi はシェル権限を持つ常駐エージェントを社内で動かすのではなく、既存の Copilot の周りのハーネスを育てる方向に絞っています。
+- **kaizen-cli**：複数のコーディングエージェントのセッションを集めて振り返りを出す OSS（Rust, AGPL）です。tsumugi は Copilot 向けのカスタマイズファイルと CI の生成に特化しています。
+
+## 開発
+
+```bash
+make test        # python -m unittest（標準ライブラリのみ）
+make demo
+```
+
+ライセンス: MIT
+
+
+## v0.2.0 安全性・操作性の変更
+
+- `run` / daemon は stage のみ。`apply` の既定も stage です。旧 `outputs.mode` は CLI の自動適用には使いません。
+- `apply --id ID` は複数指定可。write/pr は `--id` または `--all` が必須。却下済みや実行可能な提案は対象外になります。
+- `list [--json]`、`show ID [--json]`、`doctor` が利用できます。`show` の差分はプレビューであり、既存ファイルの自動更新はしません。
+- 下書きは `.tsumugi/out/run-*/` に毎回保存され、以前の下書きは削除しません。表示された出力先を使ってください。
+- write は既存の異なるファイルを上書きせず、pr はベースに同名ファイルがある場合は停止します。詳細レポートはローカル保存のみです。
+- `accept` / `reject` はリポジトリごとのレビュー状態です。採用は実行許可ではありません。適用状態は別管理です。
+- 旧SQLiteは初回オープン時に自動移行します。移行前に daemon を停止し、データディレクトリをバックアップしてください。旧版の状態衝突で既に失われた情報は復元できません。
+- `allow_external = true` はユーザー管理のグローバル設定にのみ記述し、生成された文章・コマンドは必ずレビューしてください。マスクは機密性を完全保証しません。
+- 詳細な計画・既知の制約: [docs/ROADMAP.md](docs/ROADMAP.md)。
+
+
+## v0.2.1 — 安全な適用と履歴管理
+
+アップグレード前に daemon を止め、データディレクトリと `.tsumugi/` をバックアップしてください。SQLite の追加列・テーブルは自動移行されます。旧版の承認は内容と紐づいていないため、再レビューが必要です。
+
+```bash
+tsumugi list
+tsumugi show <ID>
+# show のリビジョンをコピーして指定すると、途中の内容変更を検知できます。
+tsumugi accept <ID> --revision <SHA256>
+tsumugi apply --id <ID> --mode write
+tsumugi history
+tsumugi undo <適用ID>
+```
+
+- CLI と標準の Python `apply()` は write/pr 前に現リビジョンの承認を要求します。内容・出力先・出力内容（生成日のみ除く）が変われば再承認です。内部の信頼済み呼び出しに限り `require_approval=False` が残ります。CLI には迂回オプションはありません。
+- 未承認・却下・実行可能な提案を含む write/pr バッチは全体を中止します。既存ファイルが異なる場合も write バッチ全体を中止します。
+- `undo` は v0.2.1 の write で新規作成した、内容が一致し Git 未追跡のファイルだけが対象です。既存同一ファイル、編集済み・Git 管理済みファイル、旧版の適用、PR/ブランチは対象外です。競合があれば全体を拒否します。強制終了や OS 障害時に完全なトランザクションは保証せず、`history` の `writing` / `undoing` / `failed` を確認して手動復旧してください。
+- Hook/Workflow は引き続き stage のみ。許可リスト外・シェル構文を含むコマンドは提案として残し、ファイル生成を保留します。`ci_style=actions/both` の実行ファイル生成は安全性見直しのため停止しました。GH-AW の生成物も手動レビュー必須です。
+- `hooks install/uninstall` は現在のテンプレートと異なるファイルを保護します。Python パス変更等で旧 hook が一致しない場合、バックアップ・確認後に手動で旧ファイルを移動して再インストールしてください。
+
+グローバル設定（`~/.config/tsumugi/config.toml`、または `TSUMUGI_CONFIG_HOME/config.toml`）の例:
+
+```toml
+[engine]
+kind = "openai"
+base_url = "https://your-approved-service.example/v1"
+allow_external = true
+api_key_env = "APPROVED_LLM_TOKEN"
+
+[policy]
+allowed_commands = ["cmake --build build", "ctest --test-dir build"]
+```
+
+これは外部送信を許可したい場合の例です。ローカル利用では `allow_external=false` のままにしてください。コマンドの完全一致チェックは実行サンドボックスではありません。ビルドスクリプト等が行う動作までは検証しません。外部接続の同意はユーザーのグローバル設定に限られますが、プロキシ・サービス側の再送信や信頼できないリポジトリでの作業を完全に防ぐ機構ではありません。
+
+ログ保持期間:
+
+```bash
+tsumugi clean             # 90日より古いDBイベントの削除件数プレビュー
+tsumugi clean --days 60   # 60日を指定してプレビュー
+tsumugi clean --days 60 --execute
+```
+
+明示削除後は同一リポジトリの古いイベントの再取り込みを日付で抑止します。既定期間は `[retention] event_days=90` で変更できます。自動削除・SQLiteの物理消去、元のCopilot履歴・inbox・生成レポート・下書き・バックアップの削除は行いません。
+
+詳細: [docs/ROADMAP.md](docs/ROADMAP.md)。`docs/examples/` は旧版の説明用サンプルで、現版の既定ポリシーではHook/CIのファイルは生成保留となります。
+
+## v0.3.0 — ローカルWebダッシュボード（閲覧専用）
+
+```bash
+tsumugi config-check      # 構文、既知設定の型・範囲を検証
+tsumugi run --engine heuristic
+tsumugi dashboard         # 127.0.0.1 の空きポートで起動し、ブラウザを開く
+tsumugi dashboard --no-open --port 8765  # URLを自分で開く場合
+```
+
+端末に表示する `http://127.0.0.1:<port>/#<token>` を同じPCのブラウザで開きます。URLのトークンを他人と共有しないでください。終了は Ctrl+C。ブラウザを自動で開けない環境では表示URLを手動で開きます。SSHポート転送や外部公開はサポートしません。
+
+- 保存済みイベント数、最後の記録・分析、承認状態、実行ポリシーによる生成保留、未完了の適用台帳を一覧表示します。イベント数は全期間のDB保存件数であり、分析期間内の件数ではありません。
+- 提案のタイトル・ID検索、種類・状態フィルター、根拠、リビジョン、生成予定ファイルの差分と既存ファイルとの競合を表示します。512 KB超の既存ファイルや通常ファイルでない対象の差分は表示せず競合扱いにします。
+- 適用とレビューの履歴、hook設定の状態を確認できます。`更新` は保存済みデータの再読込であり、分析・ログ取り込みを実行しません。別のCLIやdaemonによる分析中はロック解放まで待つことがあります。
+- Web UIは閲覧専用です。承認・却下・適用・取消・ログ削除・外部LLM接続を行うエンドポイントはありません。初回読込時に作業ディレクトリやSQLiteスキーマが初期化・移行される場合があります。
+- 起動ごとのランダムなトークンをBearerヘッダーで要求し、127.0.0.1限定のbind、Host/Origin検査、CSP、no-store、フレーム埋込禁止、固定静的ファイルのみの配信を行います。トークンは現在のページのメモリのみ（URLフラグメントから除去）に保持します。ブラウザの再読込で失われるため画面内の「更新」を使い、再読込・別タブでは端末の元URLを開き直してください。同じPC上の悪意あるプロセス・ブラウザ拡張などに対する完全防御ではありません。
+- CLI `list` / `show` / `history` は共通の `ReadService` を利用します。提案ファイル未生成時の `list` は空の一覧になります。不正な提案データはエラーにし、旧版の状態・適用ポリシーを維持します。
+
+### 承認の取消・設定エラー
+
+```bash
+tsumugi revoke <ID> --revision <SHA256>
+```
+
+現在のリビジョンが承認済みの場合のみ `pending` に戻します。適用済みファイルは変更せず、取消が必要なら別途 `undo` を使用します。却下された提案・シグナルの抑止解除機能ではありません。
+
+設定ファイルが壊れている場合は既定値で続行せずエラーになります。既知設定の型（整数・真偽値・文字列・配列など）、許容値、範囲、カスタム正規表現を検証します。範囲外の値や数値文字列を使用していた場合は修正してください。hook入口は従来通り例外を握りつぶしてエラーを記録するため、設定が不正な間はイベントが収集されない可能性があります。`doctor` は未完了の適用台帳と不正なhook設定を警告しますが、自動復旧は行いません。
+
+### 検証範囲
+
+75件の自動テスト（HTTPサーバーの認証・Host/Origin・操作拒否・差分・状態・履歴等を含む）、デモ、JavaScript構文、wheel作成を確認しました。Chromiumでのlocalhostナビゲーションは検証環境の管理ポリシーで拒否されたため、ブラウザの描画・クリック・モバイル表示は未検証です。Copilot/VS Code/外部LLM/実GitHub PRも未検証です。既存DBは更新前にdaemonを停止し、DBと `.tsumugi/` をバックアップしてください。

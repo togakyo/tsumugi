@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tsumugi"
+version = "0.3.0"
+description = "GitHub Copilotとのやり取りを常駐で集め、指示ファイル・スキル・CIワークフローとハーネス設計レポートを提案するツール"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["tomli>=2.0; python_version < '3.11'"]
+keywords = ["github-copilot", "agent", "harness", "hooks", "ci", "local-llm"]
+
+[project.scripts]
+tsumugi = "tsumugi.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"tsumugi.dashboard" = ["static/*.html", "static/*.js", "static/*.css"]

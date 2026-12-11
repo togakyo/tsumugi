@@ -1,0 +1,549 @@
+"""Command-line interface."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shlex
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from . import __version__, hooks, paths
+from .config import DEFAULT_CONFIG_TOML, load_config, repo_config_path
+from .engines import make_engine
+from .ingest import import_copilot_sessions, import_files, ingest_all
+from .pipeline import analyze, apply, load_proposals, propose, report_only, run_cycle
+from .store import Store
+from .lifecycle import state_for, sync, history, undo
+from .templates import CI_REVIEW_MINER, SYSTEMD_UNIT
+
+
+def _repo(args: argparse.Namespace) -> Path:
+    root = Path(args.repo).resolve() if getattr(args, "repo", None) else paths.find_repo_root()
+    if root is None:
+        raise SystemExit("gitリポジトリの中で実行するか、--repo でリポジトリを指定してください。")
+    return root
+
+
+def _fmt_time(ts: float) -> str:
+    return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ts)) if ts else "-"
+
+
+def _print_progress(sig: Any, proposal: Any, entry: dict[str, Any]) -> None:
+    note = f"（LLM失敗→規則ベース: {entry['llm_error'][:60]}）" if entry.get("llm_error") else ""
+    print(f"  - {sig.kind:<19} → {proposal.kind:<11} {proposal.title[:48]} [{entry.get('engine')}] {note}")
+
+
+def _print_result(result: dict[str, Any]) -> None:
+    if result.get("handoff"):
+        print("VS Codeで仕上げる準備ができました:")
+        print(f"  1. VS Codeのチャットでモデル（ローカルLLMなど）を選び、/tsumugi-distill を実行")
+        print(f"     （digest: {result['digest']}）")
+        print("  2. .tsumugi/proposals.json ができたら `tsumugi apply`")
+        return
+    print(f"シグナル {result.get('signals', 0)} 件 → 提案 {len(result.get('proposals', []))} 件（エンジン: {result.get('engine', '-')}）")
+    if result.get("mode") == "stage":
+        print(f"下書き: {result.get('dir')}")
+    elif result.get("mode") == "write":
+        print("書き込み: " + (", ".join(result.get("written", [])) or "なし"))
+        if result.get("deployment_id"):
+            print(f"適用ID: {result['deployment_id']}（tsumugi undo {result['deployment_id']} で取消）")
+        if result.get("skipped"):
+            print("競合のためバッチ全体を中止: " + ", ".join(result["skipped"]))
+    elif result.get("mode") == "pr":
+        if result.get("pr"):
+            print(f"ドラフトPR: {result['pr']}")
+        elif result.get("note"):
+            print(result["note"])
+        else:
+            print(f"ブランチ {result.get('branch')} を作成（push: {result.get('pushed')}） {result.get('pr_error', '')}")
+    if result.get("note") and result.get("mode") == "write":
+        print(result["note"])
+    for pid, reason in result.get("blocked", {}).items():
+        print(f"対象外: {pid}: {reason}")
+    print(f"レポート: {result.get('report')}")
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    repo = _repo(args)
+    paths.repo_work_dir(repo)
+    cfg_path = repo_config_path(repo)
+    if not cfg_path.exists():
+        cfg_path.write_text(DEFAULT_CONFIG_TOML, encoding="utf-8")
+    paths.register_repo(repo)
+    print(f"tsumugi を有効にしました: {repo}")
+    print(f"  設定: {cfg_path}")
+    if args.no_hooks:
+        hooks.ensure_excludes(repo)
+    else:
+        for rel in hooks.install_workspace(repo):
+            print(f"  作成: {rel}（gitには含めません）")
+    if args.user_hooks:
+        print(f"  作成: {hooks.install_user()}（Copilot CLI 全体）")
+    print(
+        "\n次の手順:\n"
+        "  1. このリポジトリで VS Code の Copilot Chat や Copilot CLI を普段どおり使う（hooksが記録します）\n"
+        "  2. `tsumugi status` で記録されているか確認\n"
+        "  3. `tsumugi run` で提案を作る（下書きは .tsumugi/out/ に出ます）\n"
+        "ローカルLLMを使う: .tsumugi/config.toml の [engine] model を設定（Ollamaなら `ollama list` の名前）\n"
+        "VS Codeのチャットで仕上げる: `tsumugi distill --engine vscode` → チャットで /tsumugi-distill → `tsumugi apply`"
+    )
+    return 0
+
+
+def cmd_hooks(args: argparse.Namespace) -> int:
+    repo = paths.find_repo_root() if not args.repo else Path(args.repo).resolve()
+    if args.action == "install":
+        if args.scope in ("workspace", "all"):
+            if repo is None:
+                raise SystemExit("workspace スコープは git リポジトリの中で実行してください。")
+            for rel in hooks.install_workspace(repo):
+                print(f"作成: {rel}")
+            paths.register_repo(repo)
+        if args.scope in ("user", "all"):
+            print(f"作成: {hooks.install_user()}")
+    elif args.action == "uninstall":
+        for item in hooks.uninstall(repo, args.scope):
+            print(f"削除: {item}")
+    else:
+        for location, installed, note in hooks.status(repo):
+            print(f"{'✔' if installed else '·'} {location}: {note}")
+    return 0
+
+
+def cmd_capture(args: argparse.Namespace) -> int:
+    from .capture import capture_main
+
+    return capture_main(args.event)
+
+
+def cmd_ingest(args: argparse.Namespace) -> int:
+    store = Store()
+    print(json.dumps(ingest_all(store), ensure_ascii=False))
+    return 0
+
+
+def cmd_import(args: argparse.Namespace) -> int:
+    repo = _repo(args)
+    paths.register_repo(repo)
+    store = Store()
+    if args.copilot_sessions:
+        stats = import_copilot_sessions(store, repo, args.since_days, args.include_unknown)
+        print(f"Copilotセッション: {stats['sessions']} 件から {stats['imported']} 件を取り込み（対象外 {stats['skipped']}）")
+    if args.files:
+        n = import_files(store, repo, [Path(f) for f in args.files])
+        print(f"ファイルから {n} 件を取り込み")
+    return 0
+
+
+def cmd_review_mine(args: argparse.Namespace) -> int:
+    from .github_reviews import mine_reviews
+
+    repo = _repo(args)
+    paths.register_repo(repo)
+    stats = mine_reviews(repo, Store(), args.since_days, args.max_prs)
+    print(f"マージ済みPR {stats['prs']} 件 / コメント {stats['comments']} 件（新規 {stats['inserted']}）")
+    return 0
+
+
+def cmd_analyze(args: argparse.Namespace) -> int:
+    repo = _repo(args)
+    store = Store()
+    ingest_all(store)
+    analysis = analyze(repo, store)
+    st = analysis.stats
+    print(f"期間 {st['since'] or '-'} 〜 {st['until'] or '-'} / セッション {st['sessions']} / プロンプト {st['prompts']} / 失敗 {st['failures']}")
+    for i, sig in enumerate(analysis.signals, 1):
+        print(f"  S{i} [{sig.kind}] {sig.title}（{sig.count}回, 強さ {sig.strength:.1f}）")
+    print(f"digest: {paths.repo_work_dir(repo) / 'digest.md'}")
+    return 0
+
+
+def cmd_distill(args: argparse.Namespace) -> int:
+    repo = _repo(args)
+    store = Store()
+    ingest_all(store)
+    analysis = analyze(repo, store)
+    proposals, _log, label = propose(analysis, store, args.engine, _print_progress)
+    if label == "vscode":
+        _print_result({"handoff": True, "digest": str(paths.repo_work_dir(repo) / "digest.md")})
+        return 0
+    print(f"提案 {len(proposals)} 件を {paths.repo_work_dir(repo) / 'proposals.json'} に保存（エンジン: {label}）")
+    print("確認したら `tsumugi apply` で下書きを生成します。")
+    return 0
+
+
+def cmd_apply(args: argparse.Namespace) -> int:
+    repo = _repo(args)
+    store = Store()
+    cfg = load_config(repo)
+    proposals, errors, label = load_proposals(repo, cfg, Path(args.proposals) if args.proposals else None)
+    for err in errors:
+        print(f"読み飛ばし: {err}", file=sys.stderr)
+    analysis = analyze(repo, store, cfg)
+    mode = args.mode or "stage"
+    if errors:
+        return 1
+    if mode != "stage" and not (args.id or args.all):
+        raise ValueError("write/pr requires --id or --all")
+    result = apply(analysis, store, proposals, label, mode, ids=args.id, publish=args.publish, require_approval=True)
+    result.update(signals=len(analysis.signals), engine=label)
+    _print_result(result)
+    return 1 if result.get("blocked") or result.get("skipped") else 0
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    repo = _repo(args)
+    store = Store()
+    stats = ingest_all(store)
+    if stats.get("inserted"):
+        print(f"取り込み: {stats['inserted']} 件")
+    result = run_cycle(repo, store, args.engine, "stage", _print_progress)
+    _print_result(result)
+    return 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    repo = _repo(args)
+    store = Store()
+    cfg = load_config(repo)
+    ingest_all(store)
+    proposals, _errors, label = load_proposals(repo, cfg)
+    analysis = analyze(repo, store, cfg)
+    proposals = [p for p in proposals if store.proposal_status(p.fingerprint(), str(repo)) != "rejected"]
+    print(f"レポート: {report_only(analysis, proposals, label or 'heuristic')}")
+    return 0
+
+
+def _mark(args: argparse.Namespace, status: str) -> int:
+    repo = _repo(args)
+    store = Store()
+    cfg = load_config(repo)
+    proposals, errors, _ = load_proposals(repo, cfg)
+    if errors:
+        raise ValueError("; ".join(errors))
+    matches = [p for p in proposals if args.id in (p.id, p.fingerprint())]
+    if len(matches) != 1:
+        raise ValueError("proposal must exist uniquely in the current proposals.json")
+    if getattr(args, 'revision', None) and state_for(store, repo, matches[0], cfg)['revision'] != args.revision:
+        raise ValueError('proposal revision changed; review again')
+    if status == "pending" and state_for(store, repo, matches[0], cfg).get("review_status") != "accepted":
+        raise ValueError("only a currently accepted proposal can be revoked; rejection is a separate veto")
+    sync(store, repo, matches[0], cfg)
+    n = store.set_status_by_id(args.id, status, str(repo))
+    if status == "rejected":
+        path = paths.repo_work_dir(repo) / "proposals.json"
+        if path.exists():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except ValueError:
+                data = []
+            items = data.get("proposals", []) if isinstance(data, dict) else data
+            for p in items if isinstance(items, list) else []:
+                if isinstance(p, dict) and args.id in (p.get("id"), p.get("fingerprint")):
+                    for sid in p.get("evidence", []):
+                        store.set_meta(f"rejected-signal:{repo}:{sid}", "1")
+                    n = n or 1
+    print(f"{args.id}: {status}" if n else f"{args.id} が見つかりません")
+    return 0 if n else 1
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    store = Store()
+    ingest_all(store)
+    repo = paths.find_repo_root() if not args.repo else Path(args.repo).resolve()
+    print(f"tsumugi {__version__}")
+    print(f"データ: {paths.data_dir()}（全イベント {store.count_events()} 件 / 最終 {_fmt_time(store.last_event_ts())}）")
+    registry = paths.load_registry()
+    print("登録リポジトリ: " + (", ".join(registry) or "なし（tsumugi init を実行）"))
+    if repo is not None:
+        r = str(repo)
+        registered = r in registry
+        print(f"このリポジトリ: {r}{'' if registered else '（未登録: tsumugi init）'}")
+        print(f"  プロンプト {store.count_events(r, 'prompt')} / ツール {store.count_events(r, 'tool_post') + store.count_events(r, 'tool_fail')}"
+              f" / 承認要求 {store.count_events(r, 'permission')} / 最終記録 {_fmt_time(store.last_event_ts(r))}")
+        last = store.last_run(r)
+        print(f"  前回の提案サイクル: {_fmt_time(last['ts']) if last else '未実行'}")
+    print("hooks:")
+    for location, installed, note in hooks.status(repo):
+        print(f"  {'✔' if installed else '·'} {location}: {note}")
+    cfg = load_config(repo)
+    ecfg = cfg["engine"]
+    engine, kind = make_engine(ecfg)
+    detail = ""
+    if kind == "openai" and engine is not None and ecfg.get("model"):
+        from .engines import OpenAICompatEngine
+
+        ok, info = OpenAICompatEngine(ecfg).ping()
+        detail = f"{ecfg['base_url']} model={ecfg['model']} → {'接続OK' if ok else '接続できません: ' + info}"
+    elif ecfg.get("kind") == "copilot-cli" and engine is not None:
+        ok, info = engine.ping()
+        detail = info
+    print(f"エンジン: 設定={ecfg.get('kind')} / 実際={kind} {detail}")
+    if paths.status_path().exists():
+        st = json.loads(paths.status_path().read_text(encoding="utf-8"))
+        print(f"daemon: 最終ループ {_fmt_time(st.get('ts', 0))}")
+    if paths.error_log_path().exists():
+        tail = paths.error_log_path().read_text(encoding="utf-8").strip().splitlines()[-2:]
+        if tail:
+            print("最近のエラー（errors.log）:\n  " + "\n  ".join(t[:160] for t in tail))
+    return 0
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    from .service import ReadService
+    rows = ReadService(_repo(args)).list()
+    if args.json:
+        print(json.dumps(rows, ensure_ascii=False, indent=2))
+    else:
+        for r in rows:
+            print(f"{r['id']} [{r['kind']}/{r['risk']}] {r['review_status']}/{r['deploy_status']} {r['title']}")
+        if not rows:
+            print("提案はありません。tsumugi run を実行してください。")
+    return 0
+
+
+def cmd_show(args: argparse.Namespace) -> int:
+    from .service import ReadService
+    data = ReadService(_repo(args)).show(args.id)
+    issue, diffs = data['policy_issue'], data['diffs']
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(f"{data['id']} [{data['kind']}/{data['risk']}] {data['title']}\n根拠: {data['rationale']}\nシグナル: {', '.join(data['evidence'])}\n状態: {data['review_status']}/{data['deploy_status']}\nリビジョン: {data['revision']}\n{data['content']}")
+        if data['conflicts']:
+            print("既存ファイルとの競合: " + ", ".join(data['conflicts']))
+        if issue:
+            print(f"実行ファイル生成保留: {issue}")
+        for diff in diffs.values():
+            print(diff)
+    return 0
+
+
+def cmd_history(args: argparse.Namespace) -> int:
+    repo = _repo(args)
+    from .service import ReadService
+    print(json.dumps(ReadService(repo).history(), ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_undo(args: argparse.Namespace) -> int:
+    repo = _repo(args)
+    print("取消: " + ", ".join(undo(Store(), repo, args.id)))
+    return 0
+
+
+def cmd_clean(args: argparse.Namespace) -> int:
+    repo = _repo(args)
+    days = args.days if args.days is not None else load_config(repo)["retention"]["event_days"]
+    if type(days) is not int or not 1 <= days <= 3650:
+        raise ValueError("retention days must be between 1 and 3650")
+    count = Store().prune_events(str(repo), time.time() - days * 86400, execute=args.execute)
+    print(f"{'削除' if args.execute else '削除対象（プレビュー）'}: {count} 件 / {days} 日以前のDBイベント")
+    print("対象外: inbox、元のCopilotログ、生成済みレポート、下書き、バックアップ。物理的な完全消去ではありません。")
+    return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    repo = _repo(args)
+    store = Store()
+    ingest_all(store)
+    cfg = load_config(repo)
+    print("[PASS] 設定ファイルの検証")
+    print(f"[PASS] SQLite: {store.path}")
+    print(f"[{'PASS' if (repo / '.git').exists() else 'WARN'}] Git: {repo}")
+    for location, installed, note in hooks.status(repo):
+        print(f"[{'PASS' if installed and note == 'OK' else 'WARN'}] {location}: {note}")
+    count = store.count_events(str(repo))
+    print(f"[{'PASS' if count else 'WARN'}] 収集済みイベント: {count} / 最終 {_fmt_time(store.last_event_ts(str(repo)))}")
+    if not count:
+        print("  → tsumugi init を実行し、Copilotを操作してから doctor を再実行してください。")
+    for deployment in history(store, repo)['deployments']:
+        if deployment['status'] in ('writing','undoing','failed'):
+            print(f"[WARN] 未完了の適用台帳: {deployment['id']} ({deployment['status']})。history と実ファイルを確認してください。")
+    from .engines import external_allowed, local_endpoint
+    e = cfg['engine']
+    print(f"[INFO] 外部LLM送信: {'許可' if external_allowed(e) else '禁止（既定）'}")
+    if e['kind'] == 'copilot-cli' or not local_endpoint(str(e['base_url'])):
+        print("[INFO] 外部エンジンの接続確認は行いません。")
+    elif e.get('model'):
+        from .engines import OpenAICompatEngine
+        ok, detail = OpenAICompatEngine(e).ping()
+        print(f"[{'PASS' if ok else 'WARN'}] ローカルLLM: {detail}")
+    return 0
+
+
+def cmd_config_check(args: argparse.Namespace) -> int:
+    load_config(_repo(args))
+    print("[PASS] グローバル・リポジトリ設定の検証")
+    return 0
+
+
+def cmd_dashboard(args: argparse.Namespace) -> int:
+    from .dashboard import serve
+    return serve(_repo(args), args.port, not args.no_open)
+
+
+def cmd_daemon(args: argparse.Namespace) -> int:
+    from .daemon import run_daemon
+
+    return run_daemon(args.interval, args.once)
+
+
+def cmd_systemd(args: argparse.Namespace) -> int:
+    package_parent = str(Path(__file__).resolve().parent.parent)
+    unit = SYSTEMD_UNIT.format(
+        exec_start=f"{shlex.quote(sys.executable)} -m tsumugi daemon",
+        env_lines=f"Environment=PYTHONPATH={package_parent}\n" + (f"Environment=TSUMUGI_HOME={os.environ['TSUMUGI_HOME']}\n" if os.environ.get("TSUMUGI_HOME") else ""),
+    )
+    if args.action == "print":
+        print(unit)
+        return 0
+    target = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "systemd" / "user" / "tsumugi.service"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(unit, encoding="utf-8")
+    print(f"作成: {target}")
+    print("有効化: systemctl --user daemon-reload && systemctl --user enable --now tsumugi")
+    print("ログ:   journalctl --user -u tsumugi -f")
+    return 0
+
+
+def cmd_ci(args: argparse.Namespace) -> int:
+    repo = _repo(args)
+    target = repo / ".github" / "workflows" / "tsumugi-review-miner.yml"
+    if target.exists() and not args.force:
+        print(f"既にあります: {target}（上書きは --force）")
+        return 1
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(CI_REVIEW_MINER, encoding="utf-8")
+    print(f"作成: {target}")
+    print("pip install の URL と secrets.COPILOT_GITHUB_TOKEN を設定してからコミットしてください。")
+    return 0
+
+
+def cmd_demo(args: argparse.Namespace) -> int:
+    from .demo import run_demo
+
+    return run_demo(args)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="tsumugi", description="Copilotとのやり取りを集めて、ハーネス（指示・スキル・hooks・CI）の改善案を作る")
+    parser.add_argument("--version", action="version", version=f"tsumugi {__version__}")
+    sub = parser.add_subparsers(dest="cmd", metavar="<command>")
+
+    def add(name: str, func: Any, help_text: str, repo: bool = True) -> argparse.ArgumentParser:
+        p = sub.add_parser(name, help=help_text, description=help_text)
+        if repo:
+            p.add_argument("--repo", help="対象リポジトリ（既定: カレントディレクトリのリポジトリ）")
+        p.set_defaults(func=func)
+        return p
+
+    p = add("init", cmd_init, "このリポジトリで有効にする（設定・収集hooks・VS Code用プロンプト）")
+    p.add_argument("--no-hooks", action="store_true", help="収集hooksを入れない（CIなど）")
+    p.add_argument("--user-hooks", action="store_true", help="~/.copilot/hooks にも入れる（Copilot CLI 全体）")
+
+    p = add("hooks", cmd_hooks, "収集hooksの設定・削除・確認")
+    p.add_argument("action", choices=["install", "uninstall", "status"])
+    p.add_argument("--scope", choices=["workspace", "user", "all"], default="workspace")
+
+    p = add("capture", cmd_capture, "（hooksから呼ばれる）イベントを1件記録", repo=False)
+    p.add_argument("--event", required=True)
+
+    add("ingest", cmd_ingest, "記録済みイベントをストアに取り込む", repo=False)
+
+    p = add("import", cmd_import, "過去の会話を取り込む（Copilot CLIのセッション履歴・エクスポートファイル）")
+    p.add_argument("files", nargs="*", help="VS Codeのチャットエクスポート(JSON)、--share のMarkdownなど")
+    p.add_argument("--copilot-sessions", action="store_true", help="~/.copilot/session-state から取り込む（実験的）")
+    p.add_argument("--since-days", type=int, default=30)
+    p.add_argument("--include-unknown", action="store_true", help="作業ディレクトリが不明なセッションも含める")
+
+    p = add("review-mine", cmd_review_mine, "マージ済みPRのレビューコメントを取り込む（gh が必要）")
+    p.add_argument("--since-days", type=int, default=30)
+    p.add_argument("--max-prs", type=int, default=40)
+
+    add("analyze", cmd_analyze, "シグナルを抽出して digest を作る")
+
+    p = add("distill", cmd_distill, "シグナルから提案を作る")
+    p.add_argument("--engine", choices=["auto", "openai", "copilot-cli", "heuristic", "vscode"])
+
+    p = add("apply", cmd_apply, "提案（.tsumugi/proposals.json）から下書き・PR・レポートを作る")
+    p.add_argument("--mode", choices=["stage", "write", "pr"])
+    selection = p.add_mutually_exclusive_group()
+    selection.add_argument("--id", action="append", help="対象の提案ID（複数指定可）")
+    selection.add_argument("--all", action="store_true", help="すべての提案を対象にする")
+    p.add_argument("--publish", action="store_true", help="PRモードでリモートへのpushを明示的に許可")
+    p.add_argument("--proposals", help="提案ファイル（既定: .tsumugi/proposals.json）")
+
+    p = add("run", cmd_run, "取り込み→分析→提案→下書き→レポートを1回実行")
+    p.add_argument("--engine", choices=["auto", "openai", "copilot-cli", "heuristic", "vscode"])
+    p.add_argument("--mode", choices=["stage"])
+
+    add("report", cmd_report, "ハーネス設計レポートだけを作り直す")
+
+    p = add("reject", lambda a: _mark(a, "rejected"), "提案を却下（次回以降は出さない）")
+    p.add_argument("id")
+    p = add("accept", lambda a: _mark(a, "accepted"), "提案を採用済みにする")
+    p.add_argument("id")
+
+    p.add_argument("--revision", help="showで確認したリビジョン（変更された場合は拒否）")
+
+    p = add("revoke", lambda a: _mark(a, "pending"), "現リビジョンの承認を取り消す（適用済みファイルは変更しない）")
+    p.add_argument("id")
+    p.add_argument("--revision", help="確認したリビジョン")
+
+    p = add("list", cmd_list, "提案と状態を一覧表示")
+    p.add_argument("--json", action="store_true")
+    p = add("show", cmd_show, "提案の根拠と差分を表示")
+    p.add_argument("id")
+    p.add_argument("--json", action="store_true")
+    add("history", cmd_history, "レビューとローカル適用履歴を表示（JSON）")
+    p = add("undo", cmd_undo, "ローカル適用を取り消す（未追跡・未編集の新規ファイルのみ）")
+    p.add_argument("id")
+    p = add("clean", cmd_clean, "古いDBイベントを整理（既定はプレビュー）")
+    p.add_argument("--days", type=int)
+    p.add_argument("--execute", action="store_true")
+    add("config-check", cmd_config_check, "設定の構文・型・範囲を検証（外部接続なし）")
+    add("doctor", cmd_doctor, "収集・設定・ローカル接続を診断")
+    add("status", cmd_status, "記録・hooks・エンジン・常駐の状態を確認")
+
+    p = add("dashboard", cmd_dashboard, "改善提案・差分・履歴をローカルブラウザで確認（閲覧専用）")
+    p.add_argument("--port", type=int, default=0, help="ポート（既定: 自動割当）")
+    p.add_argument("--no-open", action="store_true", help="ブラウザを自動で開かない")
+
+    p = add("daemon", cmd_daemon, "常駐して定期的に取り込み・提案する", repo=False)
+    p.add_argument("--once", action="store_true", help="1回だけ回して終了")
+    p.add_argument("--interval", type=float, help="取り込み間隔（秒）")
+
+    p = add("systemd", cmd_systemd, "systemd ユーザーサービスを作る", repo=False)
+    p.add_argument("action", choices=["install", "print"])
+
+    p = add("ci", cmd_ci, "GitHub側で常駐させるワークフロー（レビュー指摘の収集）を作る")
+    p.add_argument("action", choices=["scaffold"])
+    p.add_argument("--force", action="store_true")
+
+    p = add("demo", cmd_demo, "サンプルの会話データで一連の流れを試す", repo=False)
+    p.add_argument("--engine", choices=["auto", "openai", "copilot-cli", "heuristic", "vscode"], default="heuristic")
+    p.add_argument("--model", help="ローカルLLMのモデル名（engine=openai のとき）")
+    p.add_argument("--base-url", help="OpenAI互換APIのURL（既定: http://localhost:11434/v1）")
+    p.add_argument("--dir", help="デモ用ディレクトリ（既定: 一時ディレクトリ）")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not getattr(args, "func", None):
+        parser.print_help()
+        return 0
+    try:
+        if args.cmd in {"init", "analyze", "distill", "apply", "run", "report", "reject", "accept", "revoke", "undo", "clean"}:
+            from .policy import repo_lock
+            with repo_lock(_repo(args)):
+                return int(args.func(args) or 0)
+        return int(args.func(args) or 0)
+    except (ValueError, RuntimeError, OSError) as exc:
+        print(f"tsumugi: {exc}", file=sys.stderr)
+        return 1

@@ -1,0 +1,62 @@
+"""Masking of secrets and personal data before anything is written to disk."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+_BUILTIN: list[tuple[str, str, str]] = [
+    # (name, pattern, replacement)
+    ("private_key", r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----", "[REDACTED:private_key]"),
+    ("github_token", r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b", "[REDACTED:github_token]"),
+    ("openai_key", r"\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b", "[REDACTED:api_key]"),
+    ("aws_access_key", r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b", "[REDACTED:aws_key]"),
+    ("slack_token", r"\bxox[abprs]-[A-Za-z0-9-]{10,}\b", "[REDACTED:slack_token]"),
+    ("jwt", r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b", "[REDACTED:jwt]"),
+    ("azure_account_key", r"(?i)AccountKey=[A-Za-z0-9+/=]{20,}", "AccountKey=[REDACTED]"),
+    ("bearer", r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{16,}", "Bearer [REDACTED]"),
+    ("url_credentials", r"(?i)\b([a-z][a-z0-9+.-]*://)[^\s/:@]+:[^\s/@]+@", r"\1[REDACTED]@"),
+    (
+        "assigned_secret",
+        r"(?i)\b(api[_-]?key|secret|token|passwd|password|pwd|access[_-]?key|client[_-]?secret)\b(\s*[:=]\s*)(['\"]?)[^\s'\"]{6,}\3",
+        r"\1\2[REDACTED]",
+    ),
+]
+
+_EMAIL = (r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", "[REDACTED:email]")
+_IPV4 = (r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b", "[REDACTED:ip]")
+
+
+class Redactor:
+    def __init__(self, cfg: dict[str, Any] | None = None):
+        rcfg = (cfg or {}).get("redact", {})
+        rules = list(_BUILTIN)
+        if rcfg.get("emails", True):
+            rules.append(("email", *_EMAIL))
+        if rcfg.get("ip_addresses", False):
+            rules.append(("ip", *_IPV4))
+        for i, pattern in enumerate(rcfg.get("extra_patterns", []) or []):
+            rules.append((f"custom_{i}", str(pattern), "[REDACTED:custom]"))
+        self._rules: list[tuple[str, re.Pattern[str], str]] = []
+        for name, pattern, repl in rules:
+            try:
+                self._rules.append((name, re.compile(pattern), repl))
+            except re.error:
+                continue
+        self._home = str(Path.home()) if rcfg.get("home_paths", True) else ""
+
+    def redact(self, text: str) -> tuple[str, int]:
+        if not text:
+            return text, 0
+        hits = 0
+        for _name, regex, repl in self._rules:
+            text, n = regex.subn(repl, text)
+            hits += n
+        if self._home and len(self._home) > 1:
+            text = text.replace(self._home, "~")
+            text = re.sub(r"/home/[^/\s]+", "/home/<user>", text)
+        return text, hits
+
+
+def redact_text(text: str, cfg: dict[str, Any] | None = None) -> str:
+    return Redactor(cfg).redact(text)[0]

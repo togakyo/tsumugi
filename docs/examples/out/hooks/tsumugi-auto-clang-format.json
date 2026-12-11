@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "postToolUse": [
+      {
+        "type": "command",
+        "command": "{ git diff --name-only --diff-filter=ACM; git ls-files --others --exclude-standard; } | grep -E '\\.(c|cc|cpp|cxx|h|hh|hpp)$' | xargs -r clang-format -i",
+        "timeout": 60,
+        "matcher": ".*([Ee]dit|[Ww]rite|[Cc]reate|[Rr]eplace|[Pp]atch).*"
+      }
+    ]
+  }
+}

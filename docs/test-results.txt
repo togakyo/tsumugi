@@ -1,0 +1,96 @@
+PYTHONPATH=src:tests python3 -m unittest discover -s tests
+......................................tsumugi: write/pr requires --id or --all
+.......................tsumugi: proposal revision changed; review again
+..........tsumugi: engine.timeout_sec must be between 1 and 3600
+...tsumugi: only a currently accepted proposal can be revoked; rejection is a separate veto
+.
+----------------------------------------------------------------------
+Ran 75 tests in 8.370s
+
+OK
+p-96f75b86: accepted
+p-64094575: rejected
+シグナル 0 件 → 提案 0 件（エンジン: test）
+書き込み: なし
+承認・安全性チェックのためバッチ全体を中止
+対象外: p-a2dcf8fa: current revision is not accepted; review with show then accept
+レポート: /tmp/tsumugi-test-xvom8ay7/repo/.tsumugi/HARNESS_REPORT.md
+p-a2dcf8fa: accepted
+シグナル 0 件 → 提案 1 件（エンジン: test）
+書き込み: .github/instructions/logging.instructions.md
+適用ID: 07b6ad61a23d4c629327640c2ea81eaf（tsumugi undo 07b6ad61a23d4c629327640c2ea81eaf で取消）
+レポート: /tmp/tsumugi-test-xvom8ay7/repo/.tsumugi/HARNESS_REPORT.md
+[
+  {
+    "id": "p-a2dcf8fa",
+    "kind": "instruction",
+    "title": "logging",
+    "risk": "low",
+    "review_status": "accepted",
+    "deploy_status": "applied",
+    "revision": "e3b1395f51f929c00dae0ee44459de0e222deb910cf889bd59487070ad2d948d",
+    "policy_issue": "",
+    "vetoed": false
+  },
+  {
+    "id": "p-32925536",
+    "kind": "skill",
+    "title": "review",
+    "risk": "low",
+    "review_status": "pending",
+    "deploy_status": "none",
+    "revision": "fe951089ed594b0c7d08297006147e67bc3c52c71e1a5792f2bb3a8df8a2cc99",
+    "policy_issue": "",
+    "vetoed": false
+  }
+]
+p-a2dcf8fa [instruction/low] logging
+根拠: 
+シグナル: 
+状態: accepted/applied
+リビジョン: e3b1395f51f929c00dae0ee44459de0e222deb910cf889bd59487070ad2d948d
+- use LOG_INFO
+
+レポート: /tmp/tsumugi-test-tn2wh8_b/repo/.tsumugi/HARNESS_REPORT.md
+p-a2dcf8fa: rejected
+p-a2dcf8fa: accepted
+シグナル 0 件 → 提案 0 件（エンジン: heuristic）
+書き込み: なし
+承認・安全性チェックのためバッチ全体を中止
+対象外: p-32925536: current revision is not accepted; review with show then accept
+レポート: /tmp/tsumugi-test-i2fpuy7j/repo/.tsumugi/HARNESS_REPORT.md
+p-a2dcf8fa: accepted
+シグナル 0 件 → 提案 0 件（エンジン: heuristic）
+書き込み: なし
+承認・安全性チェックのためバッチ全体を中止
+対象外: p-a2dcf8fa: current revision is not accepted; review with show then accept
+レポート: /tmp/tsumugi-test-anb0oxrs/repo/.tsumugi/HARNESS_REPORT.md
+p-a2dcf8fa: accepted
+シグナル 0 件 → 提案 1 件（エンジン: heuristic）
+書き込み: .github/instructions/logging.instructions.md
+適用ID: cb178e1348c145e0ab452fcaba1af48b（tsumugi undo cb178e1348c145e0ab452fcaba1af48b で取消）
+レポート: /tmp/tsumugi-test-anb0oxrs/repo/.tsumugi/HARNESS_REPORT.md
+シグナル 0 件 → 提案 0 件（エンジン: heuristic）
+書き込み: なし
+承認・安全性チェックのためバッチ全体を中止
+対象外: p-a2dcf8fa: current revision is not accepted; review with show then accept
+レポート: /tmp/tsumugi-test-w85o0jwc/repo/.tsumugi/HARNESS_REPORT.md
+p-a2dcf8fa: accepted
+シグナル 0 件 → 提案 0 件（エンジン: heuristic）
+書き込み: なし
+承認・安全性チェックのためバッチ全体を中止
+対象外: p-a2dcf8fa: current revision is not accepted; review with show then accept
+レポート: /tmp/tsumugi-test-pxbibu77/repo/.tsumugi/HARNESS_REPORT.md
+[PASS] グローバル・リポジトリ設定の検証
+p-a2dcf8fa: accepted
+シグナル 0 件 → 提案 1 件（エンジン: heuristic）
+書き込み: .github/instructions/logging.instructions.md
+適用ID: a92753079f824de1ade59998b00becae（tsumugi undo a92753079f824de1ade59998b00becae で取消）
+レポート: /tmp/tsumugi-test-bja9ct9e/repo/.tsumugi/HARNESS_REPORT.md
+p-a2dcf8fa: pending
+シグナル 0 件 → 提案 0 件（エンジン: heuristic）
+書き込み: なし
+承認・安全性チェックのためバッチ全体を中止
+対象外: p-a2dcf8fa: current revision is not accepted; review with show then accept
+レポート: /tmp/tsumugi-test-bja9ct9e/repo/.tsumugi/HARNESS_REPORT.md
+p-a2dcf8fa: rejected

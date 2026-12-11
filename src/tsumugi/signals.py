@@ -1,0 +1,531 @@
+"""Signal extraction: patterns in collected events that point to harness improvements.
+
+Everything here is deterministic. A (possibly small, local) LLM is only used later to
+turn a single signal into polished text, so the heavy lifting never depends on it.
+"""
+from __future__ import annotations
+
+import re
+import time
+from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+from .inventory import Inventory
+from .normalize import is_failure
+from .textutil import (
+    cluster_keywords,
+    command_from_tool_input,
+    containment,
+    directive_sentences,
+    error_signature,
+    glob_for,
+    keywords,
+    norm,
+    paths_from_tool_input,
+    sentences,
+    shell_head,
+    shingles,
+    short,
+    stable_id,
+    STEP_MARKERS,
+)
+
+EDIT_TOOL = re.compile(r"(edit|write|create|replace|insert|patch|str_replace)", re.IGNORECASE)
+SHELL_TOOL = re.compile(r"(bash|shell|terminal|powershell|command|exec|run_in|run_command)", re.IGNORECASE)
+RISKY_HEADS = re.compile(
+    r"^(git push|git reset|git clean|rm|sudo|curl|wget|scp|ssh|docker|kubectl|npm publish|gh pr merge|gh release|dd|chmod|chown|mv)\b"
+)
+
+
+@dataclass
+class Signal:
+    id: str
+    kind: str
+    title: str
+    summary: str
+    count: int
+    sessions: list[str]
+    evidence: list[dict[str, Any]]
+    targets: list[str] = field(default_factory=list)
+    dimensions: list[str] = field(default_factory=list)
+    strength: float = 0.0
+    data: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class Session:
+    id: str
+    prompts: list[tuple[float, str]] = field(default_factory=list)
+    assistant: list[tuple[float, str]] = field(default_factory=list)
+    edits: list[tuple[float, str]] = field(default_factory=list)
+    edit_count: int = 0
+    commands: list[tuple[float, str, bool]] = field(default_factory=list)
+    failures: list[dict[str, Any]] = field(default_factory=list)
+    permissions: list[dict[str, Any]] = field(default_factory=list)
+    compacts: int = 0
+
+
+_BUILD_LIKE = re.compile(r"(--build|\bmake\b(?!\s+(test|check))|\bninja\b|\bbuild\b)")
+
+
+def order_build_first(commands: list[str]) -> list[str]:
+    """Build commands before test commands (cmake --build → ctest)."""
+    return sorted(commands, key=lambda c: (0 if _BUILD_LIKE.search(c) and "test" not in c.split()[0] else 1, c))
+
+
+def _iso(ts: float) -> str:
+    return time.strftime("%Y-%m-%d %H:%M", time.localtime(ts))
+
+
+def _rel(path: str, repo: str) -> str:
+    if repo and path.startswith(repo.rstrip("/") + "/"):
+        return path[len(repo.rstrip("/")) + 1:]
+    return path
+
+
+def _is_shell(event: dict[str, Any]) -> bool:
+    return bool(SHELL_TOOL.search(event.get("tool_name") or ""))
+
+
+def build_sessions(events: list[dict[str, Any]]) -> dict[str, Session]:
+    sessions: dict[str, Session] = {}
+    for ev in events:
+        sid = ev.get("session_id") or f"anon:{ev.get('cwd', '')}:{int(float(ev.get('ts', 0)) // 3600)}"
+        sess = sessions.setdefault(sid, Session(id=sid))
+        ts = float(ev.get("ts") or 0)
+        kind = ev.get("event")
+        if kind == "prompt" and ev.get("text"):
+            sess.prompts.append((ts, ev["text"]))
+        elif kind in ("assistant", "subagent_stop") and ev.get("text"):
+            sess.assistant.append((ts, ev["text"]))
+        elif kind == "compact":
+            sess.compacts += 1
+        elif kind == "permission":
+            cmd = command_from_tool_input(ev.get("tool_input", "")) if _is_shell(ev) else ""
+            sess.permissions.append({"ts": ts, "tool": ev.get("tool_name", ""), "command": cmd})
+        if kind in ("tool_post", "tool_fail"):
+            tool = ev.get("tool_name") or ""
+            failed = is_failure(ev)
+            if _is_shell(ev):
+                cmd = command_from_tool_input(ev.get("tool_input", ""))
+                if cmd:
+                    sess.commands.append((ts, cmd, not failed))
+            elif EDIT_TOOL.search(tool) and not failed:
+                sess.edit_count += 1
+                for p in paths_from_tool_input(ev.get("tool_input", "")) or [""]:
+                    sess.edits.append((ts, _rel(p, ev.get("repo", ""))))
+        if is_failure(ev):
+            cmd = command_from_tool_input(ev.get("tool_input", "")) if _is_shell(ev) else ""
+            sess.failures.append({
+                "ts": ts,
+                "tool": ev.get("tool_name") or ("agent" if kind == "error" else ""),
+                "command": cmd,
+                "error": ev.get("text") or ev.get("tool_result") or "",
+                "context": (ev.get("extra") or {}).get("error_context", ""),
+            })
+    for sess in sessions.values():
+        for seq in (sess.prompts, sess.assistant, sess.edits, sess.commands):
+            seq.sort(key=lambda x: x[0])
+    return sessions
+
+
+def compute_stats(events: list[dict[str, Any]], sessions: dict[str, Session]) -> dict[str, Any]:
+    counts = Counter(e.get("event") for e in events)
+    ts_values = [float(e.get("ts") or 0) for e in events if e.get("ts")]
+    return {
+        "events": len(events),
+        "sessions": len(sessions),
+        "prompts": counts.get("prompt", 0),
+        "tool_calls": counts.get("tool_post", 0) + counts.get("tool_fail", 0),
+        "failures": sum(len(s.failures) for s in sessions.values()),
+        "permissions": counts.get("permission", 0),
+        "compacts": counts.get("compact", 0),
+        "edits": sum(s.edit_count for s in sessions.values()),
+        "assistant_turns": counts.get("assistant", 0),
+        "redactions": sum(int((e.get("extra") or {}).get("redactions", 0)) for e in events),
+        "formats": dict(Counter(e.get("format", "") for e in events)),
+        "since": _iso(min(ts_values)) if ts_values else "",
+        "until": _iso(max(ts_values)) if ts_values else "",
+    }
+
+
+def _previous_assistant(sess: Session, ts: float) -> str:
+    before = [t for (t_ts, t) in sess.assistant if t_ts < ts]
+    return short(before[-1], 100) if before else ""
+
+
+def _edit_globs(sessions: dict[str, Session], session_ids: set[str]) -> list[str]:
+    counter: Counter[str] = Counter()
+    for sid in session_ids:
+        for _, path in sessions[sid].edits:
+            if path:
+                counter[glob_for(path)] += 1
+    return [g for g, _ in counter.most_common(2)]
+
+
+def _covering_instruction(rule: str, inv: Inventory | None) -> str:
+    if inv is None:
+        return ""
+    rule_kw = keywords(rule)
+    rule_sh = shingles(rule)
+    for path, text in inv.instruction_texts():
+        for line in text.splitlines():
+            if len(line.strip()) < 4:
+                continue
+            line_kw = keywords(line)
+            strong = {w for w in rule_kw & line_kw if len(w) >= 2}
+            if (strong and len(strong) >= max(1, len(rule_kw) // 2)) or containment(rule_sh, shingles(line)) >= 0.6:
+                return path
+    return ""
+
+
+def _directive_items(sessions: dict[str, Session]) -> list[tuple[str, str, float]]:
+    items = []
+    for sess in sessions.values():
+        for ts, text in sess.prompts:
+            if text.lstrip().startswith("/tsumugi"):
+                continue
+            for sent in directive_sentences(text):
+                items.append((sent, sess.id, ts))
+    return items
+
+
+def correction_signals(sessions: dict[str, Session], cfg: dict[str, Any], inv: Inventory | None) -> list[Signal]:
+    items = _directive_items(sessions)
+    texts = [i[0] for i in items]
+    out = []
+    for members in cluster_keywords([keywords(t) for t in texts], threshold=0.5, mode="overlap"):
+        if len(members) < 2:
+            continue
+        rep_idx = min(members, key=lambda i: (-len(keywords(texts[i])), len(texts[i])))
+        rule = texts[rep_idx]
+        sids = {items[i][1] for i in members}
+        evidence = []
+        for i in members[:6]:
+            sent, sid, ts = items[i]
+            ev = {"session": sid[:12], "time": _iso(ts), "text": short(sent, 160)}
+            prev = _previous_assistant(sessions[sid], ts)
+            if prev:
+                ev["after"] = prev
+            evidence.append(ev)
+        covered = _covering_instruction(rule, inv)
+        variants = list(dict.fromkeys(short(texts[i], 120) for i in members))[:5]
+        summary = f"同じ趣旨の指摘が {len(members)} 回（{len(sids)} セッション）。"
+        if covered:
+            summary += f" {covered} に関連する記述があるのに繰り返されています（指示が効いていない可能性）。"
+        out.append(Signal(
+            id=stable_id("correction", norm(rule), prefix="s-"),
+            kind="correction",
+            title=short(rule, 60),
+            summary=summary,
+            count=len(members),
+            sessions=sorted(sids),
+            evidence=evidence,
+            targets=_edit_globs(sessions, sids) or ["**"],
+            dimensions=["context"],
+            strength=len(members) * 1.5 + len(sids) + (1.0 if covered else 0.0),
+            data={"rule": rule, "variants": variants, "covered_by": covered},
+        ))
+    return out
+
+
+def recurring_prompt_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[Signal]:
+    acfg = cfg["analysis"]
+    items = []
+    for sess in sessions.values():
+        for ts, text in sess.prompts:
+            if text.lstrip().startswith("/tsumugi"):
+                continue
+            sents = sentences(text)
+            directives = directive_sentences(text)
+            if sents and len(directives) * 2 >= len(sents):
+                continue  # mostly a correction, handled elsewhere
+            items.append((text, sess.id, ts))
+    texts = [i[0] for i in items]
+    out = []
+    for members in cluster_keywords([keywords(t) for t in texts], threshold=0.45, mode="jaccard"):
+        sids = {items[i][1] for i in members}
+        if len(members) < int(acfg["min_cluster_size"]) or len(sids) < int(acfg["min_sessions"]):
+            continue
+        rep = min((texts[i] for i in members), key=len)
+        multi_step = any(STEP_MARKERS.search(texts[i]) or len(texts[i]) > 160 for i in members)
+        out.append(Signal(
+            id=stable_id("recurring", norm(rep), prefix="s-"),
+            kind="recurring_prompt",
+            title=short(rep, 60),
+            summary=f"似た依頼が {len(members)} 回（{len(sids)} セッション）。スキル化すると毎回の説明が要らなくなります。",
+            count=len(members),
+            sessions=sorted(sids),
+            evidence=[{"session": items[i][1][:12], "time": _iso(items[i][2]), "text": short(texts[i], 160)} for i in members[:6]],
+            targets=_edit_globs(sessions, sids),
+            dimensions=["context", "cost"],
+            strength=len(members) * 1.2 + len(sids),
+            data={"examples": list(dict.fromkeys(short(texts[i], 160) for i in members))[:5], "multi_step": multi_step},
+        ))
+    return out
+
+
+def tool_failure_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[Signal]:
+    verify = [p.lower() for p in cfg["analysis"]["verify_patterns"]]
+    ignore = [p.lower() for p in cfg["analysis"]["ignore_commands"]]
+    groups: dict[tuple[str, str, str], list[tuple[str, dict[str, Any]]]] = defaultdict(list)
+    for sess in sessions.values():
+        for failure in sess.failures:
+            head = shell_head(failure["command"], 2) if failure["command"] else ""
+            key = (failure["tool"] or "?", head, error_signature(failure["error"], 60))
+            groups[key].append((sess.id, failure))
+    out = []
+    for (tool, head, sig), members in groups.items():
+        if len(members) < 2:
+            continue
+        recoveries: Counter[str] = Counter()
+        for sid, failure in members:
+            for ts, cmd, ok in sessions[sid].commands:
+                if ok and failure["ts"] < ts <= failure["ts"] + 600:
+                    rec_head = shell_head(cmd, 3)
+                    if rec_head and shell_head(cmd, 2) != head and not any(rec_head.startswith(i) for i in ignore):
+                        recoveries[rec_head] += 1
+                        break
+        recovered, rec_count = (recoveries.most_common(1)[0] if recoveries else ("", 0))
+        sample = short(members[0][1]["error"], 120)
+        sids = {sid for sid, _ in members}
+        is_verify = any(p in norm(head + " " + recovered) for p in verify)
+        label = f"`{head}`" if head else f"ツール {tool}"
+        summary = f"{label} が {len(members)} 回失敗（{len(sids)} セッション）。エラー例: {sample}"
+        if recovered:
+            summary += f" 直後に `{recovered}` で成功したケースが {rec_count} 回あります。"
+        dims = ["tools"] + (["verification"] if is_verify else [])
+        if tool == "agent":
+            dims = ["observability", "cost"]
+        out.append(Signal(
+            id=stable_id("failure", tool, head, sig, prefix="s-"),
+            kind="tool_failure",
+            title=short(f"{label} が繰り返し失敗: {sample}", 70),
+            summary=summary,
+            count=len(members),
+            sessions=sorted(sids),
+            evidence=[{"session": sid[:12], "time": _iso(f["ts"]), "text": short(f"{f['command'] or f['tool']} → {f['error']}", 160)} for sid, f in members[:5]],
+            dimensions=dims,
+            strength=len(members) * 1.2 + (1.5 if recovered else 0.0),
+            data={"tool": tool, "command_head": head, "error_sample": sample, "recovered_with": recovered, "recovered_count": rec_count},
+        ))
+    return out
+
+
+def permission_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[Signal]:
+    groups: dict[str, list[tuple[str, dict[str, Any]]]] = defaultdict(list)
+    for sess in sessions.values():
+        for perm in sess.permissions:
+            head = shell_head(perm["command"], 2) if perm["command"] else ""
+            groups[head or perm["tool"] or "?"].append((sess.id, perm))
+    out = []
+    threshold = max(2, int(cfg["analysis"]["min_cluster_size"]))
+    for key, members in groups.items():
+        if len(members) < threshold:
+            continue
+        risky = bool(RISKY_HEADS.match(key))
+        sids = {sid for sid, _ in members}
+        advice = (
+            "危険度が高い操作です。承認を残すか、明示的に禁止して人が実行する運用を指示に書きましょう。"
+            if risky else
+            "安全な操作なら事前許可（許可リスト）に入れて、承認待ちの中断を減らせます。"
+        )
+        out.append(Signal(
+            id=stable_id("permission", key, prefix="s-"),
+            kind="permission_friction",
+            title=f"`{key}` の承認要求が {len(members)} 回",
+            summary=f"`{key}` の実行許可を {len(members)} 回求められました（{len(sids)} セッション）。{advice}",
+            count=len(members),
+            sessions=sorted(sids),
+            evidence=[{"session": sid[:12], "time": _iso(p["ts"]), "text": short(p["command"] or p["tool"], 120)} for sid, p in members[:5]],
+            dimensions=["tools", "hitl"],
+            strength=len(members) * 0.8 + (1.0 if risky else 0.0),
+            data={"key": key, "risky": risky, "recommendation": "deny_or_keep" if risky else "allow"},
+        ))
+    return out
+
+
+def verification_gap_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[Signal]:
+    verify = [p.lower() for p in cfg["analysis"]["verify_patterns"]]
+    edited = [s for s in sessions.values() if s.edit_count > 0]
+    gaps = []
+    for sess in edited:
+        last_edit = max((ts for ts, _ in sess.edits), default=0.0)
+        verified_after = any(ok and ts >= last_edit and any(p in norm(cmd) for p in verify) for ts, cmd, ok in sess.commands)
+        if not verified_after:
+            gaps.append(sess)
+    if len(gaps) < int(cfg["analysis"]["min_sessions"]):
+        return []
+    used: Counter[str] = Counter()
+    for sess in sessions.values():
+        for _, cmd, ok in sess.commands:
+            if ok and any(p in norm(cmd) for p in verify):
+                used[shell_head(cmd, 3)] += 1
+    return [Signal(
+        id=stable_id("verification-gap", prefix="s-"),
+        kind="verification_gap",
+        title=f"変更の後にビルド/テストが走っていないセッション {len(gaps)}/{len(edited)}",
+        summary=(
+            f"ファイルを編集したセッション {len(edited)} 件のうち {len(gaps)} 件で、最後の編集の後に"
+            "ビルドやテストが実行されていません。終了時の自動チェックやCIでの検証を検討してください。"
+        ),
+        count=len(gaps),
+        sessions=sorted(s.id for s in gaps),
+        evidence=[{"session": s.id[:12], "time": _iso(max(ts for ts, _ in s.edits)), "text": short(", ".join(sorted({p for _, p in s.edits if p})) or "(編集)", 120)} for s in gaps[:5]],
+        targets=[],
+        dimensions=["verification"],
+        strength=len(gaps) * 1.3,
+        data={"edited_sessions": len(edited), "gap_sessions": len(gaps), "verify_commands": order_build_first([c for c, _ in used.most_common(3)])},
+    )]
+
+
+def context_pressure_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[Signal]:
+    limit = int(cfg["analysis"].get("long_session_prompts", 15))
+    compacted = [s for s in sessions.values() if s.compacts]
+    long_sessions = [s for s in sessions.values() if len(s.prompts) >= limit]
+    if not compacted and not long_sessions:
+        return []
+    total = sum(s.compacts for s in compacted)
+    sids = sorted({s.id for s in compacted + long_sessions})
+    return [Signal(
+        id=stable_id("context-pressure", prefix="s-"),
+        kind="context_pressure",
+        title=f"コンテキスト圧縮 {total} 回 / 長いセッション {len(long_sessions)} 件",
+        summary=(
+            "会話が長くなり文脈の圧縮が起きています。タスクの分割、繰り返し説明している内容のスキル化、"
+            "常に読み込まれる指示ファイルの肥大化を確認してください。"
+        ),
+        count=total + len(long_sessions),
+        sessions=sids,
+        evidence=[{"session": s.id[:12], "time": _iso(s.prompts[0][0]) if s.prompts else "", "text": f"プロンプト {len(s.prompts)} 回 / 圧縮 {s.compacts} 回"} for s in (compacted + long_sessions)[:5]],
+        dimensions=["context", "cost"],
+        strength=total * 1.0 + len(long_sessions) * 1.5,
+        data={"compactions": total, "long_sessions": len(long_sessions)},
+    )]
+
+
+def command_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[Signal]:
+    acfg = cfg["analysis"]
+    verify = [p.lower() for p in acfg["verify_patterns"]]
+    ignore = [p.lower() for p in acfg["ignore_commands"]]
+    groups: dict[str, list[tuple[str, float, str]]] = defaultdict(list)
+    for sess in sessions.values():
+        for ts, cmd, ok in sess.commands:
+            head = shell_head(cmd, 2)
+            if not ok or not head or any(head == i or head.startswith(i + " ") for i in ignore):
+                continue
+            groups[head].append((sess.id, ts, cmd))
+    verify_groups, other = [], []
+    for head, members in groups.items():
+        sids = {m[0] for m in members}
+        if len(members) < int(acfg["min_cluster_size"]) or len(sids) < int(acfg["min_sessions"]):
+            continue
+        example = Counter(shell_head(m[2], 3) for m in members).most_common(1)[0][0]
+        entry = (head, example, members, sids)
+        (verify_groups if any(p in norm(head) for p in verify) else other).append(entry)
+    out = []
+    if verify_groups:
+        commands = order_build_first([e[1] for e in verify_groups])
+        members = [m for e in verify_groups for m in e[2]]
+        sids = set().union(*(e[3] for e in verify_groups))
+        out.append(Signal(
+            id=stable_id("commands-verify", *sorted(commands), prefix="s-"),
+            kind="command_recurrence",
+            title=short("ビルド/テストをエージェントが毎回手で実行: " + ", ".join(f"`{c}`" for c in commands), 80),
+            summary=(
+                f"{', '.join(commands)} が合計 {len(members)} 回（{len(sids)} セッション）実行されています。"
+                "CIで自動実行すれば、エージェントの往復とレビュー前の確認漏れを減らせます。"
+            ),
+            count=len(members),
+            sessions=sorted(sids),
+            evidence=[{"session": m[0][:12], "time": _iso(m[1]), "text": short(m[2], 120)} for m in members[:5]],
+            dimensions=["verification", "cost"],
+            strength=len(members) * 0.5 + len(sids),
+            data={"commands": commands, "is_verify": True},
+        ))
+    for head, example, members, sids in other:
+        out.append(Signal(
+            id=stable_id("commands", head, prefix="s-"),
+            kind="command_recurrence",
+            title=f"`{example}` をエージェントが繰り返し実行（{len(members)} 回）",
+            summary=f"`{example}` が {len(members)} 回（{len(sids)} セッション）実行されています。手順としてスキルにまとめる候補です。",
+            count=len(members),
+            sessions=sorted(sids),
+            evidence=[{"session": m[0][:12], "time": _iso(m[1]), "text": short(m[2], 120)} for m in members[:5]],
+            dimensions=["cost"],
+            strength=len(members) * 0.4 + len(sids) * 0.5,
+            data={"commands": [example], "is_verify": False},
+        ))
+    return out
+
+
+def review_feedback_signals(events: list[dict[str, Any]], cfg: dict[str, Any]) -> list[Signal]:
+    items = []
+    for ev in events:
+        if ev.get("event") == "review_comment":
+            for sent in directive_sentences(ev.get("text", "")) or [ev.get("text", "")[:200]]:
+                items.append((sent, ev.get("session_id", ""), float(ev.get("ts") or 0), (ev.get("extra") or {}).get("path", "")))
+    texts = [i[0] for i in items]
+    out = []
+    for members in cluster_keywords([keywords(t) for t in texts], threshold=0.5, mode="overlap"):
+        if len(members) < 2:
+            continue
+        rule = min((texts[i] for i in members), key=len)
+        files = Counter(glob_for(items[i][3]) for i in members if items[i][3])
+        prs = sorted({items[i][1] for i in members})
+        out.append(Signal(
+            id=stable_id("review", norm(rule), prefix="s-"),
+            kind="review_feedback",
+            title=short(rule, 60),
+            summary=f"レビューで同じ趣旨の指摘が {len(members)} 回（{len(prs)} PR）。指示ファイルにしておくとエージェントもレビューも先回りできます。",
+            count=len(members),
+            sessions=prs,
+            evidence=[{"session": items[i][1], "time": _iso(items[i][2]), "text": short(texts[i], 160)} for i in members[:5]],
+            targets=[g for g, _ in files.most_common(2)] or ["**"],
+            dimensions=["context", "hitl"],
+            strength=len(members) * 1.4 + len(prs),
+            data={"rule": rule, "variants": list(dict.fromkeys(short(texts[i], 120) for i in members))[:5], "covered_by": ""},
+        ))
+    return out
+
+
+def secret_signals(events: list[dict[str, Any]]) -> list[Signal]:
+    hits = [(e, int((e.get("extra") or {}).get("redactions", 0))) for e in events]
+    hits = [(e, n) for e, n in hits if n]
+    if not hits:
+        return []
+    total = sum(n for _, n in hits)
+    sids = sorted({e.get("session_id", "") for e, _ in hits})
+    return [Signal(
+        id=stable_id("secrets", prefix="s-"),
+        kind="secret_exposure",
+        title=f"会話やツール出力に秘密情報らしき文字列 {total} 件（保存前にマスク済み）",
+        summary="トークンや鍵がプロンプトやツール出力に現れています。秘密情報を貼らない運用、出力しない指示、hooksでの検査を検討してください。",
+        count=total,
+        sessions=sids,
+        evidence=[{"session": (e.get("session_id") or "")[:12], "time": _iso(float(e.get("ts") or 0)), "text": f"{e.get('event')} に {n} 件"} for e, n in hits[:5]],
+        dimensions=["safety"],
+        strength=2.0 + total,
+        data={"redactions": total},
+    )]
+
+
+def extract_signals(events: list[dict[str, Any]], cfg: dict[str, Any], inv: Inventory | None = None) -> tuple[list[Signal], dict[str, Any]]:
+    sessions = build_sessions(events)
+    stats = compute_stats(events, sessions)
+    signals: list[Signal] = []
+    signals += correction_signals(sessions, cfg, inv)
+    signals += recurring_prompt_signals(sessions, cfg)
+    signals += tool_failure_signals(sessions, cfg)
+    signals += permission_signals(sessions, cfg)
+    signals += verification_gap_signals(sessions, cfg)
+    signals += context_pressure_signals(sessions, cfg)
+    signals += command_signals(sessions, cfg)
+    signals += review_feedback_signals(events, cfg)
+    signals += secret_signals(events)
+    signals.sort(key=lambda s: s.strength, reverse=True)
+    return signals[: int(cfg["analysis"].get("max_signals", 12))], stats

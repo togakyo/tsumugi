@@ -1,0 +1,90 @@
+"""Resident loop: ingest captured events often, run a proposal cycle when enough has changed."""
+from __future__ import annotations
+
+import fcntl
+import json
+import signal
+import time
+import traceback
+from pathlib import Path
+from typing import Any, Callable
+
+from . import paths
+from .config import load_config
+from .ingest import ingest_all
+from .pipeline import run_cycle
+from .policy import repo_lock
+from .store import Store
+
+
+def is_due(store: Store, repo: str, cfg: dict[str, Any], now: float | None = None) -> tuple[bool, str]:
+    now = now or time.time()
+    dcfg = cfg.get("daemon", {})
+    last = store.last_run(repo)
+    last_ts = last["ts"] if last else 0.0
+    if last and now - last_ts < float(dcfg.get("cycle_hours", 24)) * 3600:
+        return False, "前回の実行から時間が経っていません"
+    new_prompts = store.count_events(repo, "prompt", since_ts=last_ts)
+    need = int(dcfg.get("min_new_prompts", 10))
+    if new_prompts < need:
+        return False, f"新しいプロンプト {new_prompts}/{need}"
+    return True, f"新しいプロンプト {new_prompts}"
+
+
+def run_daemon(interval: float | None = None, once: bool = False, log: Callable[[str], None] = print) -> int:
+    lock_file = open(paths.data_dir() / "daemon.lock", "w")
+    try:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        log("tsumugi daemon は既に動いています。")
+        lock_file.close()
+        return 1
+    stop = {"flag": False}
+
+    def _stop(signum: int, _frame: Any) -> None:
+        stop["flag"] = True
+
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGINT, _stop)
+    store = Store()
+    log(f"tsumugi daemon 開始（データ: {paths.data_dir()}）")
+    while True:
+        status: dict[str, Any] = {"ts": time.time(), "cycles": []}
+        try:
+            stats = ingest_all(store)
+            status["ingest"] = stats
+            if stats.get("inserted"):
+                log(f"取り込み: {stats['inserted']} 件")
+            for repo in paths.load_registry():
+                if not Path(repo).is_dir():
+                    continue
+                try:
+                    cfg = load_config(Path(repo))
+                    due, reason = is_due(store, repo, cfg)
+                    if not due:
+                        status["cycles"].append({"repo": repo, "ran": False, "reason": reason})
+                        continue
+                    log(f"{repo}: 提案サイクルを実行（{reason}）")
+                    with repo_lock(Path(repo)):
+                        result = run_cycle(Path(repo), store, mode="stage")
+                    status["cycles"].append({"repo": repo, "ran": True, "result": {k: v for k, v in result.items() if k != "log"}})
+                    log(f"{repo}: シグナル {result.get('signals')} 件 / 提案 {len(result.get('proposals', []))} 件 / {result.get('mode')}")
+                except Exception as exc:
+                    status["cycles"].append({"repo": repo, "ran": False, "error": str(exc)})
+                    log(f"{repo}: エラー: {exc}")
+        except Exception:  # noqa: BLE001 - keep the daemon alive
+            status["error"] = traceback.format_exc()[-2000:]
+            log("エラー: " + status["error"])
+        paths.status_path().write_text(json.dumps(status, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+        if once or stop["flag"]:
+            break
+        wait = interval if interval is not None else float(load_config(None)["daemon"].get("ingest_interval_sec", 120))
+        end = time.time() + wait
+        while time.time() < end and not stop["flag"]:
+            time.sleep(min(1.0, end - time.time()))
+        if stop["flag"]:
+            break
+    lock_file.close()
+    store.close()
+    log("tsumugi daemon 停止")
+    return 0

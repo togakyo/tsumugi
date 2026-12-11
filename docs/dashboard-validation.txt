@@ -1,0 +1,5 @@
+HTTP integration: PASS (75 tests total)
+node --check app.js: PASS
+Wheel build: PASS
+Chromium navigation: BLOCKED (net::ERR_BLOCKED_BY_ADMINISTRATOR); browser rendering/interaction not verified.
+Installed wheel: PASS (version and static assets verified)

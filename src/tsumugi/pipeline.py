@@ -1,0 +1,239 @@
+"""Orchestration: analyze → propose → apply (stage / write / PR)."""
+from __future__ import annotations
+
+import json
+import tempfile
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable
+
+from . import inventory, paths
+from .config import load_config
+from .distill import build_digest, distill
+from .engines import make_engine
+from .gitops import open_proposal_pr
+from .inventory import Inventory
+from .lifecycle import sync, state_for, write_batch
+from .policy import safe_target, write_new, executable_draft_issue
+from .proposals import Proposal, load_proposals_file, schema_json
+from .redact import Redactor
+from .render import render, target_paths
+from .report import PROPOSAL_LABEL, build_report
+from .signals import Signal, extract_signals
+from .store import Store
+
+
+@dataclass
+class Analysis:
+    repo: Path
+    cfg: dict[str, Any]
+    inv: Inventory
+    signals: list[Signal]
+    stats: dict[str, Any]
+
+
+def analyze(repo: Path, store: Store, cfg: dict[str, Any] | None = None) -> Analysis:
+    repo = Path(repo).resolve()
+    cfg = cfg or load_config(repo)
+    since = time.time() - float(cfg["analysis"]["lookback_days"]) * 86400
+    events = store.events(str(repo), since)
+    inv = inventory.scan(repo)
+    signals, stats = extract_signals(events, cfg, inv)
+    work = paths.repo_work_dir(repo)
+    (work / "signals.json").write_text(
+        json.dumps({"generated": time.time(), "stats": stats, "signals": [s.to_dict() for s in signals]}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    (work / "digest.md").write_text(build_digest(signals, stats, inv, repo.name, cfg), encoding="utf-8")
+    (work / "proposal-schema.json").write_text(schema_json() + "\n", encoding="utf-8")
+    return Analysis(repo, cfg, inv, signals, stats)
+
+
+def _previous_counts(repo: Path) -> dict[str, int] | None:
+    path = paths.repo_work_dir(repo) / "previous-signals.json"
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {str(k): int(v) for k, v in data.items()}
+    except (ValueError, TypeError):
+        return None
+
+
+def rejected_signals(store: Store, repo: Path) -> set[str]:
+    prefix = f"rejected-signal:{repo}:"
+    rows = store.conn.execute("SELECT key FROM meta WHERE substr(key, 1, ?) = ?", (len(prefix), prefix)).fetchall()
+    return {r[0][len(prefix):] for r in rows}
+
+
+def propose(analysis: Analysis, store: Store, engine_kind: str | None = None,
+            progress: Callable[..., None] | None = None) -> tuple[list[Proposal], list[dict[str, Any]], str]:
+    engine, kind = make_engine(analysis.cfg["engine"], engine_kind)
+    if kind == "vscode":
+        return [], [], "vscode"
+    repo = str(analysis.repo)
+    rejected = {p["fingerprint"] for p in store.proposals(repo) if p["review_status"] == "rejected"}
+    skip = rejected_signals(store, analysis.repo)
+    signals = [s for s in analysis.signals if s.id not in skip]
+    proposals, log = distill(signals, analysis.cfg, analysis.inv, engine, rejected, progress)
+    label = engine.label if engine is not None else "heuristic"
+    save_proposals(analysis.repo, proposals, label)
+    for p in proposals:
+        sync(store, analysis.repo, p, analysis.cfg)
+    return proposals, log, label
+
+
+def save_proposals(repo: Path, proposals: list[Proposal], engine_label: str) -> Path:
+    path = paths.repo_work_dir(repo) / "proposals.json"
+    payload = {"engine": engine_label, "generated": time.time(),
+               "proposals": [dict(p.to_dict(), fingerprint=p.fingerprint()) for p in proposals]}
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return path
+
+
+def load_proposals(repo: Path, cfg: dict[str, Any], path: Path | None = None) -> tuple[list[Proposal], list[str], str]:
+    path = path or paths.repo_work_dir(repo) / "proposals.json"
+    if not path.exists():
+        return [], [f"{path} がありません"], ""
+    text = path.read_text(encoding="utf-8")
+    proposals, errors = load_proposals_file(text, Redactor(cfg))
+    try:
+        engine = str(json.loads(text).get("engine") or "")
+    except (ValueError, AttributeError):
+        engine = ""
+    if proposals and not engine:
+        engine = proposals[0].engine
+    for p in proposals:  # keep the label produced by the engine that wrote the file
+        if p.engine in ("llm", "vscode") and engine:
+            p.engine = engine
+    return proposals, errors, engine or "vscode"
+
+
+def pr_body(analysis: Analysis, proposals: list[Proposal], engine_label: str) -> str:
+    rows = "\n".join(
+        f"| {p.id} | {PROPOSAL_LABEL.get(p.kind, p.kind)} | {', '.join(target_paths(p, analysis.cfg)) or '（レポートのみ）'} | {p.risk} | {p.title} |"
+        for p in proposals
+    )
+    st = analysis.stats
+    return (
+        "tsumugi が Copilot とのやり取りからハーネス改善の下書きを作りました。**すべて下書きです。** 内容を確認してから取り込んでください。\n\n"
+        f"- データ: セッション {st.get('sessions', 0)} / プロンプト {st.get('prompts', 0)} / 失敗 {st.get('failures', 0)}\n"
+        f"- エンジン: {engine_label}\n"
+        f"- 詳細: `{analysis.cfg['outputs']['report_path']}`\n\n"
+        "| ID | 種類 | 出力先 | リスク | タイトル |\n|---|---|---|---|---|\n" + rows + "\n\n"
+        "会話ログそのものは開発者のPCから出ていません（マスク済みの要約のみ）。\n"
+        "hooks とワークフローはコマンドを実行するので、特に注意してレビューしてください。\n"
+    )
+
+
+def report_only(analysis: Analysis, proposals: list[Proposal], engine_label: str) -> str:
+    repo, cfg = analysis.repo, analysis.cfg
+    report = build_report(repo.name, cfg, analysis.inv, analysis.signals, analysis.stats,
+                          proposals, engine_label, _previous_counts(repo))
+    target = paths.repo_work_dir(repo) / "HARNESS_REPORT.md"
+    target.write_text(report, encoding="utf-8")
+    return str(target)
+
+
+def apply(analysis: Analysis, store: Store, proposals: list[Proposal], engine_label: str,
+          mode: str | None = None, *, ids: list[str] | None = None, publish: bool = False, require_approval: bool = True) -> dict[str, Any]:
+    cfg, repo = analysis.cfg, analysis.repo
+    mode = mode or str(cfg["outputs"].get("mode", "stage"))
+    if mode not in ("stage", "write", "pr"):
+        raise ValueError(f"unknown mode: {mode}")
+    if publish and mode != "pr":
+        raise ValueError("--publish requires --mode pr")
+    if ids:
+        missing = set(ids) - {p.id for p in proposals}
+        if missing:
+            raise ValueError("unknown proposal IDs: " + ", ".join(sorted(missing)))
+        proposals = [p for p in proposals if p.id in ids]
+    date = time.strftime("%Y-%m-%d")
+    files: dict[str, str] = {}
+    by_proposal: dict[str, set[str]] = {}
+    selected = []
+    blocked = {}
+    report_rel = str(cfg["outputs"]["report_path"])
+    safe_target(repo, report_rel)
+    skipped_signals = rejected_signals(store, repo)
+    for p in proposals:
+        if store.proposal_status(p.fingerprint(), str(repo)) == "rejected" or skipped_signals.intersection(p.evidence):
+            blocked[p.id] = "rejected"
+            continue
+        if mode != "stage" and p.kind in ("hook", "workflow"):
+            blocked[p.id] = "executable proposal: stage and manually review"
+            continue
+        if mode != "stage" and require_approval and state_for(store, repo, p, cfg).get("review_status") != "accepted":
+            blocked[p.id] = "current revision is not accepted; review with show then accept"
+            continue
+        issue = executable_draft_issue(p, cfg)
+        if issue:
+            blocked[p.id] = issue
+            selected.append(p)
+            by_proposal[p.fingerprint()] = set()
+            continue
+        rendered = render(p, cfg, date)
+        for rel in rendered:
+            safe_target(repo, rel)
+            if rel == report_rel or rel in files:
+                raise ValueError(f"output path collision: {rel}")
+        files.update(rendered)
+        by_proposal[p.fingerprint()] = set(rendered)
+        selected.append(p)
+    for p in selected:
+        sync(store, repo, p, cfg)
+    report_path = report_only(analysis, selected, engine_label)
+    report = Path(report_path).read_text(encoding="utf-8")
+    work = paths.repo_work_dir(repo)
+    result: dict[str, Any] = {"mode": mode, "files": sorted(files), "report": report_path,
+                              "blocked": blocked, "proposals": [p.id for p in selected]}
+    completed: set[str] = set()
+    if mode != 'stage' and require_approval and blocked:
+        result.update(files=[], proposals=[], written=[], skipped=[], note='承認・安全性チェックのためバッチ全体を中止')
+        return result
+    if mode == "write":
+        owners = {rel: (p.fingerprint(), state_for(store, repo, p, cfg)["revision"]) for p in selected for rel in by_proposal[p.fingerprint()]}
+        written, skipped, op, created = write_batch(store, repo, files, owners)
+        completed = set(written)
+        result.update(written=written, skipped=skipped, deployment_id=op, created=created)
+    elif mode == "pr":
+        if not files:
+            result.update(pr="", note="ファイルを伴う提案がないため、PRは作りませんでした。")
+        else:
+            title = f"tsumugi: ハーネス改善の提案 {len(selected)} 件（{date}）"
+            result.update(open_proposal_pr(repo, files, title,
+                          "Generated drafts. Review all changes before merging. Raw evidence stays local.",
+                          base=str(cfg["outputs"].get("pr_base", "")), push=publish,
+                          draft=bool(cfg["outputs"].get("pr_draft", True))))
+            completed = set(files)
+    else:
+        # Each run gets a new immutable-by-convention snapshot; never delete prior drafts.
+        out_root = safe_target(work, "out")
+        out_root.mkdir(parents=True, exist_ok=True)
+        out = Path(tempfile.mkdtemp(prefix="run-", dir=out_root))
+        for rel, content in {**files, report_rel: report}.items():
+            write_new(out, rel, content)
+        completed = set(files)
+        result["dir"] = str(out)
+    status = {"stage": "staged", "write": "applied", "pr": "branch"}[mode]
+    if mode == "pr" and result.get("pushed") == "yes":
+        status = "pr" if result.get("pr") else "pushed"
+    for p in selected:
+        targets = by_proposal[p.fingerprint()]
+        if targets and targets <= completed:
+            store.upsert_proposal(p.fingerprint(), p.id, str(repo), p.kind, p.title, status)
+    (work / "previous-signals.json").write_text(json.dumps({s.id: s.count for s in analysis.signals}), encoding="utf-8")
+    store.record_run(str(repo), {"mode": mode, "proposals": len(selected), "signals": len(analysis.signals), "engine": engine_label})
+    return result
+
+
+def run_cycle(repo: Path, store: Store, engine_kind: str | None = None, mode: str | None = None,
+              progress: Callable[..., None] | None = None) -> dict[str, Any]:
+    analysis = analyze(repo, store)
+    proposals, log, label = propose(analysis, store, engine_kind, progress)
+    if label == "vscode":
+        return {"handoff": True, "digest": str(paths.repo_work_dir(analysis.repo) / "digest.md"), "signals": len(analysis.signals)}
+    result = apply(analysis, store, proposals, label, mode or "stage")
+    result.update(log=log, engine=label, signals=len(analysis.signals))
+    return result

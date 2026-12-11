@@ -1,0 +1,166 @@
+"""Inventory of the harness that already exists in a repository."""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+
+def read_frontmatter(text: str) -> tuple[dict[str, str], str]:
+    if not text.startswith("---"):
+        return {}, text
+    end = text.find("\n---", 3)
+    if end == -1:
+        return {}, text
+    meta: dict[str, str] = {}
+    for line in text[3:end].splitlines():
+        m = re.match(r"^\s*([A-Za-z_][\w-]*)\s*:\s*(.*)$", line)
+        if m:
+            meta[m.group(1)] = m.group(2).strip().strip("'\"")
+    body = text[end + 4:].lstrip("\n")
+    return meta, body
+
+
+@dataclass
+class Inventory:
+    repo: str
+    copilot_instructions: dict[str, Any] | None = None
+    agents_md: list[str] = field(default_factory=list)
+    instructions: list[dict[str, Any]] = field(default_factory=list)
+    skills: list[dict[str, Any]] = field(default_factory=list)
+    prompts: list[dict[str, Any]] = field(default_factory=list)
+    agents: list[dict[str, Any]] = field(default_factory=list)
+    hooks: list[dict[str, Any]] = field(default_factory=list)
+    workflows: list[dict[str, Any]] = field(default_factory=list)
+    mcp: list[str] = field(default_factory=list)
+    warnings: list[dict[str, str]] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    def instruction_texts(self) -> list[tuple[str, str]]:
+        out = []
+        if self.copilot_instructions:
+            out.append((self.copilot_instructions["path"], self.copilot_instructions.get("text", "")))
+        out.extend((i["path"], i.get("text", "")) for i in self.instructions)
+        return out
+
+    @property
+    def has_capture_hooks(self) -> bool:
+        return any(h.get("tsumugi") for h in self.hooks)
+
+    @property
+    def copilot_workflows(self) -> list[dict[str, Any]]:
+        return [w for w in self.workflows if w.get("uses_copilot")]
+
+
+def _read(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def scan(repo_root: Path) -> Inventory:
+    root = Path(repo_root)
+    inv = Inventory(repo=str(root))
+    rel = lambda p: str(p.relative_to(root))  # noqa: E731
+
+    ci = root / ".github" / "copilot-instructions.md"
+    if ci.is_file():
+        text = _read(ci)
+        inv.copilot_instructions = {"path": rel(ci), "lines": text.count("\n") + 1, "chars": len(text), "text": text}
+        if len(text) > 12000 or text.count("\n") > 300:
+            inv.warnings.append({"dimension": "context", "message": f"{rel(ci)} が長大です（{len(text)}文字）。長い指示は守られにくくなります。"})
+    for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md"):
+        if (root / name).is_file():
+            inv.agents_md.append(name)
+
+    for path in sorted((root / ".github" / "instructions").glob("**/*.instructions.md")):
+        text = _read(path)
+        meta, body = read_frontmatter(text)
+        inv.instructions.append({"path": rel(path), "apply_to": meta.get("applyTo", ""), "chars": len(body), "text": body})
+        if not meta.get("applyTo"):
+            inv.warnings.append({"dimension": "context", "message": f"{rel(path)} に applyTo がありません（どのファイルに効くか不明確）。"})
+
+    for skills_dir in (".github/skills", ".claude/skills", ".agents/skills"):
+        for path in sorted((root / skills_dir).glob("*/SKILL.md")):
+            if path.parent.name == "tsumugi-distill":
+                continue  # tsumugi's own local helper, not part of the team harness
+            meta, _ = read_frontmatter(_read(path))
+            inv.skills.append({"path": rel(path), "name": meta.get("name", path.parent.name), "description": meta.get("description", "")})
+            if not meta.get("description"):
+                inv.warnings.append({"dimension": "context", "message": f"{rel(path)} に description がありません（いつ使うかをモデルが判断できない）。"})
+
+    for path in sorted((root / ".github" / "prompts").glob("*.prompt.md")):
+        if path.name == "tsumugi-distill.prompt.md":
+            continue
+        meta, _ = read_frontmatter(_read(path))
+        inv.prompts.append({"path": rel(path), "description": meta.get("description", "")})
+    for path in sorted((root / ".github" / "agents").glob("*.md")):
+        meta, _ = read_frontmatter(_read(path))
+        inv.agents.append({"path": rel(path), "description": meta.get("description", ""), "tools": meta.get("tools", "")})
+
+    for path in sorted((root / ".github" / "hooks").glob("*.json")):
+        text = _read(path)
+        try:
+            data = json.loads(text)
+            events = sorted((data.get("hooks") or {}).keys())
+        except (ValueError, AttributeError):
+            events = []
+        inv.hooks.append({"path": rel(path), "events": events, "tsumugi": "tsumugi" in text and "capture" in text})
+
+    wf_dir = root / ".github" / "workflows"
+    for path in sorted(list(wf_dir.glob("*.yml")) + list(wf_dir.glob("*.yaml")) + list(wf_dir.glob("*.md"))):
+        if path.name.endswith(".lock.yml"):
+            continue
+        text = _read(path)
+        is_aw = path.suffix == ".md"
+        if is_aw and not (text.startswith("---") and re.search(r"^on:", text, re.MULTILINE)):
+            continue  # a plain markdown file, not an agentic workflow
+        uses_copilot = bool(re.search(r"@github/copilot|\bcopilot\s+-p\b|engine:\s*copilot|copilot-requests", text)) or (is_aw and "engine:" not in text)
+        inv.workflows.append({
+            "path": rel(path),
+            "kind": "gh-aw" if is_aw else "actions",
+            "uses_copilot": uses_copilot,
+            "has_timeout": "timeout-minutes" in text,
+            "runs_tests": bool(re.search(r"ctest|make (test|check)|pytest|gtest|cmake --build|ninja|colcon test|bazel test|npm test|cargo test", text)),
+        })
+        if uses_copilot and "timeout-minutes" not in text:
+            inv.warnings.append({"dimension": "cost", "message": f"{rel(path)} はCopilotを使うのに timeout-minutes がありません。"})
+
+    for mcp in (".vscode/mcp.json", ".github/copilot/mcp.json", ".copilot/mcp-config.json", ".mcp.json"):
+        if (root / mcp).is_file():
+            inv.mcp.append(mcp)
+
+    if not inv.copilot_instructions and not inv.instructions and not inv.agents_md:
+        inv.warnings.append({"dimension": "context", "message": "リポジトリ用の指示ファイルがありません。"})
+    if not any(not h.get("tsumugi") for h in inv.hooks):
+        inv.warnings.append({"dimension": "observability", "message": "チームで共有するhooksがありません（危険な操作の検査や監査ログがない）。"})
+    return inv
+
+
+def summary_text(inv: Inventory, max_chars: int = 1500) -> str:
+    lines = []
+    if inv.copilot_instructions:
+        ci = inv.copilot_instructions
+        lines.append(f"- {ci['path']}（{ci['lines']}行）")
+    for name in inv.agents_md:
+        lines.append(f"- {name}")
+    for item in inv.instructions:
+        lines.append(f"- {item['path']}（applyTo: {item['apply_to'] or 'なし'}）")
+    for item in inv.skills:
+        lines.append(f"- skill {item['name']}: {item['description'][:60]}")
+    for item in inv.hooks:
+        if not item.get("tsumugi"):
+            lines.append(f"- hook {item['path']}: {', '.join(item['events'])}")
+    for item in inv.workflows:
+        tag = "Copilot使用" if item["uses_copilot"] else "通常"
+        lines.append(f"- workflow {item['path']}（{item['kind']}, {tag}）")
+    text = "\n".join(lines) or "- （ハーネス関連ファイルなし）"
+    if inv.copilot_instructions:
+        excerpt = inv.copilot_instructions.get("text", "")[:600]
+        text += "\n\n既存の copilot-instructions.md（冒頭）:\n" + excerpt
+    return text[:max_chars]
