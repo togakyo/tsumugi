@@ -23,11 +23,74 @@ def read_frontmatter(text: str) -> tuple[dict[str, str], str]:
     return meta, body
 
 
+def frontmatter_list(text: str, key: str) -> list[str]:
+    """Read a list from frontmatter: a YAML block list, ``[a, b]`` or ``a, b``.
+
+    read_frontmatter() keeps only single-line values, so a block list such as the
+    ``paths:`` of a Claude Code rule would come back empty.
+    """
+    if not text.startswith("---"):
+        return []
+    end = text.find("\n---", 3)
+    if end == -1:
+        return []
+    lines = text[3:end].splitlines()
+    values: list[str] = []
+    for i, line in enumerate(lines):
+        m = re.match(rf"^{re.escape(key)}\s*:\s*(.*)$", line)
+        if not m:
+            continue
+        inline = m.group(1).strip()
+        if inline:
+            values = inline.strip("[]").split(",")
+        else:
+            for item in lines[i + 1:]:
+                im = re.match(r"^\s*-\s*(.+)$", item)
+                if im:
+                    values.append(im.group(1))
+                elif item.strip():
+                    break
+        break
+    return [v.strip().strip("'\"") for v in values if v.strip().strip("'\"")]
+
+
+def _is_capture_command(command: str) -> bool:
+    return "tsumugi" in command and "capture" in command
+
+
+def _claude_settings_hooks(path: Path, rel_path: str, shared: bool) -> list[dict[str, Any]]:
+    """Hooks in a Claude Code settings file, split into team hooks and tsumugi capture.
+
+    One settings file can hold both, so the split is per command, not per file.
+    settings.local.json is personal: only its tsumugi capture hooks are reported.
+    """
+    try:
+        hooks = json.loads(_read(path)).get("hooks") or {}
+    except (ValueError, AttributeError):
+        return []
+    if not isinstance(hooks, dict):
+        return []
+    team: set[str] = set()
+    capture: set[str] = set()
+    for event, groups in hooks.items():
+        for group in groups if isinstance(groups, list) else []:
+            for hook in (group.get("hooks") or []) if isinstance(group, dict) else []:
+                command = str(hook.get("command", "")) if isinstance(hook, dict) else ""
+                (capture if _is_capture_command(command) else team).add(event)
+    entries = []
+    if shared and team:
+        entries.append({"path": rel_path, "events": sorted(team), "tsumugi": False})
+    if capture:
+        entries.append({"path": rel_path, "events": sorted(capture), "tsumugi": True})
+    return entries
+
+
 @dataclass
 class Inventory:
     repo: str
     copilot_instructions: dict[str, Any] | None = None
     agents_md: list[str] = field(default_factory=list)
+    agents_md_texts: dict[str, str] = field(default_factory=dict)
     instructions: list[dict[str, Any]] = field(default_factory=list)
     skills: list[dict[str, Any]] = field(default_factory=list)
     prompts: list[dict[str, Any]] = field(default_factory=list)
@@ -45,6 +108,7 @@ class Inventory:
         if self.copilot_instructions:
             out.append((self.copilot_instructions["path"], self.copilot_instructions.get("text", "")))
         out.extend((i["path"], i.get("text", "")) for i in self.instructions)
+        out.extend((name, self.agents_md_texts.get(name, "")) for name in self.agents_md)
         return out
 
     @property
@@ -74,9 +138,17 @@ def scan(repo_root: Path) -> Inventory:
         inv.copilot_instructions = {"path": rel(ci), "lines": text.count("\n") + 1, "chars": len(text), "text": text}
         if len(text) > 12000 or text.count("\n") > 300:
             inv.warnings.append({"dimension": "context", "message": f"{rel(ci)} が長大です（{len(text)}文字）。長い指示は守られにくくなります。"})
-    for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md"):
+    for name in ("AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md", "GEMINI.md"):
         if (root / name).is_file():
             inv.agents_md.append(name)
+            inv.agents_md_texts[name] = _read(root / name)
+
+    # Claude Code のルール。paths がなければ常に読み込まれる（applyTo なしの警告は出さない）
+    for path in sorted((root / ".claude" / "rules").glob("**/*.md")):
+        text = _read(path)
+        _, body = read_frontmatter(text)
+        globs = frontmatter_list(text, "paths")
+        inv.instructions.append({"path": rel(path), "apply_to": ", ".join(globs), "chars": len(body), "text": body})
 
     for path in sorted((root / ".github" / "instructions").glob("**/*.instructions.md")):
         text = _read(path)
@@ -111,6 +183,9 @@ def scan(repo_root: Path) -> Inventory:
         except (ValueError, AttributeError):
             events = []
         inv.hooks.append({"path": rel(path), "events": events, "tsumugi": "tsumugi" in text and "capture" in text})
+    for name, shared in ((".claude/settings.json", True), (".claude/settings.local.json", False)):
+        if (root / name).is_file():
+            inv.hooks.extend(_claude_settings_hooks(root / name, name, shared))
 
     wf_dir = root / ".github" / "workflows"
     for path in sorted(list(wf_dir.glob("*.yml")) + list(wf_dir.glob("*.yaml")) + list(wf_dir.glob("*.md"))):

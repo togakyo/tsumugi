@@ -122,6 +122,8 @@ capture は日付ごとの JSONL に `flock` をかけて追記するだけに�
 
 観点ごとに、シグナルの強さの合計に棚卸しの減点（指示ファイルなし、既存の指示が守られていない、CIでのテストなし、共有hooksなし、timeout なし）を足します。8以上を「要対応」、0より大きければ「注意」、0なら「良好」とします。前回の `apply` の時点のシグナル回数を `.tsumugi/previous-signals.json` に保存しておき、次回のレポートで「前回 N → 今回 M」を示します。
 
+棚卸しは Copilot の形式（`.github/` 配下）に加えて、Claude Code の形式も数えます。`.claude/rules/**/*.md` は指示ファイルとして扱い、`paths:` を対象範囲にします（`paths` がなければ常時読み込みなので、警告は出しません）。`CLAUDE.md`・`AGENTS.md`・`.claude/CLAUDE.md` の本文は、「既存の指示が守られていない」の判定に使います。`.claude/settings.json` の hooks は、コマンドごとにチームの hook と tsumugi の収集用に分けます。個人用の `.claude/settings.local.json` は、tsumugi の収集用だけを数えます。
+
 ## 8. 常駐
 
 - **手元**：`tsumugi daemon`（systemd ユーザーサービス）。ingest を `ingest_interval_sec` ごとに実行します。提案サイクルは、`cycle_hours` が経過し、かつ `min_new_prompts` 件の新しいプロンプトがたまったときに回します。`flock` で多重起動を防ぎます。

@@ -105,6 +105,11 @@ class SignalsTest(TsumugiTestCase):
                                    edit(f"{self.repo}/src/app.py", 3)])
         self.assertEqual(_edit_globs(sessions, {"s1"}), ["src/**/*.py"])
 
+    def test_claude_md_counts_as_existing_instruction(self) -> None:
+        (self.repo / "CLAUDE.md").write_text("# rules\n- ログ出力には LOG_INFO / LOG_ERROR マクロを使う\n", encoding="utf-8")
+        signals, _ = self._analyze(with_instructions=False)
+        printf = next(s for s in signals if s.kind == "correction" and "printf" in s.data["rule"].lower())
+        self.assertEqual(printf.data["covered_by"], "CLAUDE.md")
 
 
 if __name__ == "__main__":
