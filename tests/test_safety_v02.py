@@ -86,6 +86,20 @@ class SafetyTest(TsumugiTestCase):
         self.analysis.cfg['policy']['allowed_commands'] = ['make fmt']
         self.assertTrue(apply(self.analysis, self.store, [hook], 'test', 'stage')['files'])
 
+    def test_claude_code_hook_draft_stays_in_stage_dir(self):
+        self.prepare()
+        hook = Proposal('hook', 'fmt', 'fmt', hook={'event': 'agentStop', 'command': 'make fmt'})
+        self.analysis.cfg['policy']['allowed_commands'] = ['make fmt']
+        self.analysis.cfg['outputs']['hook_style'] = 'claude-code'
+        r = apply(self.analysis, self.store, [hook], 'test', 'stage')
+        self.assertEqual(r['files'], ['.claude/hooks/tsumugi-fmt.hook.md'])
+        self.assertTrue((Path(r['dir']) / r['files'][0]).is_file())
+        self.assertFalse((self.repo / '.claude').exists(), '作業ツリーにも設定ファイルにも書かない')
+        w = apply(self.analysis, self.store, [hook], 'test', 'write', require_approval=False)
+        self.assertIn(hook.id, w['blocked'])
+        self.assertFalse(w['written'])
+        self.assertFalse((self.repo / '.claude').exists())
+
     def test_conflicting_paths_and_symlink(self):
         self.prepare()
         q = Proposal('instruction', 'different title', 'logging', '- other')

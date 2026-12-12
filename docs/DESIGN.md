@@ -113,6 +113,7 @@ capture は日付ごとの JSONL に `flock` をかけて追記するだけに�
 | skill | `.github/skills/<slug>/SKILL.md` | `name` と `description` |
 | prompt | `.github/prompts/<slug>.prompt.md` | `description` と `agent: agent` |
 | hook | `.github/hooks/tsumugi-<slug>.json` | `version: 1`。matcher は JS の正規表現（インラインフラグなし） |
+| hook（Claude Code） | `.claude/hooks/tsumugi-<slug>.hook.md` | `hook_style = "claude-code"` か `"both"` のとき。`.claude/settings.json` に手でマージする JSON の断片と手順を書いた Markdown で、設定ファイルそのものは書き換えない。イベント名は Claude Code の名前に変換し（`agentStop` → `Stop` など）、`errorOccurred` は対応するイベントがないので作らない |
 | workflow (gh-aw) | `.github/workflows/tsumugi-<slug>.md` | 権限は読み取りのみ＋`copilot-requests: write`、`engine: copilot`、`network: defaults`、`bash` は許可リスト、書き込みは safe-outputs、`timeout-minutes` |
 | workflow (Actions) | `.github/workflows/tsumugi-<slug>.yml` | `npm i -g @github/copilot`、`copilot -p … -s --no-ask-user --allow-tool='read, shell(cmd:*)' --deny-tool='write, shell(git push)'`、結果をコメントか issue にする |
 

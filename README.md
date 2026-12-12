@@ -296,3 +296,12 @@ tsumugi revoke <ID> --revision <SHA256>
 ### 検証範囲
 
 75件の自動テスト（HTTPサーバーの認証・Host/Origin・操作拒否・差分・状態・履歴等を含む）、デモ、JavaScript構文、wheel作成を確認しました。Chromiumでのlocalhostナビゲーションは検証環境の管理ポリシーで拒否されたため、ブラウザの描画・クリック・モバイル表示は未検証です。Copilot/VS Code/外部LLM/実GitHub PRも未検証です。既存DBは更新前にdaemonを停止し、DBと `.tsumugi/` をバックアップしてください。
+
+### Claude Code で使う
+
+Claude Code の hooks も、tsumugi の収集形式（PascalCase のイベント名、snake_case のペイロード）で取り込めます。`.claude/settings.local.json` の各イベントで `python -m tsumugi capture --event <イベント名>` を呼んでください。
+
+- 棚卸しは `CLAUDE.md`・`AGENTS.md`、`.claude/rules/`（`paths:` を対象範囲として扱う）、`.claude/skills/`、`.claude/settings.json` の hooks も数えます。
+- hook の提案を Claude Code 向けにするには、`.tsumugi/config.toml` で `[outputs] hook_style = "claude-code"`（両方なら `"both"`）にします。下書きは `.tsumugi/out/run-*/.claude/hooks/tsumugi-<slug>.hook.md` に出ます。中身は、`.claude/settings.json` に手でマージする JSON の断片と手順です。tsumugi が設定ファイルを書き換えることはありません。他の hook と同じく、`[policy] allowed_commands` に完全一致するコマンドだけが下書きになり、write / pr の対象にはなりません。
+- リポジトリがホームディレクトリの下にあると、保存前のマスクでファイルのパスが `~/…` になります。編集履歴から対象範囲（`applyTo`）を推定するときは、この形も相対パスに直します。
+

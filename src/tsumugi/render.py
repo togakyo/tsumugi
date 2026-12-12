@@ -1,4 +1,4 @@
-"""Render proposals into Copilot customization files and CI workflows."""
+"""Render proposals into Copilot / Claude Code customization files and CI workflows."""
 from __future__ import annotations
 
 import json
@@ -10,6 +10,18 @@ from .proposals import Proposal
 from .textutil import short
 
 _EDIT_MATCHER = ".*([Ee]dit|[Ww]rite|[Cc]reate|[Rr]eplace|[Pp]atch).*"  # JS-compatible (no inline flags)
+
+# 提案の hook イベント（Copilot の名前）→ Claude Code のイベント。
+# errorOccurred に相当するイベントは Claude Code にないので、下書きを作らない。
+_CLAUDE_EVENTS = {
+    "sessionStart": "SessionStart",
+    "userPromptSubmitted": "UserPromptSubmit",
+    "preToolUse": "PreToolUse",
+    "postToolUse": "PostToolUse",
+    "agentStop": "Stop",
+    "sessionEnd": "SessionEnd",
+}
+_CLAUDE_EDIT_MATCHER = "Edit|Write|MultiEdit|NotebookEdit"
 
 
 def _q(value: str) -> str:
@@ -35,7 +47,13 @@ def target_paths(p: Proposal, cfg: dict[str, Any]) -> list[str]:
     if p.kind == "prompt":
         return [f".github/prompts/{p.slug}.prompt.md"]
     if p.kind == "hook":
-        return [f".github/hooks/tsumugi-{p.slug}.json"]
+        hook_style = str(outputs.get("hook_style", "copilot"))
+        paths = []
+        if hook_style in ("copilot", "both"):
+            paths.append(f".github/hooks/tsumugi-{p.slug}.json")
+        if hook_style in ("claude-code", "both") and p.hook.get("event") in _CLAUDE_EVENTS:
+            paths.append(f".claude/hooks/tsumugi-{p.slug}.hook.md")
+        return paths
     if p.kind == "workflow":
         paths = []
         if style in ("gh-aw", "both"):
@@ -67,6 +85,56 @@ def render_hook(p: Proposal) -> str:
     if p.hook["event"] in ("postToolUse", "preToolUse"):
         entry["matcher"] = _EDIT_MATCHER
     return json.dumps({"version": 1, "hooks": {p.hook["event"]: [entry]}}, ensure_ascii=False, indent=2) + "\n"
+
+
+def _fence(text: str) -> str:
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    return "`" * max(3, longest + 1)
+
+
+def render_claude_hook(p: Proposal, date: str) -> str:
+    """A Claude Code hook as a draft for a person to merge, never a live settings file.
+
+    Claude Code runs hooks from .claude/settings*.json. tsumugi does not edit those
+    files: it writes Markdown with the snippet and the steps, so copying the staged
+    draft into the work tree cannot switch a hook on by itself.
+    """
+    event = _CLAUDE_EVENTS[p.hook["event"]]
+    timeout = int(p.hook.get("timeout", 60))
+    group: dict[str, Any] = {}
+    if event in ("PreToolUse", "PostToolUse"):
+        group["matcher"] = _CLAUDE_EDIT_MATCHER
+    group["hooks"] = [{"type": "command", "command": p.hook["command"], "timeout": timeout}]
+    snippet = json.dumps({"hooks": {event: [group]}}, ensure_ascii=False, indent=2)
+    fence = _fence(snippet)
+
+    lines = [_provenance(p, date), "", f"# hook の下書き（Claude Code）: {p.title}", ""]
+    for part in (p.rationale, p.content):
+        if part and part.strip():
+            lines += [part.strip(), ""]
+    lines += [
+        "このファイルを置いても hook は動きません。内容とコマンドを確認してから、下の `hooks` を手でマージしてください。",
+        "",
+        "1. チームで共有するなら `.claude/settings.json`、自分だけなら `.claude/settings.local.json` を開く。",
+        f"2. `hooks.{event}` の配列がなければ作り、下の要素を追加する（既存の要素は残す）。",
+        "3. Claude Code を起動し直してから、`/hooks` で登録されたことを確かめる。",
+        "",
+        f"- イベント: `{event}`（Copilot の `{p.hook['event']}` に相当）",
+    ]
+    if "matcher" in group:
+        lines.append(f"- 対象のツール: `{group['matcher']}`（ファイルを編集するツール）")
+    lines += [
+        f"- コマンド: `{p.hook['command']}`（tsumugi は実行も検証もしていません）",
+        f"- タイムアウト: {timeout} 秒",
+        "",
+        f"{fence}json",
+        snippet,
+        fence,
+        "",
+        "コマンドが終了コード 2 を返すと、イベントによっては Claude Code の動作が止まります"
+        "（PreToolUse ではツールの実行、Stop では作業の終了がブロックされる）。",
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def _safe_task(task: str) -> str:
@@ -171,7 +239,7 @@ def render(p: Proposal, cfg: dict[str, Any], date: str | None = None) -> dict[st
         elif p.kind == "prompt":
             files[path] = render_prompt(p, date)
         elif p.kind == "hook":
-            files[path] = render_hook(p)
+            files[path] = render_hook(p) if path.endswith(".json") else render_claude_hook(p, date)
         elif p.kind == "workflow":
             files[path] = render_workflow_aw(p, date) if path.endswith(".md") else render_workflow_actions(p, date)
     return files

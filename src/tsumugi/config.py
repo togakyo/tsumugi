@@ -79,6 +79,7 @@ DEFAULTS: dict[str, Any] = {
         "workflows": True,
         "hooks": True,
         "ci_style": "gh-aw",  # gh-aw | actions | both
+        "hook_style": "copilot",  # copilot | claude-code | both
         "report_path": "docs/harness/HARNESS_REPORT.md",
         "pr_base": "",
         "pr_draft": True,
@@ -142,6 +143,7 @@ prompt_files = false                      # VS CodeのLocal harness専用（2027
 workflows = true
 hooks = true
 ci_style = "gh-aw"                        # gh-aw | actions | both
+hook_style = "copilot"                    # copilot | claude-code | both（claude-code は .claude/settings.json に手でマージする下書き）
 report_path = "docs/harness/HARNESS_REPORT.md"
 pr_draft = true
 
@@ -207,6 +209,7 @@ def _validate(cfg: dict[str, Any]) -> None:
         ('engine','kind',('auto','openai','copilot-cli','heuristic','vscode')),
         ('outputs','mode',('stage','write','pr')),
         ('outputs','ci_style',('gh-aw','actions','both')),
+        ('outputs','hook_style',('copilot','claude-code','both')),
     ]:
         if cfg[section][key] not in choices:
             raise ValueError(f'{section}.{key} must be one of {", ".join(choices)}')

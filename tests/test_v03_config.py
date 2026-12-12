@@ -17,7 +17,7 @@ class ConfigV03(TsumugiTestCase):
             load_config(self.repo)
 
     def test_config_rejects_bad_types_and_values(self):
-        for text in ['engine="auto"','[analysis]\nlookback_days="30"','[analysis]\nlookback_days=0','[analysis]\nsimilarity=1.1','[engine]\nallow_external="true"','[outputs]\nmode="invalid"','[redact]\nextra_patterns=["["]','[daemon]\ncycle_hours=0','[collect]\nstore_tool_results="all"']:
+        for text in ['engine="auto"','[analysis]\nlookback_days="30"','[analysis]\nlookback_days=0','[analysis]\nsimilarity=1.1','[engine]\nallow_external="true"','[outputs]\nmode="invalid"','[outputs]\nhook_style="cursor"','[redact]\nextra_patterns=["["]','[daemon]\ncycle_hours=0','[collect]\nstore_tool_results="all"']:
             with self.subTest(text=text):
                 self.config(text)
                 with self.assertRaises(ValueError):

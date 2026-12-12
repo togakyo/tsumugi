@@ -1,9 +1,10 @@
 import json
+import re
 import unittest
 
 from tsumugi.config import load_config
 from tsumugi.proposals import Proposal, from_dict, load_proposals_file
-from tsumugi.render import render
+from tsumugi.render import render, target_paths
 
 
 class ProposalTest(unittest.TestCase):
@@ -62,6 +63,50 @@ class RenderTest(unittest.TestCase):
         entry = data["hooks"]["postToolUse"][0]
         self.assertEqual(entry["command"], "clang-format -i x.cpp")
         self.assertNotIn("(?i)", entry["matcher"])  # JS regex has no inline flags
+
+    @staticmethod
+    def _snippet(text: str) -> dict:
+        return json.loads(re.search(r"```json\n(.*?)\n```", text, re.S).group(1))
+
+    def test_claude_code_hook_is_a_markdown_draft(self) -> None:
+        cfg = load_config(None)
+        cfg["outputs"]["hook_style"] = "claude-code"
+        hook = Proposal(kind="hook", title="整形", slug="fmt", rationale="整形の指摘が5回",
+                        hook={"event": "postToolUse", "command": "clang-format -i x.cpp", "timeout": 30})
+        [(path, text)] = render(hook, cfg, "2026-12-12").items()
+        # JSON の設定ファイルではなく Markdown にする（写しても hook が動き出さない）
+        self.assertEqual(path, ".claude/hooks/tsumugi-fmt.hook.md")
+        group = self._snippet(text)["hooks"]["PostToolUse"][0]
+        self.assertEqual(group["matcher"], "Edit|Write|MultiEdit|NotebookEdit")
+        self.assertEqual(group["hooks"], [{"type": "command", "command": "clang-format -i x.cpp", "timeout": 30}])
+        self.assertIn(".claude/settings.json", text)
+        self.assertIn(hook.id, text)
+        self.assertIn("整形の指摘が5回", text)
+
+    def test_claude_code_hook_event_mapping(self) -> None:
+        cfg = load_config(None)
+        cfg["outputs"]["hook_style"] = "claude-code"
+        stop = Proposal(kind="hook", title="verify", slug="verify", hook={"event": "agentStop", "command": "make test", "timeout": 120})
+        [(_, text)] = render(stop, cfg).items()
+        group = self._snippet(text)["hooks"]["Stop"][0]
+        self.assertNotIn("matcher", group)
+        self.assertEqual(group["hooks"][0]["timeout"], 120)
+        for event, expected in [("sessionStart", "SessionStart"), ("userPromptSubmitted", "UserPromptSubmit"),
+                                ("preToolUse", "PreToolUse"), ("sessionEnd", "SessionEnd")]:
+            p = Proposal(kind="hook", title=event, slug="x", hook={"event": event, "command": "make x", "timeout": 10})
+            [(_, text)] = render(p, cfg).items()
+            self.assertEqual(list(self._snippet(text)["hooks"]), [expected])
+        # Claude Code に対応するイベントがないものは下書きを作らない
+        err = Proposal(kind="hook", title="err", slug="err", hook={"event": "errorOccurred", "command": "make x", "timeout": 10})
+        self.assertEqual(target_paths(err, cfg), [])
+        self.assertEqual(render(err, cfg), {})
+
+    def test_hook_style_both_and_default(self) -> None:
+        hook = Proposal(kind="hook", title="fmt", slug="fmt", hook={"event": "postToolUse", "command": "make fmt", "timeout": 30})
+        self.assertEqual(target_paths(hook, self.cfg), [".github/hooks/tsumugi-fmt.json"])  # 既定は従来どおり
+        cfg = load_config(None)
+        cfg["outputs"]["hook_style"] = "both"
+        self.assertEqual(sorted(render(hook, cfg)), [".claude/hooks/tsumugi-fmt.hook.md", ".github/hooks/tsumugi-fmt.json"])
 
     def test_workflows_both_styles_and_expression_injection(self) -> None:
         cfg = load_config(None)
