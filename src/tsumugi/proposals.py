@@ -108,7 +108,8 @@ def from_dict(data: dict[str, Any], engine: str = "llm", redactor: Redactor | No
     except (TypeError, ValueError):
         confidence = 0.5
     apply_to = _str(data.get("apply_to") or data.get("applyTo"), 200)
-    if apply_to and (".." in apply_to or apply_to.startswith("/")):
+    # カンマ区切りの glob のどれか1つでもリポジトリ外（.. / 絶対パス / マスク済みの ~/…）なら使わない
+    if apply_to and any(".." in g or g.strip().startswith(("/", "~")) for g in apply_to.split(",")):
         apply_to = "**"
     workflow: dict[str, Any] = {}
     hook: dict[str, Any] = {}

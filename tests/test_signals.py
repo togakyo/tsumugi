@@ -1,3 +1,5 @@
+import json
+import os
 import unittest
 
 from helpers import TsumugiTestCase
@@ -76,6 +78,33 @@ class SignalsTest(TsumugiTestCase):
         signals, _ = self._analyze(with_instructions=False)
         printf = next(s for s in signals if s.kind == "correction" and "printf" in s.data["rule"].lower())
         self.assertEqual(printf.data["covered_by"], "")
+
+
+    def test_absolute_paths_under_home_map_to_repo_globs(self) -> None:
+        # リポジトリがホームの下にあると、保存前のマスクでツール入力の絶対パスが
+        # ~/… になる（リポジトリのパスは生のまま）。それでも applyTo を推定できること。
+        old_home = os.environ.get("HOME")
+        self.addCleanup(lambda: os.environ.__setitem__("HOME", old_home) if old_home is not None else os.environ.pop("HOME", None))
+        os.environ["HOME"] = str(self.repo.parent)
+
+        signals, _ = self._analyze()
+        printf = next(s for s in signals if s.kind == "correction" and "printf" in s.data["rule"].lower())
+        self.assertEqual(printf.targets, ["src/**/*.cpp"])
+        for sig in signals:
+            for target in sig.targets:
+                self.assertFalse(target.startswith(("~", "/")), f"{sig.kind}: {target}")
+
+    def test_edits_outside_repo_do_not_become_globs(self) -> None:
+        from tsumugi.signals import _edit_globs, build_sessions
+
+        def edit(path: str, ts: float) -> dict:
+            return {"session_id": "s1", "ts": ts, "event": "tool_post", "tool_name": "Edit", "repo": str(self.repo),
+                    "tool_input": json.dumps({"file_path": path}), "result_type": "success"}
+
+        sessions = build_sessions([edit("/tmp/scratch/notes.py", 1), edit("~/elsewhere/a.py", 2),
+                                   edit(f"{self.repo}/src/app.py", 3)])
+        self.assertEqual(_edit_globs(sessions, {"s1"}), ["src/**/*.py"])
+
 
 
 if __name__ == "__main__":

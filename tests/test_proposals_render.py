@@ -12,6 +12,11 @@ class ProposalTest(unittest.TestCase):
         self.assertNotIn("/", p.slug)
         self.assertNotIn("..", p.slug)
         self.assertEqual(p.apply_to, "**")
+        # ホームのマスク（~/…）やリポジトリ外を指す glob は、どれか1つでも含めば使わない
+        for bad in ("~/**/*.js", "src/**, ~/work/x/**", "src/**,/etc/**"):
+            self.assertEqual(from_dict({"kind": "instruction", "title": "T", "content": "- x", "apply_to": bad}).apply_to, "**", bad)
+        self.assertEqual(from_dict({"kind": "instruction", "title": "T", "content": "- x", "apply_to": "src/**, include/**"}).apply_to,
+                         "src/**, include/**")
         with self.assertRaises(ValueError):
             from_dict({"kind": "rm -rf", "title": "x", "content": "y"})
         with self.assertRaises(ValueError):

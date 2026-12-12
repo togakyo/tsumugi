@@ -9,6 +9,7 @@ import re
 import time
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any
 
 from .inventory import Inventory
@@ -81,10 +82,33 @@ def _iso(ts: float) -> str:
     return time.strftime("%Y-%m-%d %H:%M", time.localtime(ts))
 
 
+def _repo_prefixes(repo: str) -> list[str]:
+    """Spellings of the repo root that may appear in stored tool input.
+
+    Tool input is redacted before it is stored (``redact.Redactor`` turns the home
+    directory into ``~``), but the ``repo`` field is kept as-is. A repository under the
+    home directory therefore shows up as ``~/…`` inside paths.
+    """
+    root = repo.rstrip("/")
+    prefixes = [root]
+    home = str(Path.home()).rstrip("/")
+    if len(home) > 1 and (root == home or root.startswith(home + "/")):
+        prefixes.append("~" + root[len(home):])
+    return prefixes
+
+
 def _rel(path: str, repo: str) -> str:
-    if repo and path.startswith(repo.rstrip("/") + "/"):
-        return path[len(repo.rstrip("/")) + 1:]
+    if not repo:
+        return path
+    for prefix in _repo_prefixes(repo):
+        if path.startswith(prefix + "/"):
+            return path[len(prefix) + 1:]
     return path
+
+
+def _outside_repo(path: str) -> bool:
+    """A path that _rel() could not make repo-relative (absolute, ~/…, or ../…)."""
+    return path.startswith(("/", "~")) or path == ".." or path.startswith("../")
 
 
 def _is_shell(event: dict[str, Any]) -> bool:
@@ -162,7 +186,8 @@ def _edit_globs(sessions: dict[str, Session], session_ids: set[str]) -> list[str
     counter: Counter[str] = Counter()
     for sid in session_ids:
         for _, path in sessions[sid].edits:
-            if path:
+            # リポジトリ外の編集から applyTo を作らない（glob_for は先頭の / を剥がしてしまう）
+            if path and not _outside_repo(path):
                 counter[glob_for(path)] += 1
     return [g for g, _ in counter.most_common(2)]
 
