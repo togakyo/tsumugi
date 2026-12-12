@@ -6,13 +6,16 @@ import os
 from pathlib import Path
 
 
-def data_dir() -> Path:
+def _data_path() -> Path:
     base = os.environ.get("TSUMUGI_HOME")
     if base:
-        path = Path(base)
-    else:
-        xdg = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-        path = Path(xdg) / "tsumugi"
+        return Path(base)
+    xdg = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    return Path(xdg) / "tsumugi"
+
+
+def data_dir() -> Path:
+    path = _data_path()
     if not path.exists():
         path.mkdir(parents=True, exist_ok=True)
         try:
@@ -41,7 +44,7 @@ def db_path() -> Path:
 
 
 def registry_path() -> Path:
-    return data_dir() / "repos.json"
+    return _data_path() / "repos.json"
 
 
 def error_log_path() -> Path:
@@ -56,12 +59,33 @@ def copilot_home() -> Path:
     return Path(os.environ.get("COPILOT_HOME") or (Path.home() / ".copilot"))
 
 
-def find_repo_root(start: Path | str | None = None) -> Path | None:
+def git_root(start: Path | str | None = None) -> Path | None:
+    """The top of the git repository containing ``start`` (a ``.git`` directory or file), or None."""
     current = Path(start or os.getcwd()).resolve()
     for candidate in [current, *current.parents]:
         if (candidate / ".git").exists():
             return candidate
     return None
+
+
+def find_repo_root(start: Path | str | None = None) -> Path | None:
+    """The project to work on.
+
+    A registered project that contains ``start`` wins (longest match). It may be a subdirectory
+    of a git repository, such as one competition folder in a monorepo. Otherwise the git root.
+    """
+    current = Path(start or os.getcwd()).resolve()
+    registered = repo_for_cwd(str(current), load_registry())
+    return Path(registered) if registered else git_root(current)
+
+
+def project_prefix(project: Path | str) -> str:
+    """Path of the project relative to its git root ('' at the root or outside git)."""
+    project = Path(project).resolve()
+    root = git_root(project)
+    if root is None or root == project:
+        return ""
+    return project.relative_to(root).as_posix()
 
 
 def repo_work_dir(repo_root: Path) -> Path:
@@ -87,6 +111,7 @@ def load_registry() -> list[str]:
 
 
 def _save_registry(repos: list[str]) -> None:
+    data_dir()
     path = registry_path()
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps({"repos": sorted(set(repos))}, ensure_ascii=False, indent=2), encoding="utf-8")

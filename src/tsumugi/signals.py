@@ -162,6 +162,8 @@ def compute_stats(events: list[dict[str, Any]], sessions: dict[str, Session]) ->
     ts_values = [float(e.get("ts") or 0) for e in events if e.get("ts")]
     return {
         "events": len(events),
+        "activity_events": len(events) - counts["session_start"] - counts["session_end"],
+        "hook_events": sum(e.get("source") == "hook" for e in events),
         "sessions": len(sessions),
         "prompts": counts.get("prompt", 0),
         "tool_calls": counts.get("tool_post", 0) + counts.get("tool_fail", 0),

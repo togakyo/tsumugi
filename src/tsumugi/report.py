@@ -10,7 +10,7 @@ from .proposals import Proposal
 from .render import target_paths
 from .signals import Signal
 
-STATUS = {"good": "良好", "warn": "注意", "bad": "要対応"}
+STATUS = {"good": "良好", "warn": "注意", "bad": "要対応", "unknown": "未評価"}
 KIND_LABEL = {
     "correction": "繰り返しの指摘", "recurring_prompt": "繰り返しの依頼", "tool_failure": "ツールの失敗",
     "permission_friction": "承認待ち", "verification_gap": "検証漏れ", "context_pressure": "文脈の圧迫",
@@ -19,7 +19,8 @@ KIND_LABEL = {
 PROPOSAL_LABEL = {"instruction": "指示", "skill": "スキル", "prompt": "プロンプト", "workflow": "CI", "hook": "hook", "harness": "所見"}
 
 
-def _dimension_rows(cfg: dict[str, Any], signals: list[Signal], inv: Inventory, proposals: list[Proposal]) -> list[list[str]]:
+def _dimension_rows(cfg: dict[str, Any], signals: list[Signal], inv: Inventory, proposals: list[Proposal],
+                    stats: dict[str, Any]) -> list[list[str]]:
     rows = []
     for dim in cfg.get("dimensions", []):
         dim_id = str(dim.get("id"))
@@ -45,7 +46,8 @@ def _dimension_rows(cfg: dict[str, Any], signals: list[Signal], inv: Inventory, 
                 score += 1
                 notes.append("共有hooksなし")
             if inv.has_capture_hooks:
-                notes.append("tsumugi収集hooks稼働")
+                notes.append("tsumugi収集hooks設定あり")
+            notes.append(f"期間内のhookイベント {stats.get('hook_events', 0)} 件")
         elif dim_id == "cost":
             if any(w.get("dimension") == "cost" for w in inv.warnings):
                 score += 1
@@ -54,6 +56,9 @@ def _dimension_rows(cfg: dict[str, Any], signals: list[Signal], inv: Inventory, 
             if cfg.get("outputs", {}).get("mode") == "pr":
                 notes.append("提案はドラフトPRで人がレビュー")
         status = "bad" if score >= 8 else ("warn" if score > 0 else "good")
+        if status == "good" and (not stats.get("activity_events") or
+                                 (dim_id == "observability" and not stats.get("hook_events"))):
+            status = "unknown"
         nxt = next((p for p in proposals if dim_id in p.dimensions), None)
         rows.append([
             dimension_name(cfg, dim_id), STATUS[status], " / ".join(notes) or "—",
@@ -72,11 +77,12 @@ def _table(header: list[str], rows: list[list[str]]) -> str:
 def build_report(repo_name: str, cfg: dict[str, Any], inv: Inventory, signals: list[Signal], stats: dict[str, Any],
                  proposals: list[Proposal], engine_label: str, previous: dict[str, int] | None = None) -> str:
     by_signal = {e: p for p in proposals for e in p.evidence}
+    period = f"{stats['since']} 〜 {stats['until']}" if stats.get("since") and stats.get("until") else "記録なし"
     out = [
         "# ハーネス設計レポート（tsumugi）",
         "",
         f"- リポジトリ: {repo_name}",
-        f"- 期間: {stats.get('since', '-')} 〜 {stats.get('until', '-')}",
+        f"- 期間: {period}",
         f"- 生成: {time.strftime('%Y-%m-%d %H:%M')} / エンジン: {engine_label}",
         f"- データ: セッション {stats.get('sessions', 0)} / プロンプト {stats.get('prompts', 0)} / ツール実行 {stats.get('tool_calls', 0)}"
         f" / 失敗 {stats.get('failures', 0)} / 承認要求 {stats.get('permissions', 0)} / 圧縮 {stats.get('compacts', 0)}"
@@ -86,12 +92,17 @@ def build_report(repo_name: str, cfg: dict[str, Any], inv: Inventory, signals: l
         "",
         "## 観点別スコアカード",
         "",
-        _table(["観点", "状態", "根拠", "次の一手"], _dimension_rows(cfg, signals, inv, proposals)),
+        _table(["観点", "状態", "根拠", "次の一手"], _dimension_rows(cfg, signals, inv, proposals, stats)),
         "",
         "## 主な所見",
     ]
-    if not signals:
-        out += ["", "まだ十分なデータがありません。Copilotを使い続けると、繰り返しや失敗のパターンが見えてきます。"]
+    if not stats.get("events"):
+        out += ["", "分析期間内のイベントは0件です。ファイルから確認できる注意点だけを示しています。",
+                "収集を確認するには `tsumugi doctor --self-test` を実行し、Claude Code または Copilot を使った後に `tsumugi doctor` で受信件数を確認してください。"]
+    elif not stats.get("activity_events"):
+        out += ["", "記録はセッションの開始・終了のみです。プロンプトやツール実行が届いてから再分析してください。"]
+    elif not signals:
+        out += ["", "分析期間内に設定した検出条件を満たすシグナルはありませんでした。"]
     for i, sig in enumerate(signals, 1):
         dims = "、".join(dimension_name(cfg, d) for d in sig.dimensions)
         trend = ""
@@ -100,19 +111,21 @@ def build_report(repo_name: str, cfg: dict[str, Any], inv: Inventory, signals: l
             trend = "（新規）" if before is None else f"（前回 {before} → 今回 {sig.count}）"
         out += ["", f"### {i}. [{KIND_LABEL.get(sig.kind, sig.kind)}] {sig.title} {trend}".rstrip(), "", f"{sig.summary}", "", f"- 観点: {dims}"]
         for ev in sig.evidence[:3]:
-            after = f"（直前のCopilot: {ev['after']}）" if ev.get("after") else ""
+            after = f"（直前の応答: {ev['after']}）" if ev.get("after") else ""
             out.append(f"- 証拠 {ev.get('time', '')}: {ev.get('text', '')}{after}")
         prop = by_signal.get(sig.id)
         if prop:
             where = ", ".join(target_paths(prop, cfg)) or "このレポートのみ"
             out.append(f"- 提案: {prop.id}（{PROPOSAL_LABEL.get(prop.kind, prop.kind)} → {where}）")
-    if previous:
+    if previous and stats.get("activity_events"):
         resolved = [sid for sid in previous if sid not in {s.id for s in signals}]
         if resolved:
             out += ["", f"前回あったシグナルのうち {len(resolved)} 件は今回見られませんでした（改善した可能性があります）。"]
 
     out += ["", "## 提案一覧", ""]
     if proposals:
+        if not signals:
+            out += ["以下は保存済みの提案です。今回の分析では新しいシグナルを検出していません。", ""]
         rows = []
         for p in proposals:
             rows.append([p.id, PROPOSAL_LABEL.get(p.kind, p.kind), ", ".join(target_paths(p, cfg)) or "（レポートのみ）",
@@ -140,7 +153,7 @@ def build_report(repo_name: str, cfg: dict[str, Any], inv: Inventory, signals: l
         "",
         "## 効果の確かめ方",
         "",
-        "- 提案を取り込んだら、しばらくCopilotを使ってから `tsumugi run` を再実行し、同じシグナルの回数が減ったかを確認します（シグナルIDが同じなら同じ問題）。",
+        "- 提案を取り込んだら、Claude Code または Copilot で作業した後に `tsumugi run` を再実行し、同じシグナルの回数が減ったかを確認します（シグナルIDが同じなら同じ問題）。",
         "- 指示ファイルで直らない指摘は、hook（決定的に強制）やCI（必ず実行）に寄せると確実です。",
         "- 生成物はすべて下書きです。人がレビューしてからマージしてください。",
         "",

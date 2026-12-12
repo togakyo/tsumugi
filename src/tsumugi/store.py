@@ -132,7 +132,8 @@ class Store:
             out.append(item)
         return out
 
-    def count_events(self, repo: str | None = None, event: str | None = None, since_ts: float = 0.0) -> int:
+    def count_events(self, repo: str | None = None, event: str | None = None, since_ts: float = 0.0,
+                     *, source: str | None = None) -> int:
         sql = "SELECT COUNT(*) FROM events WHERE ts >= ?"
         args: list[Any] = [since_ts]
         if repo is not None:
@@ -141,6 +142,9 @@ class Store:
         if event is not None:
             sql += " AND event = ?"
             args.append(event)
+        if source is not None:
+            sql += " AND source = ?"
+            args.append(source)
         return int(self.conn.execute(sql, args).fetchone()[0])
 
     def last_event_ts(self, repo: str | None = None) -> float:

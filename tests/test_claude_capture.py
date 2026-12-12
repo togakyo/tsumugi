@@ -83,6 +83,18 @@ class ClaudeCaptureHooksTest(TsumugiTestCase):
         hooks.uninstall(self.repo, "claude")
         self.assertFalse(self.settings().exists())
 
+    def test_custom_wrappers_survive_install_and_uninstall(self) -> None:
+        from tsumugi import hooks
+
+        self.settings().parent.mkdir()
+        group = {"hooks": [{"type": "command", "command": "echo starting && " + hooks.capture_command("Stop")}]}
+        original = {"hooks": {"Stop": [group]}}
+        self.settings().write_text(json.dumps(original), encoding="utf-8")
+        hooks.install_claude(self.repo)
+        self.assertEqual(json.loads(self.settings().read_text())["hooks"]["Stop"][0], group)
+        hooks.uninstall_claude(self.repo)
+        self.assertEqual(json.loads(self.settings().read_text()), original)
+
     def test_status_reports_claude_capture(self) -> None:
         from tsumugi import hooks
 

@@ -69,6 +69,9 @@ def rejected_signals(store: Store, repo: Path) -> set[str]:
 
 def propose(analysis: Analysis, store: Store, engine_kind: str | None = None,
             progress: Callable[..., None] | None = None) -> tuple[list[Proposal], list[dict[str, Any]], str]:
+    # A first event may arrive well before a pattern is detectable.
+    if not analysis.signals and (engine_kind or analysis.cfg["engine"]["kind"]) != "vscode":
+        return [], [], "未実行"
     engine, kind = make_engine(analysis.cfg["engine"], engine_kind)
     if kind == "vscode":
         return [], [], "vscode"
@@ -134,6 +137,17 @@ def report_only(analysis: Analysis, proposals: list[Proposal], engine_label: str
     target = paths.repo_work_dir(repo) / "HARNESS_REPORT.md"
     target.write_text(report, encoding="utf-8")
     return str(target)
+
+
+def report_saved(analysis: Analysis, store: Store) -> str:
+    repo = analysis.repo
+    if not (paths.repo_work_dir(repo) / "proposals.json").exists():
+        return report_only(analysis, [], "未実行")
+    proposals, errors, label = load_proposals(repo, analysis.cfg)
+    if errors:
+        raise ValueError("; ".join(errors))
+    visible = [p for p in proposals if store.proposal_status(p.fingerprint(), str(repo)) != "rejected"]
+    return report_only(analysis, visible, label)
 
 
 def apply(analysis: Analysis, store: Store, proposals: list[Proposal], engine_label: str,
@@ -223,7 +237,8 @@ def apply(analysis: Analysis, store: Store, proposals: list[Proposal], engine_la
         targets = by_proposal[p.fingerprint()]
         if targets and targets <= completed:
             store.upsert_proposal(p.fingerprint(), p.id, str(repo), p.kind, p.title, status)
-    (work / "previous-signals.json").write_text(json.dumps({s.id: s.count for s in analysis.signals}), encoding="utf-8")
+    if analysis.stats["activity_events"]:
+        (work / "previous-signals.json").write_text(json.dumps({s.id: s.count for s in analysis.signals}), encoding="utf-8")
     store.record_run(str(repo), {"mode": mode, "proposals": len(selected), "signals": len(analysis.signals), "engine": engine_label})
     return result
 
@@ -234,6 +249,12 @@ def run_cycle(repo: Path, store: Store, engine_kind: str | None = None, mode: st
     proposals, log, label = propose(analysis, store, engine_kind, progress)
     if label == "vscode":
         return {"handoff": True, "digest": str(paths.repo_work_dir(analysis.repo) / "digest.md"), "signals": len(analysis.signals)}
+    if not analysis.signals:
+        report = report_saved(analysis, store)
+        # A due daemon cycle must still advance its prompt watermark.
+        store.record_run(str(analysis.repo), {"mode": "report", "signals": 0, "proposals": 0, "engine": label})
+        return {"mode": "report", "signals": 0, "proposals": [], "engine": label,
+                "report": report}
     result = apply(analysis, store, proposals, label, mode or "stage")
     result.update(log=log, engine=label, signals=len(analysis.signals))
     return result

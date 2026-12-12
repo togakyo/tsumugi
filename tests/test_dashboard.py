@@ -58,6 +58,23 @@ class DashboardTest(TsumugiTestCase):
             self.assertEqual(self.request(path,auth=False)[0],200)
         self.assertEqual(self.server.server_address[0],'127.0.0.1')
 
+    def test_registered_subproject_has_its_own_dashboard(self):
+        sub = self.repo / "comp"
+        sub.mkdir()
+        with self.assertRaisesRegex(ValueError, "registered"):
+            create_server(sub)
+        self.register(sub)
+        self.stop()
+        self.server, self.token = create_server(sub)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.assertEqual(self.request('/api/dashboard', auth=False)[0], 401)
+        data = self.data('/api/dashboard')
+        self.assertEqual(data['overview']['repo'], str(sub))
+        self.assertTrue(data['overview']['registered'])
+        self.assertEqual(data['overview']['hook_events'], 0)
+        self.assertEqual(data['proposals'], [])
+
     def test_api_authentication(self):
         for route in ['/api/dashboard','/api/overview','/api/proposals','/api/history','/api/proposal?id='+self.p.id]:
             self.assertEqual(self.request(route,auth=False)[0],401)

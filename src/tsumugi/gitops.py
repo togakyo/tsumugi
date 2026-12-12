@@ -7,6 +7,7 @@ import subprocess
 import time
 import uuid
 
+from .paths import project_prefix
 from .policy import safe_target, write_new
 from pathlib import Path
 
@@ -45,11 +46,17 @@ def open_proposal_pr(repo: Path, files: dict[str, str], title: str, body: str, b
     wt.parent.mkdir(parents=True, exist_ok=True)
     result = {"branch": branch, "base": base_branch, "pr": "", "pushed": "no"}
     git(["worktree", "add", "-b", branch, str(wt), ref], repo)
+    # The worktree mirrors the whole repository. A project in a subdirectory (one folder of a
+    # monorepo) writes under that folder, not at the repository root.
+    prefix = project_prefix(repo)
     try:
-        for rel, content in files.items():
+        # Check the entire path against the worktree, including the project directory
+        # which may be a symlink on the base branch.
+        targets = {f"{prefix}/{rel}" if prefix else rel: content for rel, content in files.items()}
+        for rel, content in targets.items():
             if safe_target(wt, rel).exists() or not write_new(wt, rel, content):
                 raise GitError(f"existing output in PR base: {rel}")
-        git(["add", "--", *files.keys()], wt)
+        git(["--literal-pathspecs", "add", "--", *targets], wt)
         ident = []
         if not git(["config", "user.email"], wt, check=False):
             ident = ["-c", "user.name=tsumugi", "-c", "user.email=tsumugi@localhost"]

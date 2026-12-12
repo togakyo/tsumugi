@@ -15,7 +15,7 @@ from . import __version__, hooks, paths
 from .config import DEFAULT_CONFIG_TOML, load_config, repo_config_path
 from .engines import make_engine
 from .ingest import import_copilot_sessions, import_files, ingest_all
-from .pipeline import analyze, apply, load_proposals, propose, report_only, run_cycle
+from .pipeline import analyze, apply, load_proposals, propose, report_saved, run_cycle
 from .store import Store
 from .lifecycle import state_for, sync, history, undo
 from .templates import CI_REVIEW_MINER, SYSTEMD_UNIT
@@ -44,6 +44,10 @@ def _print_result(result: dict[str, Any]) -> None:
         print(f"     （digest: {result['digest']}）")
         print("  2. .tsumugi/proposals.json ができたら `tsumugi apply`")
         return
+    if result.get("mode") == "report":
+        print("シグナルが0件のため、保存済みの提案と下書きは変更していません。")
+        print(f"レポート: {result['report']}")
+        return
     print(f"シグナル {result.get('signals', 0)} 件 → 提案 {len(result.get('proposals', []))} 件（エンジン: {result.get('engine', '-')}）")
     if result.get("mode") == "stage":
         print(f"下書き: {result.get('dir')}")
@@ -67,25 +71,85 @@ def _print_result(result: dict[str, Any]) -> None:
     print(f"レポート: {result.get('report')}")
 
 
-def cmd_init(args: argparse.Namespace) -> int:
-    repo = _repo(args)
+def _initialize(repo: Path, *, workspace: bool, claude: bool, user_hooks: bool = False,
+                hook_style: str = "copilot") -> None:
+    hooks.check_project_install(repo, workspace=workspace, claude=claude)
     paths.repo_work_dir(repo)
     cfg_path = repo_config_path(repo)
+    load_config(repo)
+    hooks.ensure_excludes(repo, [".tsumugi/"] if not workspace else None)
     if not cfg_path.exists():
-        cfg_path.write_text(DEFAULT_CONFIG_TOML, encoding="utf-8")
+        config = DEFAULT_CONFIG_TOML.replace('hook_style = "copilot"', f'hook_style = "{hook_style}"')
+        with cfg_path.open("x", encoding="utf-8") as fh:
+            fh.write(config)
+    if workspace:
+        for rel in hooks.install_workspace(repo):
+            print(f"  設定済み: {rel}")
+    if user_hooks:
+        print(f"  作成: {hooks.install_user()}（Copilot CLI 全体）")
+    if claude:
+        hooks.install_claude(repo)
+        print(f"  設定済み: {hooks.CLAUDE_SETTINGS}")
     paths.register_repo(repo)
     print(f"tsumugi を有効にしました: {repo}")
     print(f"  設定: {cfg_path}")
-    if args.no_hooks:
-        hooks.ensure_excludes(repo)
-    else:
-        for rel in hooks.install_workspace(repo):
-            print(f"  作成: {rel}（gitには含めません）")
-    if args.user_hooks:
-        print(f"  作成: {hooks.install_user()}（Copilot CLI 全体）")
-    if args.claude:
-        hooks.install_claude(repo)
-        print(f"  更新: {hooks.CLAUDE_SETTINGS}（Claude Code。gitには含めません）")
+
+
+def cmd_setup(args: argparse.Namespace) -> int:
+    from .diagnostics import check_capture
+    from .policy import repo_lock
+
+    repo = _repo(args)
+    if not repo.is_dir() or paths.git_root(repo) is None:
+        raise ValueError("setup には既存の Git リポジトリまたはそのサブフォルダを指定してください。")
+    print(f"対象プロジェクト: {repo}")
+    client = args.client
+    if not client:
+        if args.yes or args.dry_run:
+            raise ValueError("--yes または --dry-run には --client が必要です。")
+        print("収集用 hooks を追加するクライアントを選んでください。")
+        try:
+            choice = input("1. Claude Code   2. Copilot   3. 両方   Enter で中止 > ").strip()
+        except (EOFError, KeyboardInterrupt):
+            choice = ""
+        if not choice:
+            print("設定を中止しました。")
+            return 0
+        client = {"1": "claude-code", "2": "copilot", "3": "both"}.get(choice)
+        if not client:
+            raise ValueError("1、2、3 のいずれかを選んでください。")
+    workspace, claude = client != "claude-code", client != "copilot"
+    if (repo / ".tsumugi").is_symlink() or repo_config_path(repo).is_symlink():
+        raise ValueError("シンボリックリンクの設定先は使用できません。")
+    targets = hooks.check_project_install(repo, workspace=workspace, claude=claude)
+    load_config(repo)
+    config_note = "既存の設定を維持" if repo_config_path(repo).exists() else f"新規作成、hook_style = {client}"
+    print(f"  .tsumugi/config.toml（{config_note}）")
+    for rel in targets:
+        print(f"  {rel}")
+    print("プロジェクトを登録し、Git のローカル除外設定を更新します。")
+    print("プロンプトやツールの記録をマスクして手元に保存します。既存の別の hooks は残ります。")
+    if args.dry_run:
+        print("プレビューのみ。変更していません。")
+        return 0
+    if not args.yes:
+        try:
+            confirm = input("この内容で設定しますか？ [y/N] ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            confirm = ""
+        if confirm not in ("y", "yes"):
+            print("設定を中止しました。")
+            return 0
+    with repo_lock(repo):
+        _initialize(repo, workspace=workspace, claude=claude, hook_style=client)
+    check_capture(repo)
+    print("[PASS] 一時環境で模擬イベントの収集・マスク・取り込みを確認しました。")
+    print("対象フォルダで新しいセッションを開始し、入力後に tsumugi doctor で受信件数を確認してください。")
+    return 0
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    _initialize(_repo(args), workspace=not args.no_hooks, claude=args.claude, user_hooks=args.user_hooks)
     print(
         "\n次の手順:\n"
         "  1. このリポジトリで Copilot（VS Code・Copilot CLI）や Claude Code を普段どおり使う（hooksが記録します）\n"
@@ -180,6 +244,9 @@ def cmd_distill(args: argparse.Namespace) -> int:
     if label == "vscode":
         _print_result({"handoff": True, "digest": str(paths.repo_work_dir(repo) / "digest.md")})
         return 0
+    if not analysis.signals:
+        print("シグナルが0件のため、proposals.json は変更していません。")
+        return 0
     print(f"提案 {len(proposals)} 件を {paths.repo_work_dir(repo) / 'proposals.json'} に保存（エンジン: {label}）")
     print("確認したら `tsumugi apply` で下書きを生成します。")
     return 0
@@ -220,10 +287,8 @@ def cmd_report(args: argparse.Namespace) -> int:
     store = Store()
     cfg = load_config(repo)
     ingest_all(store)
-    proposals, _errors, label = load_proposals(repo, cfg)
     analysis = analyze(repo, store, cfg)
-    proposals = [p for p in proposals if store.proposal_status(p.fingerprint(), str(repo)) != "rejected"]
-    print(f"レポート: {report_only(analysis, proposals, label or 'heuristic')}")
+    print(f"レポート: {report_saved(analysis, store)}")
     return 0
 
 
@@ -358,18 +423,36 @@ def cmd_clean(args: argparse.Namespace) -> int:
 
 def cmd_doctor(args: argparse.Namespace) -> int:
     repo = _repo(args)
-    store = Store()
-    ingest_all(store)
     cfg = load_config(repo)
     print("[PASS] 設定ファイルの検証")
+    git_top = paths.git_root(repo)
+    prefix = paths.project_prefix(repo)
+    where = f"{repo}（git リポジトリ {git_top} の {prefix}/）" if prefix else str(repo)
+    print(f"[{'PASS' if git_top else 'WARN'}] Git: {where}")
+    rows = hooks.status(repo)
+    for location, installed, note in rows:
+        level = "INFO" if not installed else ("PASS" if note == "OK" else "WARN")
+        print(f"[{level}] {location}: {note}")
+    if not any(installed and note == "OK" for _, installed, note in rows):
+        print("[WARN] 有効な収集hook設定を確認できません。tsumugi hooks status で確認してください。")
+    if args.self_test:
+        from .diagnostics import check_capture
+        check_capture(repo)
+        print("[PASS] 一時環境で模擬イベントの収集・マスク・SQLite への取り込みを確認しました。")
+        print("[INFO] Claude Code / Copilot からの実際の受信は通常の tsumugi doctor で確認してください。")
+        return 0
+    store = Store()
+    ingest_all(store)
     print(f"[PASS] SQLite: {store.path}")
-    print(f"[{'PASS' if (repo / '.git').exists() else 'WARN'}] Git: {repo}")
-    for location, installed, note in hooks.status(repo):
-        print(f"[{'PASS' if installed and note == 'OK' else 'WARN'}] {location}: {note}")
     count = store.count_events(str(repo))
     print(f"[{'PASS' if count else 'WARN'}] 収集済みイベント: {count} / 最終 {_fmt_time(store.last_event_ts(str(repo)))}")
-    if not count:
-        print("  → tsumugi init を実行し、Copilotを操作してから doctor を再実行してください。")
+    received = store.count_events(str(repo), source="hook")
+    prompts = store.count_events(str(repo), "prompt", source="hook")
+    print(f"[{'PASS' if received else 'WARN'}] hook経由の受信: {received} 件（うちプロンプト {prompts} 件）")
+    if not received:
+        print("  → tsumugi doctor --self-test で収集経路を確認し、Claude Code または Copilot で作業後に再確認してください。")
+    elif not prompts:
+        print("[INFO] hook経由のプロンプトは未確認です。入力後に受信件数を確認してください。")
     for deployment in history(store, repo)['deployments']:
         if deployment['status'] in ('writing','undoing','failed'):
             print(f"[WARN] 未完了の適用台帳: {deployment['id']} ({deployment['status']})。history と実ファイルを確認してください。")
@@ -505,6 +588,12 @@ def build_parser() -> argparse.ArgumentParser:
         p.set_defaults(func=func)
         return p
 
+    p = add("setup", cmd_setup, "クライアントを選んで収集を設定し、模擬イベントで確認")
+    p.add_argument("--client", choices=["claude-code", "copilot", "both"], help="追加する収集用 hooks")
+    action = p.add_mutually_exclusive_group()
+    action.add_argument("--dry-run", action="store_true", help="変更予定だけを表示（--client が必要）")
+    action.add_argument("--yes", action="store_true", help="確認を省略（--client が必要）")
+
     p = add("init", cmd_init, "このリポジトリで有効にする（設定・収集hooks・VS Code用プロンプト）")
     p.add_argument("--no-hooks", action="store_true", help="収集hooksを入れない（CIなど）")
     p.add_argument("--user-hooks", action="store_true", help="~/.copilot/hooks にも入れる（Copilot CLI 全体）")
@@ -572,7 +661,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--days", type=int)
     p.add_argument("--execute", action="store_true")
     add("config-check", cmd_config_check, "設定の構文・型・範囲を検証（外部接続なし）")
-    add("doctor", cmd_doctor, "収集・設定・ローカル接続を診断")
+    p = add("doctor", cmd_doctor, "収集・設定・ローカル接続を診断")
+    p.add_argument("--self-test", action="store_true", help="一時環境で模擬イベントの収集から取り込みまでを確認")
     add("status", cmd_status, "記録・hooks・エンジン・常駐の状態を確認")
 
     p = add("dashboard", cmd_dashboard, "改善提案・差分・履歴をローカルブラウザで確認（閲覧専用）")

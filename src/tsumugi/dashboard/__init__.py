@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
+from .. import paths
 from ..service import ReadService, UnknownProposal
 
 STATIC = Path(__file__).parent / 'static'
@@ -16,8 +17,10 @@ ASSETS = {'/': ('index.html','text/html; charset=utf-8'), '/app.js': ('app.js','
 def create_server(repo, port=0):
     if not 0 <= port <= 65535:
         raise ValueError('port must be between 0 and 65535')
-    if not (Path(repo) / ".git").exists():
-        raise ValueError("dashboard requires a Git repository root")
+    repo = Path(repo).resolve()
+    root = paths.git_root(repo)
+    if not repo.is_dir() or root is None or (root != repo and str(repo) not in paths.load_registry()):
+        raise ValueError("dashboard requires a Git repository root or a registered Git subproject")
     service = ReadService(repo)
     token = secrets.token_urlsafe(32)
 

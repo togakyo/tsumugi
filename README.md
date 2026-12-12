@@ -1,6 +1,6 @@
 # tsumugi（紡ぎ）
 
-GitHub Copilot とのやり取りを手元で常駐して集め、**エージェント向けの指示文・スキル・hooks・CIでCopilotを使うワークフロー**の下書きと、**ハーネス設計レポート**を自動で作るツールです。
+Claude Code や GitHub Copilot とのやり取りを手元で集め、**エージェント向けの指示文・スキル・hooks・CIでCopilotを使うワークフロー**の下書きと、**ハーネス設計レポート**を自動で作るツールです。
 
 - 「同じ指摘を何度もしている」→ 指示ファイル（`.github/instructions/*.instructions.md`）
 - 「同じ依頼を何度もしている」→ スキル（`.github/skills/*/SKILL.md`）
@@ -13,7 +13,7 @@ GitHub Copilot とのやり取りを手元で常駐して集め、**エージェ
 
 ```mermaid
 flowchart LR
-  A[VS Code Copilot Chat / Copilot CLI] -- hooks --> B[capture<br/>マスクして記録]
+  A[Claude Code / VS Code Copilot Chat / Copilot CLI] -- hooks --> B[capture<br/>マスクして記録]
   B --> C[(手元のSQLite)]
   G[PRのレビューコメント] -. gh .-> C
   C --> D[シグナル抽出<br/>規則ベース]
@@ -75,6 +75,21 @@ tsumugi init
 ```bash
 tsumugi status
 ```
+
+#### Claude Code を使う場合や、追加するファイルを先に確認したい場合
+
+`init` の代わりに `tsumugi setup` を実行すると、Claude Code、Copilot、両方のいずれかを選べます。表示された対象とファイルを確認し、`y` を入力すると設定を保存し、一時環境で収集をテストします。Enter で中止できます。
+
+```bash
+tsumugi setup --client claude-code --dry-run  # 変更予定だけを表示
+tsumugi setup --client claude-code            # 確認して設定
+tsumugi doctor                               # 新しいセッションで入力した後に実受信を確認
+```
+
+`--client` は `claude-code`、`copilot`、`both` に対応します。自動化では `--client` と `--yes` を併用できます。モノレポの一部を初めて登録するときは `--repo` で対象のサブフォルダを指定します。
+
+- 選択した収集用 hooks を追加し、新しい設定ファイルの `hook_style` を選択に合わせます。既存の `config.toml` や選択しなかったクライアントの設定は残ります。
+- 個人用の出力先が Git で追跡されている場合や、既存ファイルと衝突する場合は設定を中止します。ユーザー全体の hooks や常駐サービスは追加しません。
 
 ### 4. 提案を作る
 
@@ -151,6 +166,8 @@ model = "qwen2.5-coder:7b"               # ollama list の名前
 | `tsumugi run [--engine …] [--mode stage]` | 1サイクル実行 |
 | `tsumugi analyze` | シグナル抽出と `.tsumugi/digest.md` の作成だけ |
 | `tsumugi distill [--engine …]` | 提案を `.tsumugi/proposals.json` に保存 |
+| `tsumugi doctor [--self-test]` | 通常は実際の受信件数を確認。`--self-test` では模擬イベントを一時環境で検査 |
+| `tsumugi setup [--client …] [--dry-run]` | クライアントを選び、収集を設定して動作確認 |
 | `tsumugi apply [--mode …] [--id ID / --all] [--publish] [--proposals FILE]` | 提案から下書き／PR／レポートを作る |
 | `tsumugi report` | レポートだけ作り直す |
 | `tsumugi reject <ID>` / `accept <ID>` | 提案を却下（同じシグナルは次回から出ない）／採用 |
@@ -305,9 +322,22 @@ tsumugi revoke <ID> --revision <SHA256>
 
 設定ファイルが壊れている場合は既定値で続行せずエラーになります。既知設定の型（整数・真偽値・文字列・配列など）、許容値、範囲、カスタム正規表現を検証します。範囲外の値や数値文字列を使用していた場合は修正してください。hook入口は従来通り例外を握りつぶしてエラーを記録するため、設定が不正な間はイベントが収集されない可能性があります。`doctor` は未完了の適用台帳と不正なhook設定を警告しますが、自動復旧は行いません。
 
+### イベントが届いているか確認する
+
+登録したプロジェクトで、次の順に確認します。
+
+1. `tsumugi doctor --self-test` で、現在の Python とプロジェクト設定を使い、模擬イベントを収集して、保存前のマスクと SQLite への取り込みを確認します。登録情報を一時環境にコピーするため、通常の inbox と DB は変わりません。設定ファイル内のコマンドは実行せず、LLM に接続しません。
+2. Claude Code または Copilot で作業した後、`tsumugi doctor` で「hook経由の受信」が増えるか確認します。履歴のインポートとセルフテストはこの件数に含みません。0件のままなら、作業フォルダと `tsumugi hooks status` の設定先を確認してください。
+
+レポートには分析期間内の hook イベント数が出ます。イベントが0件のときは、ファイルから分かる注意点を残し、判断できない項目を「未評価」とします。シグナルが0件のときは `run` と `distill` が保存済みの提案を保持します。`run` は既存の提案をレポートに表示し、下書きは作り直しません。VS Code への引き渡しは従来どおり利用できます。
+
 ### 検証範囲
 
-75件の自動テスト（HTTPサーバーの認証・Host/Origin・操作拒否・差分・状態・履歴等を含む）、デモ、JavaScript構文、wheel作成を確認しました。Chromiumでのlocalhostナビゲーションは検証環境の管理ポリシーで拒否されたため、ブラウザの描画・クリック・モバイル表示は未検証です。Copilot/VS Code/外部LLM/実GitHub PRも未検証です。既存DBは更新前にdaemonを停止し、DBと `.tsumugi/` をバックアップしてください。
+自動テストは HTTP サーバーの認証・Host/Origin・操作拒否・差分・状態・履歴、サブフォルダの分離、初期設定、模擬イベントの収集と提案の保持を含みます。既存 DB は更新前に daemon を停止し、DB と `.tsumugi/` をバックアップしてください。
+
+Claude Code CLI がある環境では `make test-claude` で実クライアントの収集を確認できます。一時リポジトリのサブフォルダで固定のテスト入力を使い、モデルの呼び出し前にローカルの hook で停止します。開始・入力・終了の受信、マスク、SQLite への取り込み、重複防止を確認します。通常の `make test` では Claude Code を起動しません。
+
+ブラウザの描画・クリック・モバイル表示、実際の Copilot / VS Code からの受信、外部 LLM、実 GitHub PR は未検証です。
 
 ### Claude Code で使う
 
@@ -317,3 +347,15 @@ Claude Code の hooks も、tsumugi の収集形式（PascalCase のイベント
 - hook の提案を Claude Code 向けにするには、`.tsumugi/config.toml` で `[outputs] hook_style = "claude-code"`（両方なら `"both"`）にします。下書きは `.tsumugi/out/run-*/.claude/hooks/tsumugi-<slug>.hook.md` に出ます。中身は、`.claude/settings.json` に手でマージする JSON の断片と手順です。tsumugi が設定ファイルを書き換えることはありません。他の hook と同じく、`[policy] allowed_commands` に完全一致するコマンドだけが下書きになり、write / pr の対象にはなりません。
 - リポジトリがホームディレクトリの下にあると、保存前のマスクでファイルのパスが `~/…` になります。編集履歴から対象範囲（`applyTo`）を推定するときは、この形も相対パスに直します。
 
+### モノレポのサブフォルダで使う
+
+コンペごとのフォルダのように、git リポジトリの中のサブフォルダを1つのプロジェクトとして登録できます。
+
+```bash
+tsumugi init --claude --no-hooks --repo ~/work/kaggle/004_my-comp
+```
+
+- `.tsumugi/` や収集用の hooks は、そのフォルダの中に置きます。除外の設定はリポジトリの最上位の `.git/info/exclude` に、そのフォルダに限って（`/004_my-comp/.tsumugi/` のように）書きます。サブフォルダに `.git` を作ることはありません。
+- 登録したフォルダの中で実行した `tsumugi run` などは、そのフォルダを対象にします（登録済みのプロジェクトのうち、いちばん内側のもの）。記録も同じ規則で振り分けます。
+- `tsumugi dashboard` は Git のルートのほか、登録済みのサブフォルダでも起動できます。親のプロジェクトの提案は表示しません。
+- 棚卸しはそのフォルダの `CLAUDE.md`・`.claude/` などを見ます。PR モードのブランチでは、ファイルをそのフォルダの下に置きます。

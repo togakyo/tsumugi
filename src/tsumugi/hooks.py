@@ -13,7 +13,9 @@ from __future__ import annotations
 import json
 import os
 import shlex
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from . import paths
@@ -71,15 +73,30 @@ def _write_json(path: Path, data: dict) -> None:
 
 
 def ensure_excludes(repo_root: Path, entries: list[str] | None = None) -> None:
-    git_dir = repo_root / ".git"
-    if git_dir.is_file():  # worktree or submodule: ".git" is a file pointing elsewhere
-        text = git_dir.read_text(encoding="utf-8").strip()
-        if text.startswith("gitdir:"):
-            git_dir = (repo_root / text.split(":", 1)[1].strip()).resolve()
-    exclude = git_dir / "info" / "exclude"
+    """Keep tsumugi's local files out of git via the repository's ``.git/info/exclude``.
+
+    A project in a subdirectory of a git repository (one folder of a monorepo) gets entries
+    anchored to that folder (``/004_comp/.tsumugi/``), written at the git root. Outside git
+    there is nothing to exclude, and no ``.git`` directory is ever created.
+    """
+    root = paths.git_root(repo_root)
+    if root is None:
+        return
+    prefix = paths.project_prefix(repo_root)
+    if "\n" in prefix or "\r" in prefix:
+        raise ValueError("Git の除外設定に改行を含むフォルダ名は使えません。")
+    # Only the project name is literal. Keep globs in the hook filenames.
+    prefix = "".join("\\" + ch if ch in "\\*?[]" else ch for ch in prefix)
+    wanted = [f"/{prefix}/{e.lstrip('/')}" if prefix else e for e in (entries or EXCLUDES)]
+    # Linked worktrees use the common Git directory for info/exclude.
+    proc = subprocess.run(["git", "rev-parse", "--git-path", "info/exclude"], cwd=root,
+                          capture_output=True, text=True)
+    if proc.returncode or not proc.stdout.strip():
+        raise ValueError(f"Git の除外設定の場所を確認できません: {root}")
+    exclude = root / proc.stdout.rstrip("\n")
     exclude.parent.mkdir(parents=True, exist_ok=True)
     current = exclude.read_text(encoding="utf-8").splitlines() if exclude.exists() else []
-    missing = [e for e in (entries or EXCLUDES) if e not in current]
+    missing = [e for e in wanted if e not in current]
     if missing:
         with exclude.open("a", encoding="utf-8") as fh:
             if current and current[-1].strip():
@@ -98,18 +115,59 @@ def _workspace_contents(with_distill=True):
     return files
 
 
+def _matches_capture_alias(existing: bytes, expected: str) -> bool:
+    """Allow only an interpreter spelling change within the same bin directory."""
+    python = Path(sys.executable)
+    for name in ("python", "python3", f"python{sys.version_info.major}.{sys.version_info.minor}"):
+        alias = python.with_name(name)
+        alternate = expected.replace(shlex.quote(sys.executable) + " -m tsumugi capture",
+                                     shlex.quote(str(alias)) + " -m tsumugi capture")
+        if existing == alternate.encode("utf-8") and alias.is_file() and alias.samefile(python):
+            return True
+    return False
+
+
 def _check_existing(root, files):
+    missing = {}
     for rel, content in files.items():
         target = safe_target(root, rel)
-        if target.exists() and (not target.is_file() or target.read_bytes() != content.encode('utf-8')):
-            raise ValueError(f"existing hook/prompt differs: {target}; back up and review manually")
+        if not target.exists():
+            missing[rel] = content
+            continue
+        if target.is_file():
+            existing = target.read_bytes()
+            if existing == content.encode("utf-8") or _matches_capture_alias(existing, content):
+                continue
+        raise ValueError(f"existing hook/prompt differs: {target}; back up and review manually")
+    return missing
+
+
+def check_project_install(repo: Path, *, workspace: bool, claude: bool) -> list[str]:
+    """Check all selected targets before either integration writes a file."""
+    targets = [".tsumugi"]
+    if workspace:
+        files = _workspace_contents()
+        _check_existing(repo, files)
+        targets.extend(files)
+    if claude:
+        _read_claude_settings(safe_target(repo, CLAUDE_SETTINGS))
+        targets.append(CLAUDE_SETTINGS)
+    if paths.git_root(repo):
+        # info/exclude cannot protect files already in the index.
+        result = subprocess.run(["git", "--literal-pathspecs", "ls-files", "--", *targets],
+                                cwd=repo, text=True, capture_output=True)
+        if result.returncode:
+            raise ValueError("Git の追跡状態を確認できません。")
+        if result.stdout:
+            raise ValueError(f"ローカル用のファイルが Git で追跡されています: {result.stdout.splitlines()[0]}")
+    return targets[1:]
 
 
 def install_workspace(repo_root: Path, with_distill: bool = True) -> list[str]:
     files = _workspace_contents(with_distill)
-    _check_existing(repo_root, files)
+    missing = _check_existing(repo_root, files)
     ensure_excludes(repo_root)
-    for rel, content in files.items():
+    for rel, content in missing.items():
         if not write_new(repo_root, rel, content):
             raise ValueError(f"existing hook/prompt differs: {rel}")
     return list(files)
@@ -123,8 +181,8 @@ def install_user() -> Path:
     root = paths.copilot_home()
     rel = "hooks/tsumugi-capture.json"
     content = _json_content(USER_EVENTS)
-    _check_existing(root, {rel: content})
-    if not write_new(root, rel, content):
+    missing = _check_existing(root, {rel: content})
+    if missing and not write_new(root, rel, content):
         raise ValueError("existing user hook differs")
     return user_hook_path()
 
@@ -154,11 +212,27 @@ def claude_settings_path(repo_root: Path) -> Path:
 
 
 def _is_capture_group(group: object) -> bool:
-    """A Claude Code hook group that tsumugi owns: every hook in it runs ``tsumugi capture``."""
-    hooks = group.get("hooks") if isinstance(group, dict) else None
-    return bool(hooks) and isinstance(hooks, list) and all(
-        isinstance(h, dict) and "-m tsumugi capture" in str(h.get("command", "")) for h in hooks
-    )
+    """Recognize generated groups, leaving wrappers and customized hooks alone."""
+    if not isinstance(group, dict) or set(group) != {"hooks"}:
+        return False
+    entries = group["hooks"]
+    if not isinstance(entries, list) or len(entries) != 1 or not isinstance(entries[0], dict):
+        return False
+    hook = entries[0]
+    if hook.get("type") != "command" or set(hook) - {"type", "command", "timeout"}:
+        return False
+    cmd = hook.get("command")
+    suffix = " >/dev/null 2>&1 || true"
+    if not isinstance(cmd, str) or not cmd.endswith(suffix):
+        return False
+    try:
+        parts = shlex.split(cmd.removesuffix(suffix))
+    except ValueError:
+        return False
+    if parts and parts[0].startswith("PYTHONPATH="):
+        parts = parts[1:]
+    return (len(parts) == 6 and Path(parts[0]).is_absolute()
+            and parts[1:5] == ["-m", "tsumugi", "capture", "--event"] and parts[5] in CLAUDE_EVENTS)
 
 
 def _read_claude_settings(path: Path) -> dict:
@@ -188,9 +262,13 @@ def _without_capture(hooks: dict) -> dict:
 def _write_settings(path: Path, data: dict) -> None:
     """Replace the file in one step, so a failure never leaves half-written settings."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tsumugi-tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
+    fd, name = tempfile.mkstemp(dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+        os.replace(name, path)
+    finally:
+        Path(name).unlink(missing_ok=True)
 
 
 def install_claude(repo_root: Path) -> Path:
