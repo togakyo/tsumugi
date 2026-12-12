@@ -82,9 +82,12 @@ def cmd_init(args: argparse.Namespace) -> int:
             print(f"  作成: {rel}（gitには含めません）")
     if args.user_hooks:
         print(f"  作成: {hooks.install_user()}（Copilot CLI 全体）")
+    if args.claude:
+        hooks.install_claude(repo)
+        print(f"  更新: {hooks.CLAUDE_SETTINGS}（Claude Code。gitには含めません）")
     print(
         "\n次の手順:\n"
-        "  1. このリポジトリで VS Code の Copilot Chat や Copilot CLI を普段どおり使う（hooksが記録します）\n"
+        "  1. このリポジトリで Copilot（VS Code・Copilot CLI）や Claude Code を普段どおり使う（hooksが記録します）\n"
         "  2. `tsumugi status` で記録されているか確認\n"
         "  3. `tsumugi run` で提案を作る（下書きは .tsumugi/out/ に出ます）\n"
         "ローカルLLMを使う: .tsumugi/config.toml の [engine] model を設定（Ollamaなら `ollama list` の名前）\n"
@@ -104,6 +107,12 @@ def cmd_hooks(args: argparse.Namespace) -> int:
             paths.register_repo(repo)
         if args.scope in ("user", "all"):
             print(f"作成: {hooks.install_user()}")
+        if args.scope == "claude":
+            if repo is None:
+                raise SystemExit("claude スコープは git リポジトリの中で実行してください。")
+            hooks.install_claude(repo)
+            paths.register_repo(repo)
+            print(f"更新: {hooks.CLAUDE_SETTINGS}（tsumugi の記録用 hooks だけを足し、他の設定は残します）")
     elif args.action == "uninstall":
         for item in hooks.uninstall(repo, args.scope):
             print(f"削除: {item}")
@@ -444,10 +453,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("init", cmd_init, "このリポジトリで有効にする（設定・収集hooks・VS Code用プロンプト）")
     p.add_argument("--no-hooks", action="store_true", help="収集hooksを入れない（CIなど）")
     p.add_argument("--user-hooks", action="store_true", help="~/.copilot/hooks にも入れる（Copilot CLI 全体）")
+    p.add_argument("--claude", action="store_true", help="Claude Code の記録用 hooks を .claude/settings.local.json に入れる")
 
     p = add("hooks", cmd_hooks, "収集hooksの設定・削除・確認")
     p.add_argument("action", choices=["install", "uninstall", "status"])
-    p.add_argument("--scope", choices=["workspace", "user", "all"], default="workspace")
+    p.add_argument("--scope", choices=["workspace", "user", "all", "claude"], default="workspace",
+                   help="workspace / user / all は Copilot 用。claude は .claude/settings.local.json（all には含めない）")
 
     p = add("capture", cmd_capture, "（hooksから呼ばれる）イベントを1件記録", repo=False)
     p.add_argument("--event", required=True)

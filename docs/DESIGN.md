@@ -40,7 +40,9 @@ daemon.py（常駐）／ cli.py
 | `.github/hooks/tsumugi-capture.json` | `SessionStart` `UserPromptSubmit` `PostToolUse` `PreCompact` `Stop` `SubagentStop`（PascalCase → snake_case のペイロード） | VS Code Local harness、VS Code Copilot harness、Copilot CLI |
 | `.github/hooks/tsumugi-capture-copilot.json` | `postToolUseFailure` `errorOccurred` `permissionRequest` `sessionEnd`（camelCase） | Copilot ランタイム（CLI / VS Code Copilot harness） |
 | `~/.copilot/hooks/tsumugi-capture.json`（任意） | camelCase 全イベント | Copilot CLI（全リポジトリ） |
+| `.claude/settings.local.json`（任意、`--scope claude`） | `SessionStart` `UserPromptSubmit` `PostToolUse` `PostToolUseFailure` `PermissionRequest` `PreCompact` `Stop` `SubagentStop` `SessionEnd`（PascalCase → snake_case のペイロード） | Claude Code |
 
+- Claude Code の設定ファイルには利用者自身の設定も入っているので、ファイルごとではなくマージで入れます。tsumugi が持つのは `tsumugi capture` だけを実行する hook のまとまりだけで、入れ直すときはそれを置き換え、それ以外には触れません。JSON が壊れていれば書き換えずに止め、書き込みは一時ファイルからの置き換えで行います。
 - Copilot ランタイム専用のイベントは別ファイルに分けています。そのイベントを知らない harness があっても、共通ファイルが無効にならないようにするためです。
 - コマンドは `PYTHONPATH=… python -m tsumugi capture --event X >/dev/null 2>&1 || true` です。標準出力は空で、常に終了コード0を返すので、エージェントの判断（許可・拒否など）には一切影響しません。`timeout` は両方の harness が解釈できるキーです。
 - `preToolUse` は使いません。Copilot ランタイムでは、失敗するとツール実行が拒否される（fail closed）ためです。

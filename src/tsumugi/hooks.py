@@ -4,10 +4,14 @@
   via ``.git/info/exclude``. Loaded by Copilot CLI (run inside the repo), the VS Code Copilot harness
   and VS Code's Local harness (used for BYOK / local models such as Ollama).
 * user scope: ``~/.copilot/hooks/tsumugi-capture.json`` for Copilot CLI in every repository.
+* claude scope: Claude Code reads hooks from ``.claude/settings.local.json`` (personal, excluded from
+  git). That file also holds the user's own settings, so tsumugi merges into it: it owns only the hook
+  groups that run nothing but ``tsumugi capture`` and never touches anything else.
 """
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import sys
 from pathlib import Path
@@ -36,6 +40,13 @@ DISTILL_FILES = {
     ".github/skills/tsumugi-distill/SKILL.md": DISTILL_SKILL_FILE,
 }
 EXCLUDES = [".tsumugi/", ".github/hooks/tsumugi-capture*.json", ".github/prompts/tsumugi-distill.prompt.md", ".github/skills/tsumugi-distill/"]
+
+# Claude Code: PascalCase events with snake_case payloads, the format capture already understands.
+CLAUDE_EVENTS = [
+    "SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure", "PermissionRequest",
+    "PreCompact", "Stop", "SubagentStop", "SessionEnd",
+]
+CLAUDE_SETTINGS = ".claude/settings.local.json"
 
 
 def capture_command(event: str) -> str:
@@ -119,6 +130,8 @@ def install_user() -> Path:
 
 
 def uninstall(repo_root: Path | None, scope: str) -> list[str]:
+    if scope == "claude":
+        return uninstall_claude(repo_root) if repo_root is not None else []
     groups = []
     if scope in ("workspace", "all") and repo_root is not None:
         groups.append((repo_root, _workspace_contents(), False))
@@ -134,6 +147,121 @@ def uninstall(repo_root: Path | None, scope: str) -> list[str]:
                 target.unlink()
                 removed.append(str(target) if absolute else rel)
     return removed
+
+
+def claude_settings_path(repo_root: Path) -> Path:
+    return repo_root / CLAUDE_SETTINGS
+
+
+def _is_capture_group(group: object) -> bool:
+    """A Claude Code hook group that tsumugi owns: every hook in it runs ``tsumugi capture``."""
+    hooks = group.get("hooks") if isinstance(group, dict) else None
+    return bool(hooks) and isinstance(hooks, list) and all(
+        isinstance(h, dict) and "-m tsumugi capture" in str(h.get("command", "")) for h in hooks
+    )
+
+
+def _read_claude_settings(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as exc:
+        raise ValueError(f"{path} を JSON として読めません（{exc}）。手で直してから再実行してください。") from exc
+    hooks = data.get("hooks", {}) if isinstance(data, dict) else None
+    if not isinstance(hooks, dict) or not all(isinstance(v, list) for v in hooks.values()):
+        raise ValueError(f"{path} の形が想定と違います（トップレベルと hooks はオブジェクト、各イベントは配列）。"
+                         "手で直してから再実行してください。")
+    return data
+
+
+def _without_capture(hooks: dict) -> dict:
+    """Drop tsumugi's capture groups; an event list emptied by that removal is dropped too."""
+    out = {}
+    for event, groups in hooks.items():
+        kept = [g for g in groups if not _is_capture_group(g)]
+        if kept or len(kept) == len(groups):
+            out[event] = kept
+    return out
+
+
+def _write_settings(path: Path, data: dict) -> None:
+    """Replace the file in one step, so a failure never leaves half-written settings."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tsumugi-tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def install_claude(repo_root: Path) -> Path:
+    """Add (or refresh) the capture hooks in .claude/settings.local.json, keeping everything else."""
+    safe_target(repo_root, CLAUDE_SETTINGS)
+    path = claude_settings_path(repo_root)
+    data = _read_claude_settings(path)
+    hooks = _without_capture(data.get("hooks", {}))
+    for event in CLAUDE_EVENTS:
+        hooks.setdefault(event, []).append(
+            {"hooks": [{"type": "command", "command": capture_command(event), "timeout": 10}]}
+        )
+    merged = {**data, "hooks": hooks}
+    ensure_excludes(repo_root, [CLAUDE_SETTINGS])
+    if not path.exists() or merged != data:
+        _write_settings(path, merged)
+    return path
+
+
+def uninstall_claude(repo_root: Path) -> list[str]:
+    path = claude_settings_path(repo_root)
+    if not path.exists():
+        return []
+    safe_target(repo_root, CLAUDE_SETTINGS)
+    data = _read_claude_settings(path)
+    hooks = data.get("hooks", {})
+    stripped = _without_capture(hooks)
+    if stripped == hooks:
+        return []
+    rest = {k: v for k, v in data.items() if k != "hooks"}
+    if stripped:
+        rest["hooks"] = stripped
+    if rest:
+        _write_settings(path, rest)
+    else:
+        path.unlink()
+    return [CLAUDE_SETTINGS]
+
+
+def _python_of(command: str) -> str:
+    return shlex.split(command.split(" -m tsumugi", 1)[0])[-1] if " -m tsumugi" in command else ""
+
+
+def _claude_status(repo_root: Path) -> tuple[str, bool, str] | None:
+    path = claude_settings_path(repo_root)
+    uses_claude = (repo_root / ".claude").is_dir() or (repo_root / "CLAUDE.md").is_file()
+    if not uses_claude:
+        return None
+    if not path.exists():
+        return (str(path), False, "未設定")
+    try:
+        data = _read_claude_settings(path)
+    except ValueError:
+        return (str(path), True, "形式を読めません")
+    commands = {}
+    for event, groups in data.get("hooks", {}).items():
+        for group in groups:
+            if _is_capture_group(group):
+                commands[event] = group["hooks"][0]["command"]
+    if not commands:
+        return (str(path), False, "未設定")
+    try:
+        python = _python_of(next(iter(commands.values())))
+    except (ValueError, IndexError):
+        return (str(path), True, "コマンド形式が不正です")
+    if not python or not Path(python).exists():
+        return (str(path), True, f"Pythonが見つかりません: {python}（tsumugi hooks install --scope claude で再設定）")
+    missing = [e for e in CLAUDE_EVENTS if e not in commands]
+    if missing:
+        return (str(path), True, f"未設定のイベント: {', '.join(missing)}（tsumugi hooks install --scope claude で再設定）")
+    return (str(path), True, "OK")
 
 
 def status(repo_root: Path | None) -> list[tuple[str, bool, str]]:
@@ -154,10 +282,13 @@ def status(repo_root: Path | None) -> list[tuple[str, bool, str]]:
             rows.append((str(path), True, "形式を読めません"))
             continue
         try:
-            python = shlex.split(cmd.split(" -m tsumugi", 1)[0])[-1] if " -m tsumugi" in cmd else ""
+            python = _python_of(cmd)
         except (ValueError, TypeError, IndexError):
             rows.append((str(path), True, "コマンド形式が不正です"))
             continue
         ok = bool(python) and Path(python).exists()
         rows.append((str(path), True, "OK" if ok else f"Pythonが見つかりません: {python}（tsumugi hooks install で再設定）"))
+    claude = _claude_status(repo_root) if repo_root is not None else None
+    if claude:
+        rows.append(claude)
     return rows

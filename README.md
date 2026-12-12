@@ -134,7 +134,7 @@ model = "qwen2.5-coder:7b"               # ollama list の名前
 
 | コマンド | 内容 |
 |---|---|
-| `tsumugi init [--user-hooks] [--no-hooks]` | リポジトリを登録し、設定・収集hooks・`/tsumugi-distill` を置く |
+| `tsumugi init [--user-hooks] [--no-hooks] [--claude]` | リポジトリを登録し、設定・収集hooks・`/tsumugi-distill` を置く（`--claude` で Claude Code の収集hooksも入れる） |
 | `tsumugi status` | 記録件数・hooks・エンジン接続・常駐の状態・直近のエラー |
 | `tsumugi run [--engine …] [--mode stage]` | 1サイクル実行 |
 | `tsumugi analyze` | シグナル抽出と `.tsumugi/digest.md` の作成だけ |
@@ -145,7 +145,7 @@ model = "qwen2.5-coder:7b"               # ollama list の名前
 | `tsumugi import --copilot-sessions` | `~/.copilot/session-state` から過去分を取り込む（実験的） |
 | `tsumugi import FILE…` | VS Code のチャットのエクスポート（JSON）や `copilot --share` の Markdown を取り込む |
 | `tsumugi review-mine [--since-days N]` | マージ済みPRのレビューコメントを取り込む（`gh` が必要） |
-| `tsumugi hooks install\|uninstall\|status [--scope workspace\|user\|all]` | 収集hooksの管理 |
+| `tsumugi hooks install\|uninstall\|status [--scope workspace\|user\|all\|claude]` | 収集hooksの管理（`claude` は `.claude/settings.local.json`。`all` には含めない） |
 | `tsumugi daemon [--once]` / `tsumugi systemd install` | 常駐 |
 | `tsumugi ci scaffold` | GitHub 側で毎週レビュー指摘を集めてPRを作るワークフローの雛形 |
 | `tsumugi demo [--engine …] [--model …]` | サンプルで試す |
@@ -299,7 +299,7 @@ tsumugi revoke <ID> --revision <SHA256>
 
 ### Claude Code で使う
 
-Claude Code の hooks も、tsumugi の収集形式（PascalCase のイベント名、snake_case のペイロード）で取り込めます。`.claude/settings.local.json` の各イベントで `python -m tsumugi capture --event <イベント名>` を呼んでください。
+Claude Code の hooks も、tsumugi の収集形式（PascalCase のイベント名、snake_case のペイロード）で取り込めます。`tsumugi init --claude`（登録済みなら `tsumugi hooks install --scope claude`）で、`.claude/settings.local.json` に記録用の hooks を入れます。tsumugi が足すのは `tsumugi capture` だけを実行する hooks のまとまりで、ほかの設定やあなたの hooks には触れません。入れ直すと新しいコマンドに置き換わり、`hooks uninstall --scope claude` で取り外せます。JSON が壊れているときは書き換えずに止まります。このファイルは `.git/info/exclude` に登録するので、git には入りません。
 
 - 棚卸しは `CLAUDE.md`・`AGENTS.md`、`.claude/rules/`（`paths:` を対象範囲として扱う）、`.claude/skills/`、`.claude/settings.json` の hooks も数えます。
 - hook の提案を Claude Code 向けにするには、`.tsumugi/config.toml` で `[outputs] hook_style = "claude-code"`（両方なら `"both"`）にします。下書きは `.tsumugi/out/run-*/.claude/hooks/tsumugi-<slug>.hook.md` に出ます。中身は、`.claude/settings.json` に手でマージする JSON の断片と手順です。tsumugi が設定ファイルを書き換えることはありません。他の hook と同じく、`[policy] allowed_commands` に完全一致するコマンドだけが下書きになり、write / pr の対象にはなりません。
