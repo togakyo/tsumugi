@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import plistlib
 import shlex
 import sys
 import time
@@ -401,7 +402,61 @@ def cmd_daemon(args: argparse.Namespace) -> int:
     return run_daemon(args.interval, args.once)
 
 
+LAUNCHD_LABEL = "io.github.togakyo.tsumugi"
+
+
+def launchd_plist() -> bytes:
+    """A per-user LaunchAgent equivalent to the systemd unit (restart on failure after 30 s)."""
+    env = {"PYTHONPATH": str(Path(__file__).resolve().parent.parent), "PYTHONUNBUFFERED": "1"}
+    # launchd starts agents with a minimal PATH; keep the caller's so engines such as
+    # ollama or the Copilot CLI and git resolve the same way as in the shell.
+    if os.environ.get("PATH"):
+        env["PATH"] = os.environ["PATH"]
+    if os.environ.get("TSUMUGI_HOME"):
+        env["TSUMUGI_HOME"] = os.environ["TSUMUGI_HOME"]
+    log = str(paths.data_dir() / "daemon.log")
+    return plistlib.dumps({
+        "Label": LAUNCHD_LABEL,
+        "ProgramArguments": [sys.executable, "-m", "tsumugi", "daemon"],
+        "EnvironmentVariables": env,
+        "RunAtLoad": True,
+        "KeepAlive": {"SuccessfulExit": False},
+        "ThrottleInterval": 30,
+        "ProcessType": "Background",
+        "StandardOutPath": log,
+        "StandardErrorPath": log,
+    })
+
+
+def cmd_launchd(args: argparse.Namespace) -> int:
+    plist = launchd_plist()
+    if args.action == "print":
+        sys.stdout.write(plist.decode("utf-8"))
+        return 0
+    if sys.platform != "darwin":
+        print("launchd は macOS 用です。Linux では tsumugi systemd install を使います。")
+        return 1
+    target = Path.home() / "Library" / "LaunchAgents" / f"{LAUNCHD_LABEL}.plist"
+    if target.exists() and target.read_bytes() != plist and not args.force:
+        print(f"内容の違うファイルが既にあります: {target}（確認してから --force で上書き）")
+        return 1
+    paths.data_dir().mkdir(parents=True, exist_ok=True)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(plist)
+    domain = f"gui/{os.getuid()}"
+    print(f"作成: {target}")
+    print(f"有効化: launchctl bootstrap {domain} {shlex.quote(str(target))}")
+    print(f"状態:   launchctl print {domain}/{LAUNCHD_LABEL}")
+    print(f"ログ:   tail -f {shlex.quote(str(paths.data_dir() / 'daemon.log'))}")
+    print(f"停止:   launchctl bootout {domain}/{LAUNCHD_LABEL}")
+    print("作り直したときは、いったん停止してから有効化し直します。")
+    return 0
+
+
 def cmd_systemd(args: argparse.Namespace) -> int:
+    if args.action == "install" and sys.platform == "darwin":
+        print("macOS には systemd がありません。tsumugi launchd install を使います。")
+        return 1
     package_parent = str(Path(__file__).resolve().parent.parent)
     unit = SYSTEMD_UNIT.format(
         exec_start=f"{shlex.quote(sys.executable)} -m tsumugi daemon",
@@ -530,6 +585,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = add("systemd", cmd_systemd, "systemd ユーザーサービスを作る", repo=False)
     p.add_argument("action", choices=["install", "print"])
+
+    p = add("launchd", cmd_launchd, "macOS の LaunchAgent を作る（常駐）", repo=False)
+    p.add_argument("action", choices=["install", "print"])
+    p.add_argument("--force", action="store_true", help="内容の違う既存の plist を上書きする")
 
     p = add("ci", cmd_ci, "GitHub側で常駐させるワークフロー（レビュー指摘の収集）を作る")
     p.add_argument("action", choices=["scaffold"])

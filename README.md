@@ -86,11 +86,23 @@ tsumugi run            # 取り込み → 分析 → 提案 → .tsumugi/out/ �
 
 ### 5. 常駐させる
 
+Linux（systemd）:
+
 ```bash
 tsumugi systemd install
 systemctl --user daemon-reload && systemctl --user enable --now tsumugi
 journalctl --user -u tsumugi -f
 ```
+
+macOS（launchd）:
+
+```bash
+tsumugi launchd install       # ~/Library/LaunchAgents/io.github.togakyo.tsumugi.plist を作る
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.github.togakyo.tsumugi.plist
+tail -f ~/.local/share/tsumugi/daemon.log
+```
+
+止めるときは `launchctl bootout gui/$(id -u)/io.github.togakyo.tsumugi` です。異常終了したときは30秒後に起動し直します。内容の違う plist が既にあると上書きしないので、確認してから `--force` を付けます。
 
 常駐プロセスは2分ごとに記録を取り込みます。前回から24時間以上たち、新しいプロンプトが10件以上たまったリポジトリについて、提案サイクルを回します（`[daemon]` で変更できます）。
 
@@ -146,7 +158,7 @@ model = "qwen2.5-coder:7b"               # ollama list の名前
 | `tsumugi import FILE…` | VS Code のチャットのエクスポート（JSON）や `copilot --share` の Markdown を取り込む |
 | `tsumugi review-mine [--since-days N]` | マージ済みPRのレビューコメントを取り込む（`gh` が必要） |
 | `tsumugi hooks install\|uninstall\|status [--scope workspace\|user\|all\|claude]` | 収集hooksの管理（`claude` は `.claude/settings.local.json`。`all` には含めない） |
-| `tsumugi daemon [--once]` / `tsumugi systemd install` | 常駐 |
+| `tsumugi daemon [--once]` / `tsumugi systemd install` / `tsumugi launchd install` | 常駐（systemd は Linux、launchd は macOS） |
 | `tsumugi ci scaffold` | GitHub 側で毎週レビュー指摘を集めてPRを作るワークフローの雛形 |
 | `tsumugi demo [--engine …] [--model …]` | サンプルで試す |
 

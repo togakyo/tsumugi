@@ -129,7 +129,7 @@ capture は日付ごとの JSONL に `flock` をかけて追記するだけに�
 
 ## 8. 常駐
 
-- **手元**：`tsumugi daemon`（systemd ユーザーサービス）。ingest を `ingest_interval_sec` ごとに実行します。提案サイクルは、`cycle_hours` が経過し、かつ `min_new_prompts` 件の新しいプロンプトがたまったときに回します。`flock` で多重起動を防ぎます。
+- **手元**：`tsumugi daemon`（Linux は systemd ユーザーサービス、macOS は LaunchAgent。どちらも異常終了から30秒後に再起動）。ingest を `ingest_interval_sec` ごとに実行します。提案サイクルは、`cycle_hours` が経過し、かつ `min_new_prompts` 件の新しいプロンプトがたまったときに回します。`flock` で多重起動を防ぎます。
 - **GitHub 側**：`tsumugi ci scaffold` のワークフローが毎週マージ済みPRのレビュー指摘を集め、`--mode pr` でドラフトPRを作ります。
 
 ## 9. 脅威モデル
