@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 import time
 from dataclasses import dataclass
@@ -81,10 +82,35 @@ def propose(analysis: Analysis, store: Store, engine_kind: str | None = None,
     signals = [s for s in analysis.signals if s.id not in skip]
     proposals, log = distill(signals, analysis.cfg, analysis.inv, engine, rejected, progress)
     label = engine.label if engine is not None else "heuristic"
+    proposals = carried_over(analysis, store, proposals) + proposals
     save_proposals(analysis.repo, proposals, label)
     for p in proposals:
         sync(store, analysis.repo, p, analysis.cfg)
     return proposals, log, label
+
+
+_SIGNAL_ID = re.compile(r"s-[0-9a-f]{8,}")
+
+
+def carried_over(analysis: Analysis, store: Store, fresh: list[Proposal]) -> list[Proposal]:
+    """Saved proposals a new cycle must keep: those with no signal behind them (an initial design,
+    hand-written ones) and accepted ones not yet applied. Rejected ones are dropped. Proposals made
+    from signals are otherwise replaced by the current signals' proposals."""
+    saved, _, saved_label = load_proposals(analysis.repo, analysis.cfg)
+    new = {p.fingerprint() for p in fresh}
+    keep = []
+    for p in saved:
+        if p.fingerprint() in new:
+            continue
+        state = state_for(store, analysis.repo, p, analysis.cfg)
+        if state.get("review_status") == "rejected":
+            continue
+        from_signal = any(_SIGNAL_ID.fullmatch(str(e)) for e in p.evidence)
+        if not from_signal or (state.get("review_status") == "accepted" and state.get("deploy_status") != "applied"):
+            if p.engine == "heuristic" and saved_label and saved_label != "heuristic" and not from_signal:
+                p.engine = saved_label  # keep who wrote it, e.g. an initial design
+            keep.append(p)
+    return keep
 
 
 def save_proposals(repo: Path, proposals: list[Proposal], engine_label: str) -> Path:

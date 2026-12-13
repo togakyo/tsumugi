@@ -165,7 +165,7 @@ model = "qwen2.5-coder:7b"               # ollama list の名前
 | `tsumugi status` | 記録件数・hooks・エンジン接続・常駐の状態・直近のエラー |
 | `tsumugi run [--engine …] [--mode stage]` | 1サイクル実行 |
 | `tsumugi analyze` | シグナル抽出と `.tsumugi/digest.md` の作成だけ |
-| `tsumugi distill [--engine …]` | 提案を `.tsumugi/proposals.json` に保存 |
+| `tsumugi distill [--engine …]` | 提案を `.tsumugi/proposals.json` に保存（シグナル由来でない提案と、承認済みで未適用の提案は残す） |
 | `tsumugi doctor [--self-test]` | 通常は実際の受信件数を確認。`--self-test` では模擬イベントを一時環境で検査 |
 | `tsumugi setup [--client …] [--dry-run]` | クライアントを選び、収集を設定して動作確認 |
 | `tsumugi apply [--mode …] [--id ID / --all] [--publish] [--proposals FILE]` | 提案から下書き／PR／レポートを作る |
@@ -190,7 +190,7 @@ model = "qwen2.5-coder:7b"               # ollama list の名前
 | ツールの失敗 | 同じコマンド／同じエラーの失敗が2回以上。直後に成功した別コマンドも記録 | 「AではなくBを使う」指示 |
 | 承認待ち | 同じ操作の許可要求が3回以上 | 危険な操作（`git push` など）は「人が行う」指示、安全な操作は許可リスト |
 | 検証漏れ | 最後の編集の後にビルド／テストが走っていないセッション | 「変更後は必ず検証」指示 |
-| 繰り返しのコマンド | エージェントが同じビルド／テストを何度も手で実行。コマンドは先頭の `cd … &&`・`date;`、`git -C dir`・`make -s`・`python -I` のような実行の仕方だけを決めるオプション、リダイレクトを除いてまとめる。`python - <<EOF`・`bash -c` のようなその場限りのスクリプトは数えない | CI ワークフロー |
+| 繰り返しのコマンド | エージェントが同じビルド／テストを何度も手で実行。コマンドは先頭の準備の段（`cd … &&`・`date …;`・`mkdir -p … &&`・`VAR=… &&`）、`timeout 60`・`nohup` のような包むだけのコマンド、`git -C dir`・`make -s`・`python -I` のような実行の仕方だけを決めるオプション、リダイレクトを除いてまとめる。ループと `if` は本体の最初のコマンドで数える。`python - <<EOF`・`bash -c` のようなその場限りのスクリプトは数えない | CI ワークフロー |
 | 文脈の圧迫 | コンテキスト圧縮や長いセッション | 所見（タスク分割・スキル化） |
 | 秘密情報 | 保存前のマスクで見つかったトークン・鍵などの件数（メールアドレスと IP アドレスはマスクするが数えない） | 所見 |
 | レビュー指摘 | PR のレビューコメントで同じ趣旨が繰り返される | 指示ファイル |

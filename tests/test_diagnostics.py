@@ -90,6 +90,29 @@ class DiagnosticsTest(TsumugiTestCase):
         self.assertIn("hookイベント 1 件", report)
         self.assertIsNotNone(Store().last_run(str(self.repo)))
 
+    def test_cycle_with_signals_keeps_unreviewed_design_proposals(self):
+        from tsumugi.config import load_config
+        from tsumugi.pipeline import load_proposals
+
+        self.register()
+        design = Proposal("instruction", "初期設計", "intro", "- intro", evidence=["AGENTS.md の記述"])
+        old = Proposal("skill", "古いシグナルの手順", "old-steps", "- x", evidence=["s-0123abcd"])
+        approved = Proposal("skill", "承認済みの手順", "kept-steps", "- y", evidence=["s-89abcdef"])
+        vetoed = Proposal("instruction", "却下した設計", "vetoed", "- z", evidence=["メモ"])
+        save_proposals(self.repo, [design, old, approved, vetoed], "初期設計")
+        self.run_cli("accept", approved.id)
+        self.run_cli("reject", vetoed.id)
+        self.feed([("UserPromptSubmit", {"cwd": str(self.repo), "prompt": "token ghp_" + "Q" * 36})])
+        self.run_cli("run")
+        kept, _, _ = load_proposals(self.repo, load_config(self.repo))
+        titles = [p.title for p in kept]
+        self.assertEqual(titles[:2], ["初期設計", "承認済みの手順"])
+        self.assertNotIn("古いシグナルの手順", titles)
+        self.assertNotIn("却下した設計", titles)
+        self.assertTrue(any("秘密情報" in t for t in titles[2:]))
+        self.assertEqual(kept[0].engine, "初期設計")
+        self.assertIn("初期設計", self.run_cli("list"))
+
     def test_session_boundaries_alone_do_not_imply_activity(self):
         self.register()
         self.feed([(kind, {"cwd": str(self.repo), "session_id": "probe"})

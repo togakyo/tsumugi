@@ -197,7 +197,16 @@ def paths_from_tool_input(tool_input: str) -> list[str]:
 
 
 # Steps that only set up the real command: "cd <project> &&", "date;", "pwd;", "set -e;"
-_LEADING_SETUP = re.compile(r"""^\s*(?:cd\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+)|date|pwd|true|set\s+-[A-Za-z]+)\s*(?:&&|;)\s*""")
+# NAME=value, where the value may hold quotes or $(…) with spaces: LOG=out-$(date +%H%M).log
+_ASSIGN = r"""[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\$\([^()]*\)|`[^`]*`|[^\s;&|])*"""
+_LEADING_ASSIGN = re.compile(r"^\s*(?:" + _ASSIGN + r"\s+)+")
+# Steps that only set up the real command: "cd <project> &&", "date +%T;", "pwd;", "set -e;", "LOG=… &&"
+_LEADING_SETUP = re.compile(r"""^\s*(?:cd\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+)|date(?:\s+[^\s;&|]+)*|mkdir\s+-p(?:\s+[^\s;&|]+)+|pwd|true|set\s+-[A-Za-z]+|"""
+                            r"(?:" + _ASSIGN + r"\s*)+)\s*(?:&&|;)\s*")
+# Loops and conditions: what counts is the first command of the body
+_COMPOUND = re.compile(r"^\s*(?:(?:for|while|until|select)\b.*?(?:;|\n)\s*do|if\b.*?(?:;|\n)\s*then)\s+(.*)$", re.S)
+# Commands that only wrap the real one
+_WRAPPERS = ("sudo", "time", "env", "nice", "nohup", "timeout", "caffeinate")
 _REDIRECT = re.compile(r"^\d*(?:>>?|<|>&|&>)")
 # Options before the subcommand that say how to run, not what: (options taking a value, flags)
 _GLOBAL_OPTIONS = {
@@ -239,11 +248,18 @@ def is_inline_script(command: str) -> bool:
 
 
 def shell_head(command: str, n: int = 2) -> str:
-    command = (command or "").strip().split("\n", 1)[0]
+    command = (command or "").strip()
     # An agent started in a parent folder prefixes most commands with "cd <project> &&"
-    while (m := _LEADING_SETUP.match(command)) and command[m.end():].strip():
-        command = command[m.end():]
+    while True:
+        if (m := _LEADING_SETUP.match(command)) and command[m.end():].strip():
+            command = command[m.end():]
+        elif m := _COMPOUND.match(command):
+            command = m.group(1)
+        else:
+            break
+    command = command.split("\n", 1)[0]
     command = re.split(r"\s*(?:&&|\|\||;|\|)\s*", command, maxsplit=1)[0]
+    command = _LEADING_ASSIGN.sub("", command)  # FOO=$(a b) cmd: the value may hold spaces
     try:
         tokens = shlex.split(command)
     except ValueError:
@@ -259,8 +275,16 @@ def shell_head(command: str, n: int = 2) -> str:
         else:
             kept.append(tok)
     tokens = kept
-    if tokens and tokens[0] in ("sudo", "time", "env", "nice"):
-        tokens = tokens[1:]
+    while tokens and tokens[0].rsplit("/", 1)[-1] in _WRAPPERS:
+        name = tokens.pop(0).rsplit("/", 1)[-1]
+        if name == "timeout":  # timeout [-k 5] [-s KILL] 60 cmd
+            while tokens and tokens[0].startswith("-"):
+                if tokens.pop(0) in ("-k", "-s", "--kill-after", "--signal") and tokens:
+                    tokens.pop(0)
+            if tokens:
+                tokens.pop(0)
+        elif name == "nice" and tokens[:1] == ["-n"]:
+            del tokens[:2]
     if not tokens:
         return ""
     tokens[0] = tokens[0].rsplit("/", 1)[-1]
