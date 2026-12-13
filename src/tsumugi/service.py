@@ -7,6 +7,7 @@ from contextlib import contextmanager
 import difflib
 from pathlib import Path
 
+from .agentlogs import EVENT_SOURCE
 from . import paths, hooks
 from .config import load_config
 from .lifecycle import state_for, history
@@ -92,6 +93,7 @@ class ReadService:
                     events=store.count_events(repo), prompts=store.count_events(repo,'prompt'),
                     hook_events=store.count_events(repo, source='hook'),
                     hook_prompts=store.count_events(repo, 'prompt', source='hook'),
+                    log_events=sum(store.count_events(repo, source=s) for s in EVENT_SOURCE.values()),
                     last_event=store.last_event_ts(repo), last_run=store.last_run(repo),
                     lookback_days=cfg['analysis']['lookback_days'],
                     proposal_count=len(rows), pending=sum(r['review_status']=='pending' and not r['vetoed'] for r in rows),

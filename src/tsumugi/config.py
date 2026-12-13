@@ -35,6 +35,7 @@ DEFAULTS: dict[str, Any] = {
         "store_tool_results": "truncated",  # truncated | metadata | none
         "transcripts": True,
         "capture_unregistered": False,
+        "agent_logs": [],  # claude-code | codex: read the agents' own logs (sessions started in a parent folder)
     },
     "redact": {
         "emails": True,
@@ -122,6 +123,9 @@ max_text_chars = 2000
 max_tool_chars = 1200
 store_tool_results = "truncated"          # truncated | metadata | none
 transcripts = true
+# 親フォルダ（複数プロジェクトを入れたワークスペース）で起動したセッションには、このプロジェクトの hooks が効かない。
+# 下を有効にすると、その会話記録（~/.claude/projects・~/.codex/sessions）から、このプロジェクトで作業したターンだけを取り込む
+agent_logs = []                           # 例: ["claude-code", "codex"]
 
 [redact]
 emails = true
@@ -232,6 +236,10 @@ def _validate(cfg: dict[str, Any]) -> None:
         if dim['id'] in seen:
             raise ValueError('duplicate dimension ID')
         seen.add(dim['id'])
+    from .agentlogs import SOURCES
+    for source in cfg['collect']['agent_logs']:
+        if source not in SOURCES:
+            raise ValueError(f'collect.agent_logs entries must be one of {", ".join(SOURCES)}')
     for i, pattern in enumerate(cfg['redact']['extra_patterns']):
         try:
             re.compile(pattern)

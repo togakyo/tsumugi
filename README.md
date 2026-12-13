@@ -171,6 +171,7 @@ model = "qwen2.5-coder:7b"               # ollama list の名前
 | `tsumugi apply [--mode …] [--id ID / --all] [--publish] [--proposals FILE]` | 提案から下書き／PR／レポートを作る |
 | `tsumugi report` | レポートだけ作り直す |
 | `tsumugi reject <ID>` / `accept <ID>` | 提案を却下（同じシグナルは次回から出ない）／採用 |
+| `tsumugi import --claude-code --codex [--all-projects]` | Claude Code（`~/.claude/projects`）・Codex（`~/.codex/sessions`）の会話記録から、このプロジェクトで作業したターンを取り込む（親フォルダで起動したセッションを含む） |
 | `tsumugi import --copilot-sessions` | `~/.copilot/session-state` から過去分を取り込む（実験的） |
 | `tsumugi import FILE…` | VS Code のチャットのエクスポート（JSON）や `copilot --share` の Markdown を取り込む |
 | `tsumugi review-mine [--since-days N]` | マージ済みPRのレビューコメントを取り込む（`gh` が必要） |
@@ -189,9 +190,9 @@ model = "qwen2.5-coder:7b"               # ollama list の名前
 | ツールの失敗 | 同じコマンド／同じエラーの失敗が2回以上。直後に成功した別コマンドも記録 | 「AではなくBを使う」指示 |
 | 承認待ち | 同じ操作の許可要求が3回以上 | 危険な操作（`git push` など）は「人が行う」指示、安全な操作は許可リスト |
 | 検証漏れ | 最後の編集の後にビルド／テストが走っていないセッション | 「変更後は必ず検証」指示 |
-| 繰り返しのコマンド | エージェントが同じビルド／テストを何度も手で実行 | CI ワークフロー |
+| 繰り返しのコマンド | エージェントが同じビルド／テストを何度も手で実行。コマンドは先頭の `cd … &&`・`date;`、`git -C dir`・`make -s`・`python -I` のような実行の仕方だけを決めるオプション、リダイレクトを除いてまとめる。`python - <<EOF`・`bash -c` のようなその場限りのスクリプトは数えない | CI ワークフロー |
 | 文脈の圧迫 | コンテキスト圧縮や長いセッション | 所見（タスク分割・スキル化） |
-| 秘密情報 | 保存前のマスクで見つかった件数 | 所見 |
+| 秘密情報 | 保存前のマスクで見つかったトークン・鍵などの件数（メールアドレスと IP アドレスはマスクするが数えない） | 所見 |
 | レビュー指摘 | PR のレビューコメントで同じ趣旨が繰り返される | 指示ファイル |
 
 詳しくは [docs/DESIGN.md](docs/DESIGN.md) を参照してください。
@@ -207,13 +208,14 @@ model = "qwen2.5-coder:7b"               # ollama list の名前
 - 保存場所：`~/.local/share/tsumugi/`（SQLite・hooks の受信箱）、各リポジトリの `.tsumugi/`（digest・提案・下書き・レポート）。どちらも git に入りません。
 - マスク：GitHub/OpenAI/AWS/Slack のトークン、秘密鍵、JWT、URL 内の認証情報、`password=` などの代入、メールアドレス、ホームディレクトリのパスを、**ディスクに書く前に**伏せます。社内固有のパターンは `[redact] extra_patterns` に追加できます。
 - ツールの出力は既定で1,200文字に切り詰めます。`store_tool_results = "metadata"` にすると文字数だけを残します。
-- 収集するのは登録したリポジトリ内の会話だけです。
+- 収集するのは登録したリポジトリ内の会話だけです。会話記録から取り込むとき（`agent_logs`）も、登録したプロジェクトで作業したターンだけを保存し、それ以外のターンは読むだけで保存しません。
 - LLM に渡すのは、マスク済みの抜粋とシグナルの要約だけです。
 
 ## 既知の制約
 
 - hooks のイベント形式は harness ごとに異なり、VS Code ではプレビューです。tsumugi は camelCase と snake_case の両方を受け付けますが、将来の変更で取りこぼす可能性があります。
 - 応答本文は hooks に含まれないため、transcript のパスが渡されたときだけ参考として読みます（形式は非公開APIです）。
+- hooks は、エージェントを起動したフォルダの設定からしか読み込まれません。複数のプロジェクトを入れた親フォルダで起動すると、プロジェクトの hooks は動きません。この場合は会話記録からの取り込み（下の「親フォルダで起動したセッションと Codex」）を使います。
 - 規則ベースの下書きは、開発者の言い方をそのまま引用します。命令形に整えるのはLLMか人の役目です。
 - `copilot-cli` エンジンの非対話オプションは Copilot CLI のバージョンによって変わる可能性があります。
 - Linux / macOS 向けです（hooks のコマンドが sh 前提のため）。Windows は WSL で使ってください。
@@ -346,6 +348,29 @@ Claude Code の hooks も、tsumugi の収集形式（PascalCase のイベント
 - 棚卸しは `CLAUDE.md`・`AGENTS.md`、`.claude/rules/`（`paths:` を対象範囲として扱う）、`.claude/skills/`、`.claude/settings.json` の hooks も数えます。
 - hook の提案を Claude Code 向けにするには、`.tsumugi/config.toml` で `[outputs] hook_style = "claude-code"`（両方なら `"both"`）にします。下書きは `.tsumugi/out/run-*/.claude/hooks/tsumugi-<slug>.hook.md` に出ます。中身は、`.claude/settings.json` に手でマージする JSON の断片と手順です。tsumugi が設定ファイルを書き換えることはありません。他の hook と同じく、`[policy] allowed_commands` に完全一致するコマンドだけが下書きになり、write / pr の対象にはなりません。
 - リポジトリがホームディレクトリの下にあると、保存前のマスクでファイルのパスが `~/…` になります。編集履歴から対象範囲（`applyTo`）を推定するときは、この形も相対パスに直します。
+
+### 親フォルダで起動したセッションと Codex
+
+VS Code で複数のプロジェクトを入れたフォルダを開いてエージェントを起動すると、作業ディレクトリはその親フォルダになります。Claude Code は起動したフォルダの `.claude/settings*.json` しか読まないので、プロジェクトに入れた収集用の hooks は動きません。Codex の hooks には tsumugi は対応していません。どちらの作業も、エージェント自身の会話記録からなら取り込めます。
+
+```bash
+tsumugi import --claude-code --codex              # このプロジェクトの分だけ
+tsumugi import --claude-code --codex --all-projects   # 登録済みの全プロジェクト
+```
+
+常に取り込むなら `.tsumugi/config.toml` に書きます。`run`・`daemon`・`doctor` のたびに、変わった記録だけを読み直します。
+
+```toml
+[collect]
+agent_logs = ["claude-code", "codex"]
+```
+
+- 会話記録はターン（プロンプトと、次のプロンプトまでの作業）ごとに振り分けます。ツール呼び出しが触れたパス（ファイルのパス・コマンド・Codex の `workdir`）を、登録したプロジェクト・それ以外の git リポジトリ・起動したフォルダの直下のフォルダに分けて数え、登録したプロジェクトがいちばん多いターンだけを保存します。未登録のリポジトリ（たとえば tsumugi 自身）の作業で、登録したプロジェクトの名前が出てくるだけのターンは入りません。ツール呼び出しのないターンは、そのとき登録したプロジェクトの中にいた場合だけ入ります。
+- 書き込む内容（`Write` の本文、`Edit` の置換前後の文字列）に含まれるパスは数えません。`bin` を含むパス（実行したプログラム）も数えません。
+- hooks で記録済みの Claude Code のセッションは取り込みません（同じ作業を二重に数えないため）。Codex の承認判定などのサブエージェントのセッションも除きます。
+- 保存の前に、hooks と同じマスクと切り詰めをかけます。
+- `tsumugi doctor` は、取り込んでいない記録にこのプロジェクトのターンがあると、件数と作業フォルダを示して警告します。
+- 会話記録の形式は公開された API ではありません。読めない記録は飛ばします。
 
 ### モノレポのサブフォルダで使う
 

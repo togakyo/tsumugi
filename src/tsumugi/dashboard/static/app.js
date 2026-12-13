@@ -20,6 +20,8 @@ function overview(o){
   w.replaceChildren();
   if(!o.registered){
     w.append(el('p','未登録のプロジェクトです。tsumugi setup で収集先を選択してください。','warning'));
+  }else if(!o.hook_events && o.log_events){
+    w.append(el('p',`hook 経由の記録はなく、Claude Code / Codex の会話記録から ${o.log_events} 件を取り込んでいます。`,'muted'));
   }else if(!o.hook_events){
     const note=o.events?'保存済みの履歴に hook 経由の記録がありません。':'保存済みイベントがありません。';
     w.append(el('p',note+'tsumugi doctor --self-test で収集経路を確認し、Claude Code または Copilot で作業した後に tsumugi doctor を実行してください。','warning'));
@@ -30,7 +32,8 @@ function overview(o){
   if(o.incomplete.length)w.append(el('p',`${o.incomplete.length}件の未完了適用台帳があります。履歴と実ファイルを確認してください。`,'warning'));
   const d=$('diagnostics-content');
   d.replaceChildren(el('p',`登録: ${o.registered?'済み':'未登録'} / プロンプト数（全期間）: ${o.prompts}`),
-    el('p',`hook経由の受信（全期間）: ${o.hook_events} 件（うちプロンプト ${o.hook_prompts} 件）`));
+    el('p',`hook経由の受信（全期間）: ${o.hook_events} 件（うちプロンプト ${o.hook_prompts} 件）`),
+    el('p',`会話記録からの取り込み（全期間）: ${o.log_events} 件`));
   for(const h of o.hooks){
     const item=el('div',undefined,'entry');
     item.append(el('strong',!h.installed?'未設定':h.note==='OK'?'設定確認 OK':'要確認'),el('p',h.path));

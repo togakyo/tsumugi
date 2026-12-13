@@ -47,6 +47,18 @@ daemon.py（常駐）／ cli.py
 - コマンドは `PYTHONPATH=… python -m tsumugi capture --event X >/dev/null 2>&1 || true` です。標準出力は空で、常に終了コード0を返すので、エージェントの判断（許可・拒否など）には一切影響しません。`timeout` は両方の harness が解釈できるキーです。
 - `preToolUse` は使いません。Copilot ランタイムでは、失敗するとツール実行が拒否される（fail closed）ためです。
 
+### 3.1.1 会話記録（hooks が届かない場合）
+
+| 読む場所 | 対象 | 設定 |
+|---|---|---|
+| `~/.claude/projects/*/*.jsonl`（`CLAUDE_CONFIG_DIR`） | Claude Code の本体のセッション（サブエージェントの記録は除く） | `[collect] agent_logs` に `"claude-code"`、または `import --claude-code` |
+| `~/.codex/sessions/**/rollout-*.jsonl`（`CODEX_HOME`） | Codex の本体のセッション（`session_meta.source.subagent` は除く） | `[collect] agent_logs` に `"codex"`、または `import --codex` |
+
+- hooks は起動したフォルダの設定からしか読み込まれず、受信時の振り分けもペイロードの `cwd` で行う。親フォルダで起動したセッションは、どちらの点でも登録したプロジェクトに届かない。会話記録はこれを補う。
+- 振り分けの単位はターン。ツール呼び出しごとに、作業フォルダと、入力のうちパスやコマンドを表す項目（`command`・`file_path`・`path`・Codex のコマンドと `workdir`）を集め、パスを「登録したプロジェクト／それ以外の git リポジトリ（ホームディレクトリは除く）／起動したフォルダが git 管理外ならその直下のフォルダ」に分けて数える。登録したプロジェクトが最多（同数を含む）のときだけ、そのプロジェクトに入れる。
+- Codex の `exec` は JavaScript の中にコマンドを書くので、`cmd:` の文字列、`["…"].map(cmd => exec_command…)` の配列、保存した補助関数（`store`／`load`）に渡した文字列や配列、`workdir:` を読み取る。出力の包み紙（`Script completed`・`Wall time`）を外し、コマンドごとの `exit_code` と `output` を結果にする。
+- 正規化したイベントの `source` は `claude-code-log`・`codex-log`。hooks で記録済みの Claude Code のセッションは読まない。記録ごとに大きさと更新時刻を覚え、変わったものだけを読み直す（重複は既存の重複キーで防ぐ）。
+
 ### 3.2 正規化したイベント
 
 | フィールド | 内容 |

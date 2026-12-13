@@ -200,9 +200,26 @@ def cmd_ingest(args: argparse.Namespace) -> int:
 
 
 def cmd_import(args: argparse.Namespace) -> int:
-    repo = _repo(args)
-    paths.register_repo(repo)
+    sources = [s for s, on in (("claude-code", args.claude_code), ("codex", args.codex)) if on]
+    if args.all_projects and (not sources or args.files or args.copilot_sessions):
+        raise SystemExit("--all-projects は --claude-code / --codex だけと組み合わせて使います。")
+    repo = None
+    if not args.all_projects:  # the folder it runs in is not registered as a side effect
+        repo = _repo(args)
+        paths.register_repo(repo)
     store = Store()
+    if sources:
+        from .agentlogs import LABEL, import_agent_logs
+
+        repos = paths.load_registry() if args.all_projects else [str(repo)]
+        stats = import_agent_logs(store, {r: set(sources) for r in repos}, args.since_days, force=args.force)
+        for source in sources:
+            st = stats.get(source, {})
+            print(f"{LABEL[source]}: 読んだ記録 {st.get('files', 0)} 件（変更のないものは除く）、"
+                  f"対象のセッション {st.get('sessions', 0)} 件・ターン {st.get('turns', 0)} 件から "
+                  f"{st.get('imported', 0)} 件を取り込み（hook で記録済みのため除外 {st.get('skipped_hooked', 0)} 件）")
+            for r, n in sorted(st.get("by_repo", {}).items()):
+                print(f"  {r}: 保存済み {n} 件")
     if args.copilot_sessions:
         stats = import_copilot_sessions(store, repo, args.since_days, args.include_unknown)
         print(f"Copilotセッション: {stats['sessions']} 件から {stats['imported']} 件を取り込み（対象外 {stats['skipped']}）")
@@ -448,11 +465,18 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     print(f"[{'PASS' if count else 'WARN'}] 収集済みイベント: {count} / 最終 {_fmt_time(store.last_event_ts(str(repo)))}")
     received = store.count_events(str(repo), source="hook")
     prompts = store.count_events(str(repo), "prompt", source="hook")
-    print(f"[{'PASS' if received else 'WARN'}] hook経由の受信: {received} 件（うちプロンプト {prompts} 件）")
-    if not received:
+    from .agentlogs import EVENT_SOURCE
+
+    from_logs = sum(store.count_events(str(repo), source=s) for s in EVENT_SOURCE.values())
+    level = "PASS" if received else ("INFO" if from_logs else "WARN")
+    print(f"[{level}] hook経由の受信: {received} 件（うちプロンプト {prompts} 件）")
+    if not received and from_logs:
+        print("  会話記録からの取り込みで収集しています（下を参照）。")
+    elif not received:
         print("  → tsumugi doctor --self-test で収集経路を確認し、Claude Code または Copilot で作業後に再確認してください。")
     elif not prompts:
         print("[INFO] hook経由のプロンプトは未確認です。入力後に受信件数を確認してください。")
+    _doctor_agent_logs(store, repo, cfg)
     for deployment in history(store, repo)['deployments']:
         if deployment['status'] in ('writing','undoing','failed'):
             print(f"[WARN] 未完了の適用台帳: {deployment['id']} ({deployment['status']})。history と実ファイルを確認してください。")
@@ -466,6 +490,33 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         ok, detail = OpenAICompatEngine(e).ping()
         print(f"[{'PASS' if ok else 'WARN'}] ローカルLLM: {detail}")
     return 0
+
+
+def _doctor_agent_logs(store: Store, repo: Path, cfg: dict) -> None:
+    """Imported agent logs, and turns in them that hooks could not deliver (parent-folder sessions)."""
+    from .agentlogs import EVENT_SOURCE, LABEL, SOURCES, pending_turns
+
+    enabled = set(cfg["collect"]["agent_logs"])
+    for source in SOURCES:
+        if source in enabled:
+            n = store.count_events(str(repo), source=EVENT_SOURCE[source])
+            print(f"[{'PASS' if n else 'INFO'}] {LABEL[source]} の記録からの取り込み: {n} 件")
+    missing = [s for s in SOURCES if s not in enabled]
+    if not missing:
+        return
+    found = pending_turns(str(repo), missing, cfg["analysis"]["lookback_days"], store=store)
+    for source, info in found.items():
+        if not info["turns"]:
+            continue
+        where = "、".join(sorted(info["cwds"])[:3]) or "-"
+        print(f"[WARN] {LABEL[source]} の記録に、このプロジェクトで作業したターンが {info['turns']} 件"
+              f"（{info['sessions']} セッション）ありますが、取り込んでいません。作業フォルダ: {where}")
+        if source == "codex":
+            print("  tsumugi は Codex の hooks に対応していないため、Codex の作業は記録からだけ取り込めます。")
+        else:
+            print("  hooks はセッションを起動したフォルダの設定から読み込まれるため、親フォルダで起動したセッションからは届きません。")
+        print(f"  → tsumugi import --{source}。常に取り込むなら .tsumugi/config.toml の [collect] に "
+              f'agent_logs = ["{source}"] を書きます。')
 
 
 def cmd_config_check(args: argparse.Namespace) -> int:
@@ -609,8 +660,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     add("ingest", cmd_ingest, "記録済みイベントをストアに取り込む", repo=False)
 
-    p = add("import", cmd_import, "過去の会話を取り込む（Copilot CLIのセッション履歴・エクスポートファイル）")
+    p = add("import", cmd_import, "過去の会話を取り込む（Claude Code・Codex・Copilot CLIの記録、エクスポートファイル）")
     p.add_argument("files", nargs="*", help="VS Codeのチャットエクスポート(JSON)、--share のMarkdownなど")
+    p.add_argument("--claude-code", action="store_true",
+                   help="~/.claude/projects から、このプロジェクトで作業したターンを取り込む（親フォルダで起動したセッションを含む）")
+    p.add_argument("--codex", action="store_true", help="~/.codex/sessions から同様に取り込む")
+    p.add_argument("--all-projects", action="store_true", help="--claude-code / --codex を登録済みの全プロジェクトに対して行う")
+    p.add_argument("--force", action="store_true", help="前回から変わっていない記録も読み直す")
     p.add_argument("--copilot-sessions", action="store_true", help="~/.copilot/session-state から取り込む（実験的）")
     p.add_argument("--since-days", type=int, default=30)
     p.add_argument("--include-unknown", action="store_true", help="作業ディレクトリが不明なセッションも含める")

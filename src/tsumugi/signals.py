@@ -25,6 +25,7 @@ from .textutil import (
     norm,
     paths_from_tool_input,
     sentences,
+    is_inline_script,
     shell_head,
     shingles,
     short,
@@ -164,6 +165,7 @@ def compute_stats(events: list[dict[str, Any]], sessions: dict[str, Session]) ->
         "events": len(events),
         "activity_events": len(events) - counts["session_start"] - counts["session_end"],
         "hook_events": sum(e.get("source") == "hook" for e in events),
+        "log_events": sum(str(e.get("source", "")).endswith("-log") for e in events),
         "sessions": len(sessions),
         "prompts": counts.get("prompt", 0),
         "tool_calls": counts.get("tool_post", 0) + counts.get("tool_fail", 0),
@@ -443,7 +445,7 @@ def command_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[S
     for sess in sessions.values():
         for ts, cmd, ok in sess.commands:
             head = shell_head(cmd, 2)
-            if not ok or not head or any(head == i or head.startswith(i + " ") for i in ignore):
+            if not ok or not head or is_inline_script(cmd) or any(head == i or head.startswith(i + " ") for i in ignore):
                 continue
             groups[head].append((sess.id, ts, cmd))
     verify_groups, other = [], []
@@ -520,8 +522,15 @@ def review_feedback_signals(events: list[dict[str, Any]], cfg: dict[str, Any]) -
     return out
 
 
+def _secret_hits(event: dict[str, Any]) -> int:
+    """Masked credentials in an event; emails and addresses are masked too but are not secrets.
+    Events stored before the kinds were recorded only have the total."""
+    extra = event.get("extra") or {}
+    return int(extra.get("secrets", extra.get("redactions", 0)))
+
+
 def secret_signals(events: list[dict[str, Any]]) -> list[Signal]:
-    hits = [(e, int((e.get("extra") or {}).get("redactions", 0))) for e in events]
+    hits = [(e, _secret_hits(e)) for e in events]
     hits = [(e, n) for e, n in hits if n]
     if not hits:
         return []

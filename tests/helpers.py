@@ -15,10 +15,13 @@ class TsumugiTestCase(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory(prefix="tsumugi-test-")
         self.tmp = Path(self._tmp.name)
-        self._env = {k: os.environ.get(k) for k in ("TSUMUGI_HOME", "TSUMUGI_CONFIG_HOME", "COPILOT_HOME")}
+        self._env = {k: os.environ.get(k) for k in ("TSUMUGI_HOME", "TSUMUGI_CONFIG_HOME", "COPILOT_HOME",
+                                                    "CLAUDE_CONFIG_DIR", "CODEX_HOME")}
         os.environ["TSUMUGI_HOME"] = str(self.tmp / "home")
         os.environ["TSUMUGI_CONFIG_HOME"] = str(self.tmp / "config")
         os.environ["COPILOT_HOME"] = str(self.tmp / "copilot")
+        os.environ["CLAUDE_CONFIG_DIR"] = str(self.tmp / "claude")  # the agents' logs, never the real ones
+        os.environ["CODEX_HOME"] = str(self.tmp / "codex")
         self.repo = self.make_repo(self.tmp / "repo")
 
     def tearDown(self) -> None:

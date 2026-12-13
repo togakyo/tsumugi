@@ -46,16 +46,26 @@ class Redactor:
         self._home = str(Path.home()) if rcfg.get("home_paths", True) else ""
 
     def redact(self, text: str) -> tuple[str, int]:
+        text, kinds = self.redact_kinds(text)
+        return text, sum(kinds.values())
+
+    def redact_kinds(self, text: str) -> tuple[str, dict[str, int]]:
+        """Masked text and the number of hits per rule (``email``, ``github_token`` …)."""
+        kinds: dict[str, int] = {}
         if not text:
-            return text, 0
-        hits = 0
-        for _name, regex, repl in self._rules:
+            return text, kinds
+        for name, regex, repl in self._rules:
             text, n = regex.subn(repl, text)
-            hits += n
+            if n:
+                kinds[name] = kinds.get(name, 0) + n
         if self._home and len(self._home) > 1:
             text = text.replace(self._home, "~")
             text = re.sub(r"/home/[^/\s]+", "/home/<user>", text)
-        return text, hits
+        return text, kinds
+
+
+# Personal data rather than credentials: masked, but not counted as a leaked secret.
+PERSONAL_KINDS = frozenset({"email", "ip"})
 
 
 def redact_text(text: str, cfg: dict[str, Any] | None = None) -> str:

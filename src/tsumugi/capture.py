@@ -19,7 +19,7 @@ from typing import Any
 from . import paths
 from .config import load_config
 from .normalize import normalize_hook
-from .redact import Redactor
+from .redact import PERSONAL_KINDS, Redactor
 
 
 def _truncate(text: str, limit: int) -> str:
@@ -33,7 +33,7 @@ def sanitize(event: dict[str, Any], cfg: dict[str, Any], redactor: Redactor) -> 
     text_limit = int(ccfg.get("max_text_chars", 2000))
     tool_limit = int(ccfg.get("max_tool_chars", 1200))
     mode = str(ccfg.get("store_tool_results", "truncated"))
-    hits = 0
+    hits = secrets = 0
     for key, limit in (("text", text_limit), ("tool_input", tool_limit), ("tool_result", tool_limit)):
         value = str(event.get(key) or "")
         if key == "tool_result":
@@ -41,11 +41,12 @@ def sanitize(event: dict[str, Any], cfg: dict[str, Any], redactor: Redactor) -> 
                 value = ""
             elif mode == "metadata":
                 value = f"[{len(value)} chars]" if value else ""
-        value, n = redactor.redact(value)
-        hits += n
+        value, kinds = redactor.redact_kinds(value)
+        hits += sum(kinds.values())
+        secrets += sum(n for name, n in kinds.items() if name not in PERSONAL_KINDS)
         event[key] = _truncate(value, limit)
     if hits:
-        event.setdefault("extra", {})["redactions"] = hits
+        event.setdefault("extra", {}).update(redactions=hits, secrets=secrets)
     return event
 
 

@@ -196,19 +196,75 @@ def paths_from_tool_input(tool_input: str) -> list[str]:
     return [f for f in found if f and len(f) < 400]
 
 
+# Steps that only set up the real command: "cd <project> &&", "date;", "pwd;", "set -e;"
+_LEADING_SETUP = re.compile(r"""^\s*(?:cd\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+)|date|pwd|true|set\s+-[A-Za-z]+)\s*(?:&&|;)\s*""")
+_REDIRECT = re.compile(r"^\d*(?:>>?|<|>&|&>)")
+# Options before the subcommand that say how to run, not what: (options taking a value, flags)
+_GLOBAL_OPTIONS = {
+    "git": ({"-C", "-c", "--git-dir", "--work-tree"}, {"--no-pager", "-P", "--bare"}),
+    "make": ({"-C", "-f", "-j", "-l", "--directory", "--file"},
+             {"-s", "--silent", "--quiet", "-k", "-B", "-n", "-w", "--no-print-directory"}),
+}
+_PYTHON = re.compile(r"python[\d.]*")
+_INLINE_SCRIPT = re.compile(r"^(?:python[\d.]*|node|bash|sh|zsh|ruby|perl)\s+(?:-|-c|-e)$")
+
+
+def _skip_global_options(tokens: list[str]) -> list[str]:
+    name = tokens[0]
+    if name in _GLOBAL_OPTIONS:
+        with_value, flags = _GLOBAL_OPTIONS[name]
+    elif _PYTHON.fullmatch(name):
+        with_value, flags = {"-W", "-X"}, None  # any other flag except -, -c and -m
+    else:
+        return tokens
+    i = 1
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok in with_value:
+            i += 2
+        elif any(tok.startswith(v) and not v.startswith("--") for v in with_value):
+            i += 1  # value attached: -j8, -C/path
+        elif (tok in flags) if flags is not None else (tok.startswith("-") and tok not in ("-", "-c", "-m")):
+            i += 1
+        elif flags is None and tok == "-m" and i + 1 < len(tokens):
+            return [name, f"-m {tokens[i + 1]}", *tokens[i + 2:]]  # the module is what runs
+        else:
+            break
+    return [name] + tokens[i:]
+
+
+def is_inline_script(command: str) -> bool:
+    """A script passed on the command line or stdin (python - <<EOF, bash -c …): different every time."""
+    return bool(_INLINE_SCRIPT.match(shell_head(command, 2)))
+
+
 def shell_head(command: str, n: int = 2) -> str:
     command = (command or "").strip().split("\n", 1)[0]
+    # An agent started in a parent folder prefixes most commands with "cd <project> &&"
+    while (m := _LEADING_SETUP.match(command)) and command[m.end():].strip():
+        command = command[m.end():]
     command = re.split(r"\s*(?:&&|\|\||;|\|)\s*", command, maxsplit=1)[0]
     try:
         tokens = shlex.split(command)
     except ValueError:
         tokens = command.split()
     tokens = [t for t in tokens if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", t)]
+    kept: list[str] = []
+    skip = False
+    for tok in tokens:  # redirections (2>&1, >/dev/null, > out.txt) say where output goes, not what runs
+        if skip:
+            skip = False
+        elif _REDIRECT.match(tok):
+            skip = tok in (">", ">>", "<", "2>", "&>", "1>")
+        else:
+            kept.append(tok)
+    tokens = kept
     if tokens and tokens[0] in ("sudo", "time", "env", "nice"):
         tokens = tokens[1:]
     if not tokens:
         return ""
     tokens[0] = tokens[0].rsplit("/", 1)[-1]
+    tokens = _skip_global_options(tokens)
     head = [tokens[0]]
     for tok in tokens[1:n]:
         if tok.startswith("-") and len(head) >= 2:

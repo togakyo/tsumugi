@@ -148,6 +148,12 @@ def import_copilot_sessions(store: Store, repo_root: Path, since_days: int = 30,
 
 
 def ingest_all(store: Store) -> dict[str, Any]:
+    from .agentlogs import configured_targets, import_agent_logs
+
     stats: dict[str, Any] = dict(ingest_inbox(store))
     stats["assistant_turns"] = ingest_transcripts(store, since_ts=time.time() - 14 * 86400)
+    targets = configured_targets()
+    if targets:
+        logs = import_agent_logs(store, targets, since_days=14)
+        stats["agent_log_events"] = sum(s["imported"] for s in logs.values())
     return stats

@@ -48,6 +48,8 @@ def _dimension_rows(cfg: dict[str, Any], signals: list[Signal], inv: Inventory, 
             if inv.has_capture_hooks:
                 notes.append("tsumugi収集hooks設定あり")
             notes.append(f"期間内のhookイベント {stats.get('hook_events', 0)} 件")
+            if stats.get("log_events"):
+                notes.append(f"会話記録からの取り込み {stats['log_events']} 件")
         elif dim_id == "cost":
             if any(w.get("dimension") == "cost" for w in inv.warnings):
                 score += 1
@@ -57,7 +59,8 @@ def _dimension_rows(cfg: dict[str, Any], signals: list[Signal], inv: Inventory, 
                 notes.append("提案はドラフトPRで人がレビュー")
         status = "bad" if score >= 8 else ("warn" if score > 0 else "good")
         if status == "good" and (not stats.get("activity_events") or
-                                 (dim_id == "observability" and not stats.get("hook_events"))):
+                                 (dim_id == "observability" and not stats.get("hook_events")
+                                  and not stats.get("log_events"))):
             status = "unknown"
         nxt = next((p for p in proposals if dim_id in p.dimensions), None)
         rows.append([

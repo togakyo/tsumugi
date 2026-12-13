@@ -72,11 +72,16 @@ def find_repo_root(start: Path | str | None = None) -> Path | None:
     """The project to work on.
 
     A registered project that contains ``start`` wins (longest match). It may be a subdirectory
-    of a git repository, such as one competition folder in a monorepo. Otherwise the git root.
+    of a git repository, such as one competition folder in a monorepo. Otherwise the git root,
+    unless that is the home directory: a home kept under version control (dotfiles) is not a
+    project, and a workspace folder inside it must not lead to registering the whole home.
     """
     current = Path(start or os.getcwd()).resolve()
     registered = repo_for_cwd(str(current), load_registry())
-    return Path(registered) if registered else git_root(current)
+    if registered:
+        return Path(registered)
+    root = git_root(current)
+    return None if root is not None and root == Path.home().resolve() else root
 
 
 def project_prefix(project: Path | str) -> str:
