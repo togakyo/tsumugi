@@ -32,6 +32,8 @@ def suggest_kind(sig: Signal, cfg: dict[str, Any]) -> str:
     if sig.kind == "tool_failure":
         return "instruction" if sig.data.get("recovered_with") else "harness"
     if sig.kind == "command_recurrence":
+        if sig.data.get("report_only") or not sig.data.get("commands"):
+            return "harness"
         if sig.data.get("is_verify") and out.get("workflows", True):
             return "workflow"
         return "skill"
@@ -229,7 +231,7 @@ def distill(signals: list[Signal], cfg: dict[str, Any], inv: Inventory | None, e
     for sig in signals:
         proposal: Proposal | None = None
         entry: dict[str, Any] = {"signal": sig.id, "kind": sig.kind}
-        if engine is not None:
+        if engine is not None and not sig.data.get("report_only"):
             try:
                 proposal = llm_proposal(sig, engine, cfg, inv, redactor)
                 entry["engine"] = engine.label

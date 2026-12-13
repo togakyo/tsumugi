@@ -88,7 +88,7 @@ capture は日付ごとの JSONL に `flock` をかけて追記するだけに�
 | `permission_friction` | 許可要求をコマンド先頭2語でまとめる。危険な操作（`git push`、`rm`、`curl` など）は区別する | `min_cluster_size` |
 | `verification_gap` | 最後の編集の後に、検証パターンに当てはまるコマンドが成功していないセッション | `verify_patterns` |
 | `context_pressure` | `preCompact` イベント、プロンプト数が閾値以上のセッション | `long_session_prompts` |
-| `command_recurrence` | 成功したコマンドを先頭2語でまとめる。検証系はまとめて1件、それ以外は個別に出す | `ignore_commands` |
+| `command_recurrence` | 成功したコマンドを先頭2語でまとめる。`uv run` は実行先も区別する。検証系はまとめて1件、それ以外は個別に出す | `ignore_commands` |
 | `review_feedback` | PR レビューコメントの指示文を `correction` と同じ方法でまとめる | — |
 | `secret_exposure` | 保存前のマスク件数 | `[redact]` |
 
@@ -105,7 +105,7 @@ capture は日付ごとの JSONL に `flock` をかけて追記するだけに�
 | tool_failure | 回復手段があれば「AではなくBを使う」instruction、なければ所見 |
 | permission_friction | 危険な操作なら「人が実行する」instruction、それ以外は所見（許可リスト） |
 | verification_gap | 検証コマンドが分かれば「変更後は必ず検証」instruction |
-| command_recurrence | 検証系なら workflow（PRごとにビルド・テストして結果をコメント）、それ以外は skill |
+| command_recurrence | 短いコマンドから同じ操作を再現できる場合、検証系なら workflow、それ以外は skill。引数が欠ける場合や操作が異なる場合は harness（レポートのみ）として扱い、LLM による提案生成も省く |
 | context_pressure / secret_exposure | 所見 |
 
 ### 5.2 LLM への渡し方

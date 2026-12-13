@@ -37,6 +37,12 @@ _EVENT_COLUMNS = (
 
 
 def dedupe_key(event: dict[str, Any]) -> str:
+    # A final result must not collide with a start saved as success by older importers,
+    # or with another copy of the same command started in the same second.
+    process = (event.get("extra") or {}).get("codex_process")
+    if event.get("source") == "codex-log" and type(process) is int:
+        raw = f"codex-process|{event['session_id']}|{event['ts']}|{process}"
+        return hashlib.sha1(raw.encode("utf-8")).hexdigest()
     raw = "|".join(
         [
             str(event.get("session_id", "")),

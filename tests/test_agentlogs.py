@@ -187,6 +187,97 @@ class AgentLogsTest(TsumugiTestCase):
         self.assertEqual(nested(Turn(cwd=str(self.ws), refs=[("", f"{inner}/a {inner}/b {self.proj}/c")])), str(inner))
 
     # ---- import ----------------------------------------------------------------
+    def test_running_commands_complete_once_in_the_original_turn(self) -> None:
+        from tsumugi.agentlogs import parse_codex
+        from tsumugi.signals import build_sessions
+
+        path = self.tmp / "codex/sessions/rollout-test.jsonl"
+        path.parent.mkdir(parents=True)
+        rows = [_codex("session_meta", {"id": "long", "cwd": str(self.proj)}),
+                _codex("event_msg", {"type": "user_message", "message": "run checks"})]
+
+        def execute(code, output):
+            cid = str(len(rows))
+            rows.extend([
+                _codex("response_item", {"type": "custom_tool_call", "call_id": cid,
+                                         "name": "exec", "input": code}),
+                _codex("response_item", {"type": "custom_tool_call_output", "call_id": cid,
+                                         "output": "Script completed\nOutput:\n" + json.dumps(output)}),
+            ])
+
+        def save_and_import():
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            self.run_cli("import", "--codex", "--repo", str(self.proj))
+            return self.events(self.proj, "codex-log")
+
+        execute('text(await tools.exec_command({cmd:"make test"}))', {"session_id": 23, "output": "started"})
+        execute('text(await tools.exec_command({cmd:"make lint"}))', {"session_id": 24, "output": ""})
+        execute('text(await tools.write_stdin({session_id:23,chars:""}))', {"session_id": 23, "output": "partial"})
+        self.assertEqual(build_sessions(save_and_import())["long"].commands, [])
+        rows.extend([_codex("turn_context", {"cwd": str(self.tool)}),
+                     _codex("event_msg", {"type": "user_message", "message": "other project"})])
+        execute('store("poll","async id=>text(await tools.write_stdin({session_id:id}))");'
+                'await eval(load("poll"))(24,500)', {"exit_code": 0, "output": "ok"})
+        execute('text(await tools.write_stdin({session_id:23}))', {"exit_code": 1, "output": "failed"})
+        execute('text(await tools.write_stdin({session_id:23}))', {"exit_code": 0, "output": "duplicate"})
+        events = save_and_import()
+        self.assertEqual(len(events), 3)
+        tools = parse_codex(path).turns[0].events[1:]
+        self.assertEqual([(e["event"], e["tool_result"]) for e in tools],
+                         [("tool_post", "ok"), ("tool_fail", "failed")])
+        self.assertTrue(all(e["cwd"] == str(self.proj) for e in tools))
+        session = build_sessions(events)["long"]
+        self.assertCountEqual([(cmd, ok) for _, cmd, ok in session.commands],
+                              [("make test", False), ("make lint", True)])
+        self.run_cli("import", "--codex", "--force", "--repo", str(self.proj))
+        self.assertEqual(len(self.events(self.proj)), 3)
+
+    def test_native_poll_and_mixed_process_results(self) -> None:
+        from tsumugi.agentlogs import parse_codex
+
+        path = self.tmp / "native.jsonl"
+        rows = [_codex("session_meta", {"id": "cx", "cwd": str(self.proj)}),
+                _codex("event_msg", {"type": "user_message", "message": "check"})]
+        for i, (name, args, result) in enumerate([
+            ("exec_command", {"cmd": "make test"}, "Process running with session ID 44\nOutput:\n"),
+            ("write_stdin", {"session_id": 44}, "Process exited with code 2\nOutput:\nbad"),
+            ("write_stdin", {"session_id": 999}, '{"exit_code":0,"output":"unknown"}'),
+        ]):
+            rows.append(_codex("response_item", {"type": "function_call", "name": name, "call_id": i,
+                                                 "arguments": json.dumps(args)}))
+            rows.append(_codex("response_item", {"type": "function_call_output", "call_id": i, "output": result}))
+        rows.extend([
+            _codex("response_item", {"type": "custom_tool_call", "name": "exec", "call_id": "batch",
+                                     "input": '["make lint","make check"].map(cmd=>tools.exec_command({cmd}))'}),
+            _codex("response_item", {"type": "custom_tool_call_output", "call_id": "batch",
+                                     "output": '[{"session_id":5,"output":""},{"exit_code":0,"output":"done"}]'}),
+        ])
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        _, fail, ok = parse_codex(path).turns[0].events
+        self.assertEqual((fail["event"], fail["text"]), ("tool_fail", "bad"))
+        self.assertEqual(json.loads(ok["tool_input"])["command"], "make check")
+
+    def test_old_process_handles_do_not_count_as_checks_or_block_final_results(self) -> None:
+        from tsumugi.signals import build_sessions, compute_stats
+        from tsumugi.store import Store
+
+        start = dict(ts=123, repo=str(self.proj), session_id="old", event="tool_post", source="codex-log",
+                     tool_name="exec_command", tool_input='{"command":"make test"}', result_type="success",
+                     tool_result='{"session_id":23,"output":"starting"}')
+        self.assertEqual(build_sessions([start]), {})
+        prefix = 'starting\n{"wall_time_seconds":0.5,"session_id":23,"output":"partial'
+        self.assertEqual(build_sessions([dict(start, tool_result=prefix)]), {})
+        store = Store()
+        try:
+            end = dict(start, tool_result="ok", extra={"codex_process": 23})
+            self.assertEqual(store.insert_events([start, end, end]), 2)
+            events = store.events(str(self.proj))
+            sessions = build_sessions(events)
+            self.assertEqual(len(sessions["old"].commands), 1)
+            self.assertEqual(compute_stats(events, sessions)["tool_calls"], 1)
+        finally:
+            store.close()
+
     def test_import_stores_only_this_projects_turns_once_and_masked(self) -> None:
         self.claude_session()
         self.codex_session()
@@ -320,9 +411,12 @@ class VerificationTest(TsumugiTestCase):
         patterns = [p.lower() for p in load_config(None)["analysis"]["verify_patterns"]]
         for cmd in ("timeout 900 make kit-check GPU=1", "make -s lint", "cd x && python3 -B experiments/test_content.py -v",
                     "HARNESS_MODULE=a python3 -B test_content.py", "python -m unittest discover", "uv run pytest -q",
-                    "python3 tools/check_test.py"):
+                    "python3 tools/check_test.py", "set -o pipefail; make -s kit-check GPU=1 2>&1 | cat",
+                    "set -euo pipefail\nmake -s test"):
             self.assertTrue(is_verification(cmd, patterns), cmd)
-        for cmd in ("cat tests/test_x.py", "make where", "git checkout main", "python3 train.py", "rg test_ src"):
+        for cmd in ("cat tests/test_x.py", "make where", "git checkout main", "python3 train.py", "rg test_ src",
+                    "make -n test", "make --dry-run kit-check", "make -sn check", "make test -n",
+                    'echo "make test"', 'printf "python3 test_x.py"', "make checkout", "make latest"):
             self.assertFalse(is_verification(cmd, patterns), cmd)
 
     def test_kit_check_after_an_edit_is_not_a_gap(self) -> None:
@@ -341,6 +435,9 @@ class VerificationTest(TsumugiTestCase):
         self.assertEqual(verification_gap_signals(checked, cfg), [])
         unchecked = build_sessions(session("a", "make where") + session("b", "git status"))
         self.assertEqual(verification_gap_signals(unchecked, cfg)[0].count, 2)
+        cases = (session("a", "make -n test") + session("b", "echo 'make test'") +
+                 session("c", "set -o pipefail; make -s kit-check GPU=1"))
+        self.assertEqual(verification_gap_signals(build_sessions(cases), cfg)[0].sessions, ["a", "b"])
 
 
 class HomeRepositoryTest(TsumugiTestCase):

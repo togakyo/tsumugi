@@ -201,8 +201,8 @@ def paths_from_tool_input(tool_input: str) -> list[str]:
 _ASSIGN = r"""[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\$\([^()]*\)|`[^`]*`|[^\s;&|])*"""
 _LEADING_ASSIGN = re.compile(r"^\s*(?:" + _ASSIGN + r"\s+)+")
 # Steps that only set up the real command: "cd <project> &&", "date +%T;", "pwd;", "set -e;", "LOG=… &&"
-_LEADING_SETUP = re.compile(r"""^\s*(?:cd\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+)|date(?:\s+[^\s;&|]+)*|mkdir\s+-p(?:\s+[^\s;&|]+)+|pwd|true|set\s+-[A-Za-z]+|"""
-                            r"(?:" + _ASSIGN + r"\s*)+)\s*(?:&&|;)\s*")
+_LEADING_SETUP = re.compile(r"""^\s*(?:cd\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+)|date(?:\s+[^\s;&|]+)*|mkdir\s+-p(?:\s+[^\s;&|]+)+|pwd|true|set\s+-[A-Za-z]+(?:[ \t]+pipefail)?|"""
+                            r"(?:" + _ASSIGN + r"\s*)+)[ \t]*(?:&&|;|\n)\s*")
 # Loops and conditions: what counts is the first command of the body
 _COMPOUND = re.compile(r"^\s*(?:(?:for|while|until|select)\b.*?(?:;|\n)\s*do|if\b.*?(?:;|\n)\s*then)\s+(.*)$", re.S)
 # Commands that only wrap the real one
@@ -242,16 +242,38 @@ def _skip_global_options(tokens: list[str]) -> list[str]:
     return [name] + tokens[i:]
 
 
-_VERIFY_MAKE = re.compile(r"^make\s+\S*(?:check|test|lint|verify)")
-_PYTHON_TEST = re.compile(r"\bpython[\d.]*\s+(?:-[A-Za-z]+\s+)*(?:-m\s+(?:unittest|pytest)\b|(?:\S*/)?(?:test_[\w.-]*|[\w.-]*_test)\.py\b)")
+_VERIFY_TARGET = re.compile(r"(?:^|[-_.])(?:checks?|tests?|lint|verify)(?:$|[-_.])", re.I)
+_PYTHON_TEST = re.compile(r"(?:-m (?:unittest|pytest)|(?:\S*/)?(?:test_[\w.-]*|[\w.-]*_test)\.py)")
+_MAKE_DRY_RUN = re.compile(r"--(?:just-print|dry-run|recon|question)|-[a-zA-Z]*[nq][a-zA-Z]*")
+
+
+def _dry_run(tokens: list[str]) -> bool:
+    return bool(tokens and tokens[0] == "make" and any(_MAKE_DRY_RUN.fullmatch(t) for t in tokens[1:]))
+
+
+def is_make_preview(command: str) -> bool:
+    return _dry_run(_shell_tokens(command))
 
 
 def is_verification(command: str, patterns: list[str]) -> bool:
     """A build or test: a configured pattern, a make target named like check/test/lint/verify,
     or Python running a test module or file (python -m unittest, python tests/test_x.py)."""
-    if any(p in norm(command) for p in patterns):
+    tokens = _shell_tokens(command)
+    if not tokens or _dry_run(tokens):
+        return False
+    tokens = _skip_global_options(tokens)
+    if tokens[:2] == ["uv", "run"]:
+        tokens = tokens[2:]
+        if not tokens or _dry_run(tokens):
+            return False
+        tokens = _skip_global_options(tokens)
+    if tokens[0] == "make" and any(_VERIFY_TARGET.search(t) for t in tokens[1:] if not t.startswith("-")):
         return True
-    return bool(_VERIFY_MAKE.match(shell_head(command, 2)) or _PYTHON_TEST.search(command or ""))
+    if _PYTHON.fullmatch(tokens[0]) and len(tokens) > 1 and _PYTHON_TEST.fullmatch(tokens[1]):
+        return True
+    # Match the program and subcommand, not an argument such as echo "make test".
+    invocation = norm(" ".join(tokens))
+    return any(invocation == p or invocation.startswith(p + " ") for p in patterns if p)
 
 
 def is_inline_script(command: str) -> bool:
@@ -259,7 +281,7 @@ def is_inline_script(command: str) -> bool:
     return bool(_INLINE_SCRIPT.match(shell_head(command, 2)))
 
 
-def shell_head(command: str, n: int = 2) -> str:
+def _shell_tokens(command: str) -> list[str]:
     command = (command or "").strip()
     # An agent started in a parent folder prefixes most commands with "cd <project> &&"
     while True:
@@ -298,8 +320,15 @@ def shell_head(command: str, n: int = 2) -> str:
         elif name == "nice" and tokens[:1] == ["-n"]:
             del tokens[:2]
     if not tokens:
-        return ""
+        return []
     tokens[0] = tokens[0].rsplit("/", 1)[-1]
+    return tokens
+
+
+def shell_head(command: str, n: int = 2) -> str:
+    tokens = _shell_tokens(command)
+    if not tokens:
+        return ""
     tokens = _skip_global_options(tokens)
     head = [tokens[0]]
     for tok in tokens[1:n]:
@@ -307,6 +336,27 @@ def shell_head(command: str, n: int = 2) -> str:
             break
         head.append(tok)
     return " ".join(head)
+
+
+def command_example(command: str) -> str:
+    """Only reuse a short command when the grouping label preserves the whole operation."""
+    tokens = _shell_tokens(command)
+    if not tokens or _dry_run(tokens):
+        return ""
+    # Never expand a proposal to include free-form arguments, values or shell syntax.
+    words = command.split()
+    if not words or not all(re.fullmatch(r"[A-Za-z0-9_./+-]{1,64}", w) for w in words):
+        return ""
+    if words[0] == "make":
+        words = [w for w in words if w not in {"-s", "--silent", "--quiet"}]
+    if words[:2] == ["cmake", "--build"] and re.fullmatch(r"-j\d+", words[-1]):
+        words.pop()
+    example = shell_head(command, 3)
+    if example.split() != words or words[0] in {"sed", "gsed"}:
+        return ""
+    if words[:2] == ["uv", "run"] and (len(words) < 3 or words[2].startswith("-") or _PYTHON.fullmatch(words[2])):
+        return ""
+    return example
 
 
 def error_signature(text: str, limit: int = 90) -> str:

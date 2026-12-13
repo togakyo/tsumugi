@@ -16,6 +16,7 @@ from .inventory import Inventory
 from .normalize import is_failure
 from .textutil import (
     cluster_keywords,
+    command_example,
     command_from_tool_input,
     containment,
     directive_sentences,
@@ -26,6 +27,7 @@ from .textutil import (
     paths_from_tool_input,
     sentences,
     is_inline_script,
+    is_make_preview,
     is_verification,
     shell_head,
     shingles,
@@ -117,9 +119,24 @@ def _is_shell(event: dict[str, Any]) -> bool:
     return bool(SHELL_TOOL.search(event.get("tool_name") or ""))
 
 
+def _legacy_start(ev: dict[str, Any]) -> bool:
+    """Old Codex imports stored the process handle itself as a successful tool result."""
+    if ev.get("source") != "codex-log" or ev.get("event") != "tool_post" or "codex_process" in (ev.get("extra") or {}):
+        return False
+    result = (ev.get("tool_result") or "").lstrip()
+    if result.startswith("Process running with session ID "):
+        return True
+    # A script can print progress before the result, and storage may truncate its tail.
+    return (('"wall_time_seconds"' in result or result.startswith("{"))
+            and bool(re.search(r'"session_id"\s*:\s*\d+', result))
+            and not re.search(r'"exit_code"\s*:\s*-?\d+', result))
+
+
 def build_sessions(events: list[dict[str, Any]]) -> dict[str, Session]:
     sessions: dict[str, Session] = {}
     for ev in events:
+        if _legacy_start(ev):
+            continue
         sid = ev.get("session_id") or f"anon:{ev.get('cwd', '')}:{int(float(ev.get('ts', 0)) // 3600)}"
         sess = sessions.setdefault(sid, Session(id=sid))
         ts = float(ev.get("ts") or 0)
@@ -169,7 +186,7 @@ def compute_stats(events: list[dict[str, Any]], sessions: dict[str, Session]) ->
         "log_events": sum(str(e.get("source", "")).endswith("-log") for e in events),
         "sessions": len(sessions),
         "prompts": counts.get("prompt", 0),
-        "tool_calls": counts.get("tool_post", 0) + counts.get("tool_fail", 0),
+        "tool_calls": counts["tool_post"] + counts["tool_fail"] - sum(map(_legacy_start, events)),
         "failures": sum(len(s.failures) for s in sessions.values()),
         "permissions": counts.get("permission", 0),
         "compacts": counts.get("compact", 0),
@@ -316,7 +333,7 @@ def tool_failure_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> l
         for sid, failure in members:
             for ts, cmd, ok in sessions[sid].commands:
                 if ok and failure["ts"] < ts <= failure["ts"] + 600:
-                    rec_head = shell_head(cmd, 3)
+                    rec_head = command_example(cmd)
                     if rec_head and shell_head(cmd, 2) != head and not any(rec_head.startswith(i) for i in ignore):
                         recoveries[rec_head] += 1
                         break
@@ -393,8 +410,8 @@ def verification_gap_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
     used: Counter[str] = Counter()
     for sess in sessions.values():
         for _, cmd, ok in sess.commands:
-            if ok and is_verification(cmd, verify):
-                used[shell_head(cmd, 3)] += 1
+            if ok and is_verification(cmd, verify) and (example := command_example(cmd)):
+                used[example] += 1
     return [Signal(
         id=stable_id("verification-gap", prefix="s-"),
         kind="verification_gap",
@@ -448,15 +465,31 @@ def command_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[S
             head = shell_head(cmd, 2)
             if not ok or not head or is_inline_script(cmd) or any(head == i or head.startswith(i + " ") for i in ignore):
                 continue
+            if head.startswith("make ") and is_make_preview(cmd):
+                continue
+            if head == "uv run":
+                head = shell_head(cmd, 3)
             groups[head].append((sess.id, ts, cmd))
-    verify_groups, other = [], []
+    verify_groups, other, observations = [], [], []
     for head, members in groups.items():
         sids = {m[0] for m in members}
         if len(members) < int(acfg["min_cluster_size"]) or len(sids) < int(acfg["min_sessions"]):
             continue
-        example = Counter(shell_head(m[2], 3) for m in members).most_common(1)[0][0]
+        examples = {command_example(m[2]) for m in members}
+        if len(examples) != 1 or "" in examples:
+            observations.append(Signal(
+                id=stable_id("observed-command", head, prefix="s-"),
+                kind="command_recurrence",
+                title=f"繰り返しの操作（{len(members)} 回）: {head}",
+                summary=f"{len(sids)} セッションで観測。対象や引数を一意に決められないため、実行手順の生成を見送りました。",
+                count=len(members), sessions=sorted(sids), evidence=[],
+                dimensions=["cost"], strength=len(members) * 0.4 + len(sids) * 0.5,
+                data={"commands": [], "is_verify": False, "report_only": True},
+            ))
+            continue
+        example = examples.pop()
         entry = (head, example, members, sids)
-        (verify_groups if is_verification(head, verify) else other).append(entry)
+        (verify_groups if is_verification(example, verify) else other).append(entry)
     out = []
     if verify_groups:
         commands = order_build_first([e[1] for e in verify_groups])
@@ -490,7 +523,7 @@ def command_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[S
             strength=len(members) * 0.4 + len(sids) * 0.5,
             data={"commands": [example], "is_verify": False},
         ))
-    return out
+    return out + observations
 
 
 def review_feedback_signals(events: list[dict[str, Any]], cfg: dict[str, Any]) -> list[Signal]:

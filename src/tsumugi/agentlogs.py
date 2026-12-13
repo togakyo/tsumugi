@@ -236,23 +236,31 @@ def codex_commands(code: str) -> list[str]:
 _CODEX_WRAPPER = re.compile(r"^\s*Script (completed|failed)[^\n]*\n(?:Wall time[^\n]*\n)?(?:Output:[ \t]*\n?)?")
 
 
-def _exit_records(obj: Any) -> list[dict[str, Any]]:
+@dataclass
+class _ExecResult:
+    failed: bool | None
+    output: str
+    running: int | None = None
+    explicit: bool = False
+
+
+def _exec_records(obj: Any) -> list[_ExecResult]:
     if isinstance(obj, dict):
-        if isinstance(obj.get("exit_code"), int):
-            return [obj]
-        return [r for v in obj.values() for r in _exit_records(v)]
+        if type(obj.get("exit_code")) is int:
+            return [_ExecResult(obj["exit_code"] != 0, to_text(obj.get("output", "")), explicit=True)]
+        if type(obj.get("session_id")) is int:
+            return [_ExecResult(None, "", running=obj["session_id"])]
+        return [r for v in obj.values() for r in _exec_records(v)]
     if isinstance(obj, list):
-        return [r for v in obj for r in _exit_records(v)]
+        return [r for v in obj for r in _exec_records(v)]
     return []
 
 
-def codex_results(output: str) -> tuple[list[tuple[bool, str]], str]:
-    """(failed, output) for each command result printed by an exec call, and the output without
-    the wrapper Codex adds (Script completed / Wall time). One entry for the whole call when the
-    results carry no exit codes."""
+def codex_results(output: str) -> tuple[list[_ExecResult], str]:
+    """Separate process results from the completion of the JS wrapper itself."""
     m = _CODEX_WRAPPER.match(output)
     body = output[m.end():] if m else output
-    found: list[dict[str, Any]] = []
+    found: list[_ExecResult] = []
     decoder = json.JSONDecoder()
     scan = body[:262144]
     i = scan.find("{")
@@ -262,13 +270,43 @@ def codex_results(output: str) -> tuple[list[tuple[bool, str]], str]:
         except ValueError:
             i = scan.find("{", i + 1)
             continue
-        found += _exit_records(obj)
+        found += _exec_records(obj)
         i = scan.find("{", end)
     if found:
-        return [(r["exit_code"] != 0, to_text(r.get("output", ""))) for r in found], body
+        return found, body
+    # A truncated process handle must never fall through to the plain-text success heuristic.
+    if '"wall_time_seconds"' in body and '"session_id"' in body:
+        return [_ExecResult(None, "")], body
+    if running := re.search(r"(?im)^Process running with session ID (\d{1,18})\b", body):
+        return [_ExecResult(None, "", running=int(running[1]))], body
+    if exited := re.search(r"(?im)^Process exited with code (-?\d{1,10})\b", body):
+        return [_ExecResult(int(exited[1]) != 0, body.partition("Output:\n")[2] or body, explicit=True)], body
     head = body.lstrip()[:200].lower()
     failed = bool(m and m.group(1) == "failed") or head.startswith(("error", "failed")) or "\nerror:" in head
-    return [(failed, body)], body
+    return [_ExecResult(failed, body)], body
+
+
+_JS_POLL = re.compile(r"""write_stdin\s*\(\s*\{[^{}]*?["']?session_id["']?\s*:\s*(\d{1,18})\b""")
+_HELPER_POLL = re.compile(r"eval\(\s*load\(\s*(" + _JS_STRING + r")\s*\)\s*\)\s*\(\s*(\d{1,18})\s*[,)]")
+
+
+def _poll_ids(code: str, stored: dict[str, str]) -> list[int]:
+    """Recognize literal IDs and calls to stored polling helpers without evaluating JS."""
+    ids = [(m.start(), int(m[1])) for m in _JS_POLL.finditer(code)]
+    for m in _HELPER_POLL.finditer(code):
+        if "write_stdin" in stored.get(_js_literal(m[1]), ""):
+            ids.append((m.start(), int(m[2])))
+    return [sid for _, sid in sorted(ids)]
+
+
+@dataclass
+class _CodexCall:
+    turn: Turn
+    ts: Any
+    cwd: str
+    name: str
+    tool_input: str
+    poll_id: int | None = None
 
 
 def _codex_subagent(meta: dict[str, Any]) -> bool:
@@ -295,7 +333,8 @@ def parse_codex(path: Path) -> Session | None:
     session = Session(id=path.stem)
     turn: Turn | None = None
     cwd = ""
-    pending: dict[str, dict[str, Any]] = {}
+    pending: dict[str, list[_CodexCall]] = {}
+    running: dict[int, _CodexCall] = {}
     stored: dict[str, str] = {}  # values the session keeps with store("name", …)
     records = list(_jsonl(path))
     # Prompts are user message items in every version seen; some versions also send user_message events.
@@ -343,22 +382,37 @@ def parse_codex(path: Path) -> Session | None:
                 raw = (payload.get("action") or {}).get("command")
             raw = raw if isinstance(raw, str) else to_text(raw or {})
             commands = codex_commands(raw) if ptype == "custom_tool_call" else []
+            polls = []
             if ptype == "custom_tool_call":
                 stored.update((_js_literal(m.group(1)), _js_literal(m.group(2))) for m in _JS_STORE.finditer(raw))
                 workdir = _codex_workdir(raw, stored)
+                polls = _poll_ids(raw, stored)
             else:
                 args = json_load(raw)
                 workdir = str(args.get("workdir") or "") if isinstance(args, dict) else ""
+                if name.endswith("write_stdin"):
+                    if not isinstance(args, dict) or type(args.get("session_id")) is not int:
+                        continue
+                    polls = [args["session_id"]]
             call_cwd = _join_dir(cwd, workdir)
+            if polls:
+                # Never guess the ordering of a mixed batch of starts and polls.
+                if not commands:
+                    pending[str(payload.get("call_id"))] = [
+                        _CodexCall(turn, ts, call_cwd, name, "", sid) for sid in polls
+                    ]
+                continue
             if ptype == "custom_tool_call" and not commands and ("apply_patch" in raw or "*** Begin Patch" in raw or "write_stdin" in raw):
-                continue  # edits arrive as patch_apply_end; write_stdin only polls a running command
+                continue  # edits arrive as patch_apply_end; unknown polls have no attributable command
             if commands:
                 calls = [("exec_command", to_text({"command": c})) for c in commands]
             elif ptype == "custom_tool_call":
                 calls = [(name, to_text({"code": raw}))]
             else:
                 calls = [(name, raw)]
-            pending[str(payload.get("call_id"))] = {"ts": ts, "cwd": call_cwd, "calls": calls}
+            pending[str(payload.get("call_id"))] = [
+                _CodexCall(turn, ts, call_cwd, tool, args_text) for tool, args_text in calls
+            ]
             if commands:
                 turn.refs.append((call_cwd, "\n".join(commands)))
             elif ptype == "custom_tool_call":
@@ -367,20 +421,32 @@ def parse_codex(path: Path) -> Session | None:
                 turn.refs.append((call_cwd, path_fields(json_load(raw))))
         elif kind == "response_item" and ptype in ("custom_tool_call_output", "function_call_output",
                                                    "local_shell_call_output"):
-            call = pending.pop(str(payload.get("call_id")), None)
-            if call is None:
+            calls = pending.pop(str(payload.get("call_id")), None)
+            if not calls:
                 continue
             output = _blocks_text(payload.get("output"))
             if not output and isinstance(payload.get("output"), (dict, list)):
                 output = to_text(payload.get("output"))
             results, body = codex_results(output)
-            if len(results) != len(call["calls"]):
-                results = [(any(f for f, _ in results), body)] * len(call["calls"])
-            for (name, tool_input), (failed, result) in zip(call["calls"], results):
-                turn.events.append(_event(
-                    "codex", session.id, call["ts"], call["cwd"], "tool_fail" if failed else "tool_post",
-                    tool_name=name, tool_input=tool_input, tool_result=result,
-                    result_type="failure" if failed else "success", text=result if failed else "",
+            if len(results) != len(calls):
+                if any(r.failed is None for r in results) or any(c.poll_id is not None for c in calls):
+                    continue
+                results = [_ExecResult(any(r.failed for r in results), body)] * len(calls)
+            for call, result in zip(calls, results):
+                poll = call.poll_id
+                if poll is not None:
+                    if not result.explicit or poll not in running:
+                        continue  # intermediate, missing or duplicate poll
+                    call = running.pop(poll)
+                elif result.failed is None:
+                    if result.running is not None:
+                        running[result.running] = call
+                    continue
+                call.turn.events.append(_event(
+                    "codex", session.id, call.ts, call.cwd, "tool_fail" if result.failed else "tool_post",
+                    tool_name=call.name, tool_input=call.tool_input, tool_result=result.output,
+                    result_type="failure" if result.failed else "success", text=result.output if result.failed else "",
+                    extra={"codex_process": poll} if poll is not None else {},
                 ))
     return session if session.turns else None
 
@@ -626,6 +692,8 @@ def import_agent_logs(store: Any, targets: dict[str, set[str]], since_days: int 
                 continue
             key = f"agentlog:{source}:{path}"
             stamp = f"{info.st_size}:{int(info.st_mtime)}:{stamp_targets}"
+            if source == "codex":
+                stamp += ":process-results-v2"
             if not force and store.get_meta(key) == stamp:
                 continue
             st["files"] += 1

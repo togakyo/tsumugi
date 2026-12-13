@@ -7,6 +7,46 @@ from helpers import TsumugiTestCase
 from tsumugi.textutil import cluster_keywords, directive_sentences, keywords, shell_head
 
 
+class RepeatedCommandsTest(unittest.TestCase):
+    def signals(self, commands):
+        from tsumugi.config import DEFAULTS
+        from tsumugi.signals import command_signals, Session
+
+        sessions = {sid: Session(sid, commands=[(i, cmd, True) for i, cmd in enumerate(commands)])
+                    for sid in ("a", "b", "c")}
+        return command_signals(sessions, DEFAULTS)
+
+    def test_incomplete_commands_only_yield_observations(self):
+        from unittest.mock import Mock
+        from tsumugi.config import DEFAULTS
+        from tsumugi.distill import distill
+
+        signals = self.signals(["sed -i '' 's/source/dest/' local.txt", "uv run python task.py",
+                                "make -n test", "uv run", "make check MODE=local"])
+        self.assertTrue(signals)
+        engine = Mock()
+        proposals, _ = distill(signals, DEFAULTS, None, engine)
+        engine.complete.assert_not_called()
+        self.assertTrue(proposals)
+        for p in proposals:
+            self.assertEqual(p.kind, "harness")
+            self.assertNotIn("local.txt", p.content)
+            self.assertNotIn("実行する", p.content)
+
+    def test_distinct_uv_programs_do_not_share_a_skill(self):
+        from tsumugi.config import DEFAULTS
+        from tsumugi.distill import heuristic_proposal
+
+        signals = self.signals(["uv run pytest", "uv run server", "make -s quota"])
+        kinds = {s.data["commands"][0]: heuristic_proposal(s, DEFAULTS).kind for s in signals}
+        self.assertEqual(kinds, {"uv run pytest": "workflow", "uv run server": "skill", "make quota": "skill"})
+
+    def test_make_preview_does_not_change_the_real_check_group(self):
+        signal, = self.signals(["make -n test", "make -s test"])
+        self.assertEqual(signal.count, 3)
+        self.assertEqual(signal.data, {"commands": ["make test"], "is_verify": True})
+
+
 class TextUtilTest(unittest.TestCase):
     def test_directives(self) -> None:
         self.assertEqual(directive_sentences("ビルドして。printfは禁止です。ありがとう"), ["printfは禁止です。"])
