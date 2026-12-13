@@ -343,6 +343,25 @@ def _mark(args: argparse.Namespace, status: str) -> int:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
+    if args.all_projects:
+        if args.repo:
+            raise ValueError("--repo と --all-projects は同時に指定できません。")
+        from .service import ProjectIndex
+        data = ProjectIndex().overview()
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+            return 0
+        print(f"登録プロジェクト {len(data['projects'])} 件（保存済みデータ）")
+        for project in data["projects"]:
+            print(f"[{project['health']}] {project['repo']}  未承認 {project.get('pending', '—')}  "
+                  f"最終記録 {_fmt_time(project.get('last_event'))}")
+            if project['health'] != '受信済み':
+                print("  " + project["advice"])
+        for row in data["recommended"]:
+            print(f"推奨  {row['name']}  {row['id']}  {row['title']}")
+        return 0
+    if args.json:
+        raise ValueError("status --json には --all-projects が必要です。")
     store = Store()
     ingest_all(store)
     repo = paths.find_repo_root() if not args.repo else Path(args.repo).resolve()
@@ -391,7 +410,7 @@ def cmd_list(args: argparse.Namespace) -> int:
         print(json.dumps(rows, ensure_ascii=False, indent=2))
     else:
         for r in rows:
-            print(f"{r['id']} [{r['kind']}/{r['risk']}] {r['review_status']}/{r['deploy_status']} {r['title']}")
+            print(f"{r['id']} [{r['priority']}] [{r['kind']}/{r['risk']}] {r['review_status']}/{r['deploy_status']} {r['title']}")
         if not rows:
             print("提案はありません。tsumugi run を実行してください。")
     return 0
@@ -404,6 +423,7 @@ def cmd_show(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
+        print(f"{data['priority']} — {data['reason']}（最大 {data['occurrences']} 件、{data['session_count']} セッション）")
         print(f"{data['id']} [{data['kind']}/{data['risk']}] {data['title']}\n根拠: {data['rationale']}\nシグナル: {', '.join(data['evidence'])}\n状態: {data['review_status']}/{data['deploy_status']}\nリビジョン: {data['revision']}\n{data['content']}")
         if data['conflicts']:
             print("既存ファイルとの競合: " + ", ".join(data['conflicts']))
@@ -527,7 +547,18 @@ def cmd_config_check(args: argparse.Namespace) -> int:
 
 def cmd_dashboard(args: argparse.Namespace) -> int:
     from .dashboard import serve
+    if args.all_projects:
+        if args.repo:
+            raise ValueError("--repo と --all-projects は同時に指定できません。")
+        return serve(None, args.port, not args.no_open, all_projects=True)
     return serve(_repo(args), args.port, not args.no_open)
+
+
+def cmd_handoff(args: argparse.Namespace) -> int:
+    from .handoff import handoff
+    print(handoff(_repo(args), goal=args.goal, decisions=args.decision, results=args.result,
+                  steps=args.steps, preview=args.stdout))
+    return 0
 
 
 def cmd_daemon(args: argparse.Namespace) -> int:
@@ -719,9 +750,19 @@ def build_parser() -> argparse.ArgumentParser:
     add("config-check", cmd_config_check, "設定の構文・型・範囲を検証（外部接続なし）")
     p = add("doctor", cmd_doctor, "収集・設定・ローカル接続を診断")
     p.add_argument("--self-test", action="store_true", help="一時環境で模擬イベントの収集から取り込みまでを確認")
-    add("status", cmd_status, "記録・hooks・エンジン・常駐の状態を確認")
+    p = add("status", cmd_status, "記録・hooks・エンジン・常駐の状態を確認")
+    p.add_argument("--all-projects", action="store_true", help="登録プロジェクト全体の保存済み状況を表示")
+    p.add_argument("--json", action="store_true", help="全プロジェクトの状況を JSON で表示")
+
+    p = add("handoff", cmd_handoff, "他のエージェント向けに .tsumugi/HANDOFF.md を作成")
+    p.add_argument("--goal", default="", help="作業目的")
+    p.add_argument("--decision", action="append", help="決定事項（複数指定可）")
+    p.add_argument("--result", action="append", help="実施結果や失敗した方法（複数指定可）")
+    p.add_argument("--next", dest="steps", action="append", help="次の作業（複数指定可）")
+    p.add_argument("--stdout", action="store_true", help="ファイルを書かずにプレビュー")
 
     p = add("dashboard", cmd_dashboard, "改善提案・差分・履歴をローカルブラウザで確認（閲覧専用）")
+    p.add_argument("--all-projects", action="store_true", help="全登録プロジェクトを一覧から選択")
     p.add_argument("--port", type=int, default=0, help="ポート（既定: 自動割当）")
     p.add_argument("--no-open", action="store_true", help="ブラウザを自動で開かない")
 

@@ -8,20 +8,22 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
 from .. import paths
-from ..service import ReadService, UnknownProposal
+from ..service import ProjectIndex, ReadService, UnknownProposal
 
 STATIC = Path(__file__).parent / 'static'
 ASSETS = {'/': ('index.html','text/html; charset=utf-8'), '/app.js': ('app.js','text/javascript; charset=utf-8'), '/style.css': ('style.css','text/css; charset=utf-8')}
 
 
-def create_server(repo, port=0):
+def create_server(repo, port=0, *, all_projects=False):
     if not 0 <= port <= 65535:
         raise ValueError('port must be between 0 and 65535')
-    repo = Path(repo).resolve()
-    root = paths.git_root(repo)
-    if not repo.is_dir() or root is None or (root != repo and str(repo) not in paths.load_registry()):
-        raise ValueError("dashboard requires a Git repository root or a registered Git subproject")
-    service = ReadService(repo)
+    index = ProjectIndex() if all_projects else None
+    if index is None:
+        repo = Path(repo).resolve()
+        root = paths.git_root(repo)
+        if not repo.is_dir() or root is None or (root != repo and str(repo) not in paths.load_registry()):
+            raise ValueError("dashboard requires a Git repository root or a registered Git subproject")
+        single = ReadService(repo)
     token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
@@ -64,16 +66,25 @@ def create_server(repo, port=0):
             if not hmac.compare_digest(self.headers.get('Authorization','').encode(), ('Bearer '+token).encode()):
                 return self.json(401, {'error':'dashboard token required'})
             try:
-                if parsed.path == '/api/dashboard' and not parsed.query:
+                if parsed.path == '/api/projects' and not parsed.query:
+                    return self.json(200, index.overview() if index else {'single': True})
+                args = parse_qs(parsed.query, max_num_fields=2, keep_blank_values=True)
+                if index:
+                    keys = args.pop('project', [])
+                    if len(keys) != 1 or keys[0] not in index.roots:
+                        return self.json(404, {'error': 'unknown project'})
+                    service = index.service(keys[0])
+                else:
+                    service = single
+                if parsed.path == '/api/dashboard' and not args:
                     data = service.dashboard()
-                elif parsed.path == '/api/overview' and not parsed.query:
+                elif parsed.path == '/api/overview' and not args:
                     data = service.overview()
-                elif parsed.path == '/api/proposals' and not parsed.query:
+                elif parsed.path == '/api/proposals' and not args:
                     data = service.list()
-                elif parsed.path == '/api/history' and not parsed.query:
+                elif parsed.path == '/api/history' and not args:
                     data = service.history()
                 elif parsed.path == '/api/proposal':
-                    args = parse_qs(parsed.query, max_num_fields=2)
                     if set(args) != {'id'} or len(args['id']) != 1:
                         return self.json(400, {'error':'one proposal ID required'})
                     data = service.show(args['id'][0])
@@ -96,8 +107,8 @@ def create_server(repo, port=0):
     return server, token
 
 
-def serve(repo, port=0, open_browser=True):
-    server, token = create_server(repo, port)
+def serve(repo, port=0, open_browser=True, *, all_projects=False):
+    server, token = create_server(repo, port, all_projects=all_projects)
     url = f'http://127.0.0.1:{server.server_port}/#{token}'
     print('閲覧専用 dashboard（URLは共有しないでください）:', url, flush=True)
     print('終了: Ctrl+C', flush=True)

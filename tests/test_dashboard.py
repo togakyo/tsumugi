@@ -76,9 +76,32 @@ class DashboardTest(TsumugiTestCase):
         self.assertEqual(data['proposals'], [])
 
     def test_api_authentication(self):
-        for route in ['/api/dashboard','/api/overview','/api/proposals','/api/history','/api/proposal?id='+self.p.id]:
+        for route in ['/api/projects','/api/dashboard','/api/overview','/api/proposals','/api/history','/api/proposal?id='+self.p.id]:
             self.assertEqual(self.request(route,auth=False)[0],401)
             self.assertEqual(self.request(route,headers={'Authorization':'Bearer wrong'})[0],401)
+
+    def test_project_switching_is_opt_in_and_scoped(self):
+        from tsumugi import paths
+        other = self.make_repo(self.tmp / 'second')
+        self.register(other)
+        self.assertEqual(self.data('/api/projects'), {'single': True})
+        self.assertEqual(self.request('/api/dashboard?project=other')[0], 404)
+        self.stop()
+        self.server, self.token = create_server(None, all_projects=True)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.assertEqual(self.request('/api/projects', auth=False)[0], 401)
+        projects = self.data('/api/projects')['projects']
+        keys = {p['repo']: p['key'] for p in projects}
+        self.assertEqual(set(keys), {str(self.repo), str(other)})
+        first, second = keys[str(self.repo)], keys[str(other)]
+        self.assertEqual(self.data('/api/dashboard?project=' + first)['overview']['proposal_count'], 2)
+        self.assertEqual(self.data('/api/proposals?project=' + second), [])
+        self.assertEqual(self.request('/api/proposal?id='+self.p.id+'&project='+second)[0], 404)
+        for query in ('', '?project=../../', '?project=' + str(other), '?project='+first+'&project='+second):
+            self.assertEqual(self.request('/api/dashboard' + query)[0], 404)
+        paths.unregister_repo(other)
+        self.assertNotEqual(self.request('/api/dashboard?project='+second)[0], 200)
 
     def test_cross_origin_and_host_rejected(self):
         for headers in [{'Host':'evil.invalid'}, {'Origin':'https://evil.invalid'}, {'Sec-Fetch-Site':'cross-site'}]:

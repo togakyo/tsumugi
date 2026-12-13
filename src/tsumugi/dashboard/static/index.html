@@ -1,8 +1,28 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>tsumugi — Harness dashboard</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
-<body><header><div><span class="brand">tsumugi <small>紡ぎ</small></span><p class="muted">Harness improvement dashboard</p></div><div class="actions"><span class="pill">閲覧専用 · Local</span><button id="refresh">更新</button></div></header>
-<main><p id="repo" class="muted path"></p><p id="message" role="status" aria-live="polite"></p><section id="metrics" class="metrics" aria-label="収集と提案の概要"></section><p id="summary" class="muted"></p><section id="warnings" aria-live="polite"></section>
-<nav aria-label="表示切替"><button data-tab="proposals" aria-pressed="true">改善提案</button><button data-tab="history" aria-pressed="false">適用・レビュー履歴</button><button data-tab="diagnostics" aria-pressed="false">収集診断</button></nav>
-<section id="proposals"><div class="toolbar"><h1>改善提案</h1><label>検索 <input id="query" type="search" placeholder="タイトル・ID"></label><label>種類 <select id="kind"><option value="">すべて</option></select></label><label>状態 <select id="state"><option value="">すべて</option><option value="pending">未承認</option><option value="accepted">承認済み</option><option value="rejected">却下</option></select></label></div><p id="count" class="muted"></p><div class="workspace"><div id="list" aria-label="提案一覧"></div><article id="detail" aria-live="polite"><h2>提案の詳細</h2><p class="muted">左の一覧から選択してください。</p></article></div></section>
+<body><header><div><span class="brand">tsumugi <small>紡ぎ</small></span><p class="muted">ハーネス改善ダッシュボード</p></div><div class="actions"><span class="pill">閲覧専用 · Local</span><button id="refresh" type="button">更新</button></div></header>
+<main>
+<p id="message" role="status" aria-live="polite"></p>
+<section id="home" hidden>
+  <div class="heading"><div><h1>プロジェクト一覧</h1><p class="muted">登録先の収集状況と、優先して確認したい提案をまとめています。</p></div>
+    <label class="check"><input type="checkbox" id="needs-review"> 要確認のみ</label>
+  </div>
+  <div class="metrics" id="totals"></div>
+  <div class="columns">
+    <section class="panel"><h2>収集状況</h2><div id="projects"></div></section>
+    <section class="panel"><h2>優先して確認する提案</h2><div id="picks"></div></section>
+  </div>
+  <p class="muted">最終入力は hooks または会話記録で受信した日時です。過去7日間の記録をもとに判定します。</p>
+</section>
+<button type="button" id="back" hidden>← プロジェクト一覧</button>
+<div id="project" hidden>
+<h1 id="project-name"></h1>
+<p id="repo" class="muted path"></p><section id="metrics" class="metrics" aria-label="収集と提案の概要"></section><p id="summary" class="muted"></p><section id="warnings" aria-live="polite"></section>
+<nav aria-label="表示切替"><button data-tab="proposals" aria-pressed="true">改善提案</button><button data-tab="history" aria-pressed="false">適用・レビュー履歴</button><button data-tab="diagnostics" aria-pressed="false">収集診断</button><button data-tab="handoff" aria-pressed="false">引き継ぎ</button></nav>
+<section id="proposals"><div class="toolbar"><h1>改善提案</h1><label>優先度 <select id="priority"><option value="">すべて</option><option>推奨</option><option>要検討</option><option>参考情報</option></select></label><label>検索 <input id="query" type="search" placeholder="タイトル・ID"></label><label>種類 <select id="kind"><option value="">すべて</option></select></label><label>状態 <select id="state"><option value="">すべて</option><option value="pending">未承認</option><option value="accepted">承認済み</option><option value="rejected">却下</option></select></label></div><p id="count" class="muted"></p><div class="workspace"><div id="list" aria-label="提案一覧"></div><article id="detail" aria-live="polite"><h2>提案の詳細</h2><p class="muted">左の一覧から選択してください。</p></article></div></section>
 <section id="history" hidden><h1>適用・レビュー履歴</h1><div id="history-content"></div></section><section id="diagnostics" hidden><h1>収集診断</h1><div id="diagnostics-content"></div></section>
-<footer>表示は保存済みデータに基づきます。分析・承認・適用はCLIで実行してください。ブラウザの更新では新しいログを収集しません。</footer></main></body></html>
+<section id="handoff" class="panel" hidden><h2>別のエージェントに引き継ぐ</h2>
+<p>作業目的と決定事項を補って、対象プロジェクトの端末で実行してください。会話本文や変更内容は取り込みません。</p>
+<pre id="handoff-command"></pre><button id="copy-handoff">コマンドをコピー</button>
+<p class="muted">内容を確認し、保存するときは末尾の --stdout を外します。保存先は .tsumugi/HANDOFF.md です。既存ファイルがある場合は日時付きで新規作成します。</p></section>
+</div><footer>表示は保存済みデータに基づきます。分析・承認・適用はCLIで実行してください。ブラウザの更新では新しいログを収集しません。</footer></main></body></html>

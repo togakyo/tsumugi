@@ -5,6 +5,10 @@ may create/migrate the local database; reads are serialized with normal writers.
 """
 from contextlib import contextmanager
 import difflib
+import hashlib
+import json
+import sqlite3
+import time
 from pathlib import Path
 
 from .agentlogs import EVENT_SOURCE
@@ -13,12 +17,69 @@ from .config import load_config
 from .lifecycle import state_for, history
 from .pipeline import load_proposals, rejected_signals
 from .policy import safe_target, executable_draft_issue, repo_lock
-from .render import render
+from .render import render, target_paths
 from .store import Store
 
 
 class UnknownProposal(ValueError):
     pass
+
+
+def _signals(repo):
+    """Only use aggregate evidence, never return recorded prompts or session IDs."""
+    file = repo / '.tsumugi' / 'signals.json'
+    if not file.is_file():
+        return {}
+    data = json.loads(file.read_text(encoding='utf-8'))
+    if not isinstance(data, dict) or not isinstance(data.get('signals'), list):
+        raise ValueError('invalid signals.json')
+    return {s['id']: s for s in data['signals'] if isinstance(s, dict) and isinstance(s.get('id'), str)}
+
+
+def _priority(row, signals, evidence):
+    matched = [signals[k] for k in set(evidence) if k in signals]
+    # Different signals can describe the same events. Use the largest count, not a sum.
+    count = max((s['count'] for s in matched if type(s.get('count')) is int), default=0)
+    sessions = {sid for s in matched if isinstance(s.get('sessions'), list)
+                for sid in s['sessions'] if isinstance(sid, str)}
+    level = '参考情報'
+    if row['vetoed'] or row['policy_issue']:
+        reason = '却下・抑止または実行制限あり'
+    elif row['deploy_status'] == 'applied':
+        reason = '適用済み'
+    elif row['kind'] == 'harness':
+        reason = '観測結果のみ'
+    elif row['review_status'] == 'accepted':
+        level, reason = '要検討', '承認済み。適用状況を確認'
+    elif row['risk'] != 'low' or row['kind'] in ('hook', 'workflow'):
+        level, reason = '要検討', '影響範囲と権限を確認'
+    elif row['existing']:
+        level, reason = '要検討', '対象ファイルが存在。差分を確認'
+    elif len(sessions) >= 2 and count >= 3 and row['confidence'] >= 0.5:
+        level, reason = '推奨', '複数のセッションで繰り返し発生し、リスクが低い'
+    else:
+        level, reason = '要検討', '頻度または確信度の根拠が限られる'
+    return dict(priority=level, reason=reason, occurrences=count, session_count=len(sessions))
+
+
+def priority_key(row):
+    return (('推奨', '要検討', '参考情報').index(row['priority']), -row['session_count'],
+            -row['occurrences'], -row['confidence'], row['id'])
+
+
+def diagnose(o):
+    """A quiet project does not prove that collection has stopped."""
+    if o['incomplete']:
+        return '要確認', '未完了の適用があります。履歴と実ファイルを確認してください。'
+    if any(h['installed'] and h['note'] != 'OK' for h in o['hooks']):
+        return '要確認', '収集設定に警告があります。tsumugi doctor で確認してください。'
+    if not o['registered']:
+        return '未登録', 'tsumugi setup で収集先を設定してください。'
+    if not o['last_prompt']:
+        return '未確認', '入力の受信実績がありません。tsumugi doctor --self-test で収集経路を確認できます。'
+    if time.time() - o['last_prompt'] > 7 * 86400:
+        return '最近の記録なし', '7日以上入力の記録がありません。作業していた場合は tsumugi doctor を実行してください。'
+    return '受信済み', '過去7日間に入力の記録があります。'
 
 
 class ReadService:
@@ -46,18 +107,21 @@ class ReadService:
             raise ValueError('duplicate proposal IDs')
         return proposals
 
-    def _row(self, store, cfg, p, vetoes):
+    def _row(self, store, cfg, p, vetoes, signals):
         state = state_for(store, self.repo, p, cfg)
         issue = executable_draft_issue(p, cfg)
         vetoed = state.get('review_status') == 'rejected' or bool(vetoes.intersection(p.evidence))
-        return dict(id=p.id, kind=p.kind, title=p.title, risk=p.risk,
+        existing = any(safe_target(self.repo, rel).exists() for rel in target_paths(p, cfg)) if not issue else False
+        row = dict(id=p.id, kind=p.kind, title=p.title, risk=p.risk, confidence=p.confidence, existing=existing,
                     review_status=state.get('review_status', 'pending'),
                     deploy_status=state.get('deploy_status', 'none'),
                     revision=state['revision'], policy_issue=issue, vetoed=vetoed)
+        return {**row, **_priority(row, signals, p.evidence)}
 
     def _rows(self, store, cfg):
         vetoes = rejected_signals(store, self.repo)
-        return [self._row(store, cfg, p, vetoes) for p in self._proposals(cfg)]
+        signals = _signals(self.repo)
+        return sorted((self._row(store, cfg, p, vetoes, signals) for p in self._proposals(cfg)), key=priority_key)
 
     def list(self):
         with self.snapshot() as (store, cfg):
@@ -68,7 +132,7 @@ class ReadService:
             p = next((p for p in self._proposals(cfg) if p.id == pid), None)
             if p is None:
                 raise UnknownProposal(f'unknown proposal: {pid}')
-            row = self._row(store, cfg, p, rejected_signals(store, self.repo))
+            row = self._row(store, cfg, p, rejected_signals(store, self.repo), _signals(self.repo))
             diffs, conflicts = {}, []
             for rel, content in ({} if row['policy_issue'] else render(p, cfg)).items():
                 target = safe_target(self.repo, rel)
@@ -89,7 +153,9 @@ class ReadService:
     def _overview(self, store, cfg, rows, h):
         repo = str(self.repo)
         incomplete = [d for d in h['deployments'] if d['status'] in ('writing','undoing','failed')]
-        return dict(repo=repo, registered=repo in paths.load_registry(),
+        last_prompt = store.conn.execute("SELECT MAX(ts) FROM events WHERE repo=? AND event='prompt' AND "
+                                         "source IN (?,?,?)", (repo, 'hook', *EVENT_SOURCE.values())).fetchone()[0]
+        overview = dict(repo=repo, registered=repo in paths.load_registry(), last_prompt=last_prompt,
                     events=store.count_events(repo), prompts=store.count_events(repo,'prompt'),
                     hook_events=store.count_events(repo, source='hook'),
                     hook_prompts=store.count_events(repo, 'prompt', source='hook'),
@@ -100,6 +166,8 @@ class ReadService:
                     accepted=sum(r['review_status']=='accepted' and not r['vetoed'] for r in rows),
                     blocked=sum(bool(r['policy_issue'] or r['vetoed']) for r in rows),
                     incomplete=incomplete, hooks=[dict(path=p, installed=i, note=n) for p,i,n in hooks.status(self.repo)])
+        overview['health'], overview['advice'] = diagnose(overview)
+        return overview
 
     def dashboard(self):
         with self.snapshot() as (store, cfg):
@@ -109,3 +177,35 @@ class ReadService:
 
     def overview(self):
         return self.dashboard()['overview']
+
+
+class ProjectIndex:
+    """Freeze the permitted roots at startup. Never interpret a client value as a path."""
+    def __init__(self):
+        self.roots = {hashlib.sha256(p.encode()).hexdigest()[:24]: Path(p) for p in paths.load_registry()}
+
+    def service(self, key):
+        repo = self.roots.get(key)
+        if (not repo or str(repo) not in paths.load_registry() or not repo.is_absolute() or
+                repo.resolve() != repo or not repo.is_dir() or not paths.git_root(repo)):
+            raise ValueError('Project unavailable')
+        return ReadService(repo)
+
+    def overview(self):
+        projects, picks = [], []
+        for key, repo in self.roots.items():
+            project = dict(key=key, name=repo.name, repo=str(repo))
+            try:
+                snapshot = self.service(key).dashboard()
+                overview = snapshot['overview']
+                project.update({k: overview[k] for k in ('health', 'advice', 'pending', 'proposal_count',
+                                                          'last_event', 'last_prompt', 'events')})
+                project['available'] = True
+                for row in snapshot['proposals']:
+                    if row['priority'] == '推奨':
+                        picks.append(dict(row, project=key, name=repo.name))
+            except (ValueError, OSError, RuntimeError, sqlite3.Error, TypeError, KeyError):
+                project.update(available=False, health='要確認', advice='登録先と設定、保存データを確認してください。')
+            projects.append(project)
+        projects.sort(key=lambda p: (p['health'] == '受信済み', p['name']))
+        return dict(projects=projects, recommended=sorted(picks, key=priority_key)[:5])
