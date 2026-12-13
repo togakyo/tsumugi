@@ -294,6 +294,54 @@ class SecretSignalTest(TsumugiTestCase):
         self.assertEqual(secret_signals([email, token])[0].count, 1)
         self.assertEqual(secret_signals([{"extra": {"redactions": 2}}])[0].count, 2)  # stored by older versions
 
+    def test_documentation_about_tokens_is_masked_but_not_a_secret(self) -> None:
+        from tsumugi.capture import sanitize
+        from tsumugi.config import load_config
+        from tsumugi.redact import Redactor
+        from tsumugi.signals import secret_signals
+
+        cfg = load_config(None)
+        doc = sanitize({"event": "tool_post", "tool_result": "    token: Optional Hugging Face authentication"},
+                       cfg, Redactor(cfg))
+        self.assertIn("token: [REDACTED]", doc["tool_result"])
+        self.assertEqual(doc["extra"], {"redactions": 1, "secrets": 0})
+        self.assertEqual(secret_signals([doc]), [])
+        for value in ("hf_abc123XYZ", "correcthorsebatterystaple", "'s3cr3t!'"):
+            ev = sanitize({"event": "tool_post", "tool_result": f"password={value} done"}, cfg, Redactor(cfg))
+            self.assertNotIn(value.strip("'"), ev["tool_result"])
+            self.assertEqual(ev["extra"]["secrets"], 1, value)
+
+
+class VerificationTest(TsumugiTestCase):
+    def test_project_checks_count_as_verification(self) -> None:
+        from tsumugi.config import load_config
+        from tsumugi.textutil import is_verification
+
+        patterns = [p.lower() for p in load_config(None)["analysis"]["verify_patterns"]]
+        for cmd in ("timeout 900 make kit-check GPU=1", "make -s lint", "cd x && python3 -B experiments/test_content.py -v",
+                    "HARNESS_MODULE=a python3 -B test_content.py", "python -m unittest discover", "uv run pytest -q",
+                    "python3 tools/check_test.py"):
+            self.assertTrue(is_verification(cmd, patterns), cmd)
+        for cmd in ("cat tests/test_x.py", "make where", "git checkout main", "python3 train.py", "rg test_ src"):
+            self.assertFalse(is_verification(cmd, patterns), cmd)
+
+    def test_kit_check_after_an_edit_is_not_a_gap(self) -> None:
+        from tsumugi.config import load_config
+        from tsumugi.signals import build_sessions, verification_gap_signals
+
+        cfg = load_config(None)
+
+        def session(sid: str, check: str) -> list[dict]:
+            return [{"session_id": sid, "ts": 1.0, "event": "tool_post", "tool_name": "Edit",
+                     "tool_input": '{"file_path": "a.py"}', "result_type": "success"},
+                    {"session_id": sid, "ts": 2.0, "event": "tool_post", "tool_name": "Bash",
+                     "tool_input": '{"command": "%s"}' % check, "result_type": "success"}]
+
+        checked = build_sessions(session("a", "timeout 900 make kit-check GPU=1") + session("b", "python3 -B test_x.py"))
+        self.assertEqual(verification_gap_signals(checked, cfg), [])
+        unchecked = build_sessions(session("a", "make where") + session("b", "git status"))
+        self.assertEqual(verification_gap_signals(unchecked, cfg)[0].count, 2)
+
 
 class HomeRepositoryTest(TsumugiTestCase):
     def test_a_home_under_git_is_not_a_project(self) -> None:

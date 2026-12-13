@@ -242,6 +242,18 @@ def _skip_global_options(tokens: list[str]) -> list[str]:
     return [name] + tokens[i:]
 
 
+_VERIFY_MAKE = re.compile(r"^make\s+\S*(?:check|test|lint|verify)")
+_PYTHON_TEST = re.compile(r"\bpython[\d.]*\s+(?:-[A-Za-z]+\s+)*(?:-m\s+(?:unittest|pytest)\b|(?:\S*/)?(?:test_[\w.-]*|[\w.-]*_test)\.py\b)")
+
+
+def is_verification(command: str, patterns: list[str]) -> bool:
+    """A build or test: a configured pattern, a make target named like check/test/lint/verify,
+    or Python running a test module or file (python -m unittest, python tests/test_x.py)."""
+    if any(p in norm(command) for p in patterns):
+        return True
+    return bool(_VERIFY_MAKE.match(shell_head(command, 2)) or _PYTHON_TEST.search(command or ""))
+
+
 def is_inline_script(command: str) -> bool:
     """A script passed on the command line or stdin (python - <<EOF, bash -c …): different every time."""
     return bool(_INLINE_SCRIPT.match(shell_head(command, 2)))

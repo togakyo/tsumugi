@@ -26,6 +26,7 @@ from .textutil import (
     paths_from_tool_input,
     sentences,
     is_inline_script,
+    is_verification,
     shell_head,
     shingles,
     short,
@@ -322,7 +323,7 @@ def tool_failure_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> l
         recovered, rec_count = (recoveries.most_common(1)[0] if recoveries else ("", 0))
         sample = short(members[0][1]["error"], 120)
         sids = {sid for sid, _ in members}
-        is_verify = any(p in norm(head + " " + recovered) for p in verify)
+        is_verify = is_verification(head, verify) or (bool(recovered) and is_verification(recovered, verify))
         label = f"`{head}`" if head else f"ツール {tool}"
         summary = f"{label} が {len(members)} 回失敗（{len(sids)} セッション）。エラー例: {sample}"
         if recovered:
@@ -384,7 +385,7 @@ def verification_gap_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
     gaps = []
     for sess in edited:
         last_edit = max((ts for ts, _ in sess.edits), default=0.0)
-        verified_after = any(ok and ts >= last_edit and any(p in norm(cmd) for p in verify) for ts, cmd, ok in sess.commands)
+        verified_after = any(ok and ts >= last_edit and is_verification(cmd, verify) for ts, cmd, ok in sess.commands)
         if not verified_after:
             gaps.append(sess)
     if len(gaps) < int(cfg["analysis"]["min_sessions"]):
@@ -392,7 +393,7 @@ def verification_gap_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
     used: Counter[str] = Counter()
     for sess in sessions.values():
         for _, cmd, ok in sess.commands:
-            if ok and any(p in norm(cmd) for p in verify):
+            if ok and is_verification(cmd, verify):
                 used[shell_head(cmd, 3)] += 1
     return [Signal(
         id=stable_id("verification-gap", prefix="s-"),
@@ -455,7 +456,7 @@ def command_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[S
             continue
         example = Counter(shell_head(m[2], 3) for m in members).most_common(1)[0][0]
         entry = (head, example, members, sids)
-        (verify_groups if any(p in norm(head) for p in verify) else other).append(entry)
+        (verify_groups if is_verification(head, verify) else other).append(entry)
     out = []
     if verify_groups:
         commands = order_build_first([e[1] for e in verify_groups])

@@ -19,7 +19,7 @@ from typing import Any
 from . import paths
 from .config import load_config
 from .normalize import normalize_hook
-from .redact import PERSONAL_KINDS, Redactor
+from .redact import NOT_SECRET_KINDS, Redactor
 
 
 def _truncate(text: str, limit: int) -> str:
@@ -43,7 +43,7 @@ def sanitize(event: dict[str, Any], cfg: dict[str, Any], redactor: Redactor) -> 
                 value = f"[{len(value)} chars]" if value else ""
         value, kinds = redactor.redact_kinds(value)
         hits += sum(kinds.values())
-        secrets += sum(n for name, n in kinds.items() if name not in PERSONAL_KINDS)
+        secrets += sum(n for name, n in kinds.items() if name not in NOT_SECRET_KINDS)
         event[key] = _truncate(value, limit)
     if hits:
         event.setdefault("extra", {}).update(redactions=hits, secrets=secrets)

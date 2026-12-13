@@ -18,7 +18,7 @@ _BUILTIN: list[tuple[str, str, str]] = [
     ("url_credentials", r"(?i)\b([a-z][a-z0-9+.-]*://)[^\s/:@]+:[^\s/@]+@", r"\1[REDACTED]@"),
     (
         "assigned_secret",
-        r"(?i)\b(api[_-]?key|secret|token|passwd|password|pwd|access[_-]?key|client[_-]?secret)\b(\s*[:=]\s*)(['\"]?)[^\s'\"]{6,}\3",
+        r"(?i)\b(api[_-]?key|secret|token|passwd|password|pwd|access[_-]?key|client[_-]?secret)\b(\s*[:=]\s*)(['\"]?)([^\s'\"]{6,})\3",
         r"\1\2[REDACTED]",
     ),
 ]
@@ -55,6 +55,9 @@ class Redactor:
         if not text:
             return text, kinds
         for name, regex, repl in self._rules:
+            if name == "assigned_secret":
+                text = regex.sub(lambda m, r=repl: self._assigned(m, r, kinds), text)
+                continue
             text, n = regex.subn(repl, text)
             if n:
                 kinds[name] = kinds.get(name, 0) + n
@@ -64,8 +67,24 @@ class Redactor:
         return text, kinds
 
 
+    @staticmethod
+    def _assigned(match: re.Match[str], repl: str, kinds: dict[str, int]) -> str:
+        """Mask every "token: value"; count it as a credential only if the value looks like one.
+
+        Documentation such as "token: Optional Hugging Face token" is masked too, but counted
+        as ``assigned_word``.
+        """
+        value = match.group(4)
+        looks_like_key = len(value) >= 16 or (re.search(r"[A-Za-z]", value) and re.search(r"\d", value))
+        kind = "assigned_secret" if looks_like_key else "assigned_word"
+        kinds[kind] = kinds.get(kind, 0) + 1
+        return match.expand(repl)
+
+
 # Personal data rather than credentials: masked, but not counted as a leaked secret.
 PERSONAL_KINDS = frozenset({"email", "ip"})
+# Masked but not counted as secrets: personal data and assigned values that read as words.
+NOT_SECRET_KINDS = PERSONAL_KINDS | {"assigned_word"}
 
 
 def redact_text(text: str, cfg: dict[str, Any] | None = None) -> str:
