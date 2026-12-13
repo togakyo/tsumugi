@@ -41,6 +41,18 @@ class RepeatedCommandsTest(unittest.TestCase):
         kinds = {s.data["commands"][0]: heuristic_proposal(s, DEFAULTS).kind for s in signals}
         self.assertEqual(kinds, {"uv run pytest": "workflow", "uv run server": "skill", "make quota": "skill"})
 
+    def test_steps_around_the_command_do_not_hide_it(self):
+        from tsumugi.textutil import command_example
+
+        # an agent started in a parent folder wraps most commands like this
+        self.assertEqual(command_example("cd /w/p && make -s quota 2>&1 | grep -i gpu"), "make quota")
+        self.assertEqual(command_example("date; cd /w/p && timeout 60 make -s gpu-status"), "make gpu-status")
+        for cmd in ("cd /w/p && make check MODE=local", "FOO=1 make quota", "cd /w/p && sed -i 's/a/b/' f",
+                    "cd /w/p && make -n test | head", "cd /w/p && python3 train.py --lr 1", "$K kernels status x"):
+            self.assertEqual(command_example(cmd), "", cmd)
+        signal, = self.signals(["cd /w/p && make -s quota 2>&1 | grep -i gpu"])
+        self.assertEqual(signal.data, {"commands": ["make quota"], "is_verify": False})
+
     def test_make_preview_does_not_change_the_real_check_group(self):
         signal, = self.signals(["make -n test", "make -s test"])
         self.assertEqual(signal.count, 3)

@@ -281,7 +281,10 @@ def is_inline_script(command: str) -> bool:
     return bool(_INLINE_SCRIPT.match(shell_head(command, 2)))
 
 
-def _shell_tokens(command: str) -> list[str]:
+def _shell_tokens(command: str, keep_assignments: bool = False) -> list[str]:
+    """The words of the command that does the work: without leading setup steps (cd …, date,
+    mkdir -p, set -e), wrappers (timeout 60, nohup), redirections and what follows a pipe or
+    &&. NAME=value words are dropped unless ``keep_assignments`` (they may change the operation)."""
     command = (command or "").strip()
     # An agent started in a parent folder prefixes most commands with "cd <project> &&"
     while True:
@@ -293,12 +296,14 @@ def _shell_tokens(command: str) -> list[str]:
             break
     command = command.split("\n", 1)[0]
     command = re.split(r"\s*(?:&&|\|\||;|\|)\s*", command, maxsplit=1)[0]
-    command = _LEADING_ASSIGN.sub("", command)  # FOO=$(a b) cmd: the value may hold spaces
+    if not keep_assignments:
+        command = _LEADING_ASSIGN.sub("", command)  # FOO=$(a b) cmd: the value may hold spaces
     try:
         tokens = shlex.split(command)
     except ValueError:
         tokens = command.split()
-    tokens = [t for t in tokens if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", t)]
+    if not keep_assignments:
+        tokens = [t for t in tokens if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", t)]
     kept: list[str] = []
     skip = False
     for tok in tokens:  # redirections (2>&1, >/dev/null, > out.txt) say where output goes, not what runs
@@ -343,8 +348,9 @@ def command_example(command: str) -> str:
     tokens = _shell_tokens(command)
     if not tokens or _dry_run(tokens):
         return ""
-    # Never expand a proposal to include free-form arguments, values or shell syntax.
-    words = command.split()
+    # Never expand a proposal to include free-form arguments, values or shell syntax. Steps around
+    # the command (cd … &&, | grep …, 2>&1, timeout 60) are not part of it; NAME=value words are.
+    words = _shell_tokens(command, keep_assignments=True)
     if not words or not all(re.fullmatch(r"[A-Za-z0-9_./+-]{1,64}", w) for w in words):
         return ""
     if words[0] == "make":
