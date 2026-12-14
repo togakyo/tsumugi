@@ -85,7 +85,8 @@ def propose(analysis: Analysis, store: Store, engine_kind: str | None = None,
     skip = rejected_signals(store, analysis.repo)
     signals = [s for s in analysis.signals if s.id not in skip]
     proposals, log = distill(signals, analysis.cfg, analysis.inv, engine, rejected, progress, hints=analysis.hints)
-    label = engine.label if engine is not None else "heuristic"
+    sources = {p.engine for p in proposals}
+    label = " + ".join(sorted(sources)) if sources else "none"
     proposals = carried_over(analysis, store, proposals) + proposals
     save_proposals(analysis.repo, proposals, label)
     for p in proposals:
@@ -111,7 +112,8 @@ def carried_over(analysis: Analysis, store: Store, fresh: list[Proposal]) -> lis
             continue
         from_signal = any(_SIGNAL_ID.fullmatch(str(e)) for e in p.evidence)
         if not from_signal or (state.get("review_status") == "accepted" and state.get("deploy_status") != "applied"):
-            if p.engine == "heuristic" and saved_label and saved_label != "heuristic" and not from_signal:
+            if (p.engine == "heuristic" and not from_signal and saved_label
+                    and saved_label not in ("heuristic", "none") and " + " not in saved_label):
                 p.engine = saved_label  # keep who wrote it, e.g. an initial design
             keep.append(p)
     return keep
@@ -138,7 +140,7 @@ def load_proposals(repo: Path, cfg: dict[str, Any], path: Path | None = None) ->
     if proposals and not engine:
         engine = proposals[0].engine
     for p in proposals:  # keep the label produced by the engine that wrote the file
-        if p.engine in ("llm", "vscode") and engine:
+        if p.engine in ("llm", "vscode") and engine and engine != "none" and " + " not in engine:
             p.engine = engine
     return proposals, errors, engine or "vscode"
 

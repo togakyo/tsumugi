@@ -174,6 +174,10 @@ model = "qwen2.5-coder:7b"               # ollama list の名前
 
 `tsumugi status` で接続を確認できます。`kind = "auto"` のままでも、`model` が設定されていて接続できれば使われます。接続できなければ規則ベースで続けます。
 
+Copilot CLI が月間利用枠の超過を返すと、同じ生成処理では追加の問い合わせを止め、残りを規則ベースで処理します。`distill` と `run` は対象件数を警告し、次の実行では再度接続を試みます。新規提案の生成元は `heuristic`（規則ベース）、`copilot-cli`、または両方の組み合わせで表示されます。個々の生成元はレポートの提案一覧で確認できます。
+
+If Copilot CLI reports that the monthly quota is exhausted, tsumugi stops sending requests for the current cycle and uses rules for the remaining signals. Check each proposal’s engine in the report. The next cycle tries Copilot again.
+
 > **外部LLMへの送信は既定で禁止です。** `copilot-cli` や非ループバックの OpenAI 互換APIを使うにはユーザー管理のグローバル設定で `[engine] allow_external = true` と対応する `kind`・`base_url` の設定が必要です（リポジトリ側の `kind`・`base_url` も一致させるか削除します）。VS Codeへの手動ハンドオフは選択したモデルの送信設定を別途確認してください。
 
 ### VS Code の hooks について（重要）

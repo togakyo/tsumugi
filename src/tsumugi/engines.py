@@ -19,6 +19,10 @@ class EngineError(RuntimeError):
     pass
 
 
+class CopilotQuotaError(EngineError):
+    """Further requests in this generation cycle would hit the same monthly limit."""
+
+
 _THINK = re.compile(r"<think>[\s\S]*?</think>", re.IGNORECASE)
 
 
@@ -204,6 +208,8 @@ class CopilotCliEngine:
             except subprocess.TimeoutExpired as exc:
                 raise EngineError("copilot CLI timed out") from exc
         if proc.returncode != 0:
+            if "you have exceeded your monthly quota" in (proc.stderr + "\n" + proc.stdout).lower():
+                raise CopilotQuotaError(tr("Copilot の月間利用枠を超過しました。", "Copilot monthly quota exceeded."))
             raise EngineError(f"copilot exited {proc.returncode}: {proc.stderr.strip()[:300]}")
         return proc.stdout
 

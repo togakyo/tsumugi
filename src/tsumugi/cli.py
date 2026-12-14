@@ -15,6 +15,7 @@ from .language import display, label, override, tr
 from . import __version__, hooks, paths
 from .config import DEFAULT_CONFIG_TOML, load_config, repo_config_path
 from .engines import make_engine
+from .distill import quota_warning
 from .ingest import import_copilot_sessions, import_files, ingest_all
 from .pipeline import analyze, apply, load_proposals, propose, report_saved, run_cycle
 from .store import Store
@@ -35,12 +36,16 @@ def _fmt_time(ts: float) -> str:
 
 def _print_progress(sig: Any, proposal: Any, entry: dict[str, Any]) -> None:
     note = tr('（LLM失敗→規則ベース: {0}）', '(LLM failed, using rules instead · {0})').format(entry['llm_error'][:60]) if entry.get("llm_error") else ""
+    if entry.get("fallback_reason"):
+        note = ""  # The cycle summary reports the quota warning once, including skipped proposals.
     print(f"  - {sig.kind:<19} → {proposal.kind:<11} {proposal.title[:48]} [{entry.get('engine')}] {note}")
     if entry.get("observation"):
         print(f"    {entry['observation']}")
 
 
 def _print_result(result: dict[str, Any]) -> None:
+    if warning := quota_warning(result.get("log", [])):
+        print(warning, file=sys.stderr)
     if result.get("handoff"):
         print(tr('VS Codeで仕上げる準備ができました:', 'Ready for VS Code'))
         print(tr('  1. VS Codeのチャットでモデル（ローカルLLMなど）を選び、/tsumugi-distill を実行', '  1. Choose a model in VS Code Chat and run /tsumugi-distill.'))
@@ -287,7 +292,9 @@ def cmd_distill(args: argparse.Namespace) -> int:
     store = Store()
     ingest_all(store)
     analysis = analyze(repo, store)
-    proposals, _log, label = propose(analysis, store, args.engine, _print_progress)
+    proposals, log, label = propose(analysis, store, args.engine, _print_progress)
+    if warning := quota_warning(log):
+        print(warning, file=sys.stderr)
     if label == "vscode":
         _print_result({"handoff": True, "digest": str(paths.repo_work_dir(repo) / "digest.md")})
         return 0

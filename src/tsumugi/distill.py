@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from .language import local
-from .engines import EngineError, extract_json
+from .engines import CopilotQuotaError, EngineError, extract_json
 from .inventory import Inventory, summary_text
 from .proposals import Proposal, from_dict, schema_json
 from .redact import Redactor
@@ -326,6 +326,17 @@ def llm_proposal(sig: Signal, engine: Any, cfg: dict[str, Any], inv: Inventory |
     return proposal
 
 
+def quota_warning(log, cfg=None):
+    count = sum(entry.get("fallback_reason") == "copilot_monthly_quota" for entry in log)
+    if not count:
+        return ""
+    return local(
+        cfg,
+        "Copilot の月間利用枠を超過しました。シグナル {0} 件を規則ベースで処理しました。GitHub で利用状況を確認してください。",
+        "Copilot monthly quota exceeded. Used rules for {0} signal(s). Check your usage on GitHub.",
+    ).format(count)
+
+
 def distill(signals: list[Signal], cfg: dict[str, Any], inv: Inventory | None, engine: Any | None,
             rejected: set[str] | None = None, progress: Any = None,
             hints: dict[str, str] | None = None) -> tuple[list[Proposal], list[dict[str, Any]]]:
@@ -334,17 +345,22 @@ def distill(signals: list[Signal], cfg: dict[str, Any], inv: Inventory | None, e
     log: list[dict[str, Any]] = []
     seen: set[str] = set()
     hints = hints or {}
+    quota_exceeded = False
     for sig in sorted(signals, key=lambda s: s.id not in hints):
         proposal: Proposal | None = None
         entry: dict[str, Any] = {"signal": sig.id, "kind": sig.kind}
         if sig.id in hints:
             entry["observation"] = hints[sig.id]
-        if engine is not None and not sig.data.get("report_only"):
+        use_engine = engine is not None and not sig.data.get("report_only")
+        if use_engine and not quota_exceeded:
             try:
                 proposal = llm_proposal(sig, engine, cfg, inv, redactor, hints.get(sig.id, ""))
                 entry["engine"] = engine.label
             except (EngineError, ValueError) as exc:
                 entry["llm_error"] = str(exc)[:200]
+                quota_exceeded = isinstance(exc, CopilotQuotaError)
+        if use_engine and quota_exceeded:
+            entry["fallback_reason"] = "copilot_monthly_quota"
         if proposal is None:
             proposal = heuristic_proposal(sig, cfg)
             if not _allowed(proposal.kind, cfg):
