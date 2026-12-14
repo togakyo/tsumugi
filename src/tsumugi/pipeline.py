@@ -5,7 +5,7 @@ import json
 import re
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
@@ -32,6 +32,7 @@ class Analysis:
     inv: Inventory
     signals: list[Signal]
     stats: dict[str, Any]
+    hints: dict[str, str] = field(default_factory=dict)
 
 
 def analyze(repo: Path, store: Store, cfg: dict[str, Any] | None = None) -> Analysis:
@@ -42,13 +43,15 @@ def analyze(repo: Path, store: Store, cfg: dict[str, Any] | None = None) -> Anal
     inv = inventory.scan(repo)
     signals, stats = extract_signals(events, cfg, inv)
     work = paths.repo_work_dir(repo)
+    from .learning import hints_for, observations
+    hints = hints_for(signals, observations(repo, store, cfg))
     (work / "signals.json").write_text(
         json.dumps({"generated": time.time(), "stats": stats, "signals": [s.to_dict() for s in signals]}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    (work / "digest.md").write_text(build_digest(signals, stats, inv, repo.name, cfg), encoding="utf-8")
+    (work / "digest.md").write_text(build_digest(signals, stats, inv, repo.name, cfg, hints=hints), encoding="utf-8")
     (work / "proposal-schema.json").write_text(schema_json() + "\n", encoding="utf-8")
-    return Analysis(repo, cfg, inv, signals, stats)
+    return Analysis(repo, cfg, inv, signals, stats, hints)
 
 
 def _previous_counts(repo: Path) -> dict[str, int] | None:
@@ -80,7 +83,7 @@ def propose(analysis: Analysis, store: Store, engine_kind: str | None = None,
     rejected = {p["fingerprint"] for p in store.proposals(repo) if p["review_status"] == "rejected"}
     skip = rejected_signals(store, analysis.repo)
     signals = [s for s in analysis.signals if s.id not in skip]
-    proposals, log = distill(signals, analysis.cfg, analysis.inv, engine, rejected, progress)
+    proposals, log = distill(signals, analysis.cfg, analysis.inv, engine, rejected, progress, hints=analysis.hints)
     label = engine.label if engine is not None else "heuristic"
     proposals = carried_over(analysis, store, proposals) + proposals
     save_proposals(analysis.repo, proposals, label)

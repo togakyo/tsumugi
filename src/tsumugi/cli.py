@@ -35,6 +35,8 @@ def _fmt_time(ts: float) -> str:
 def _print_progress(sig: Any, proposal: Any, entry: dict[str, Any]) -> None:
     note = f"（LLM失敗→規則ベース: {entry['llm_error'][:60]}）" if entry.get("llm_error") else ""
     print(f"  - {sig.kind:<19} → {proposal.kind:<11} {proposal.title[:48]} [{entry.get('engine')}] {note}")
+    if entry.get("observation"):
+        print(f"    {entry['observation']}")
 
 
 def _print_result(result: dict[str, Any]) -> None:
@@ -248,6 +250,8 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     print(f"期間 {st['since'] or '-'} 〜 {st['until'] or '-'} / セッション {st['sessions']} / プロンプト {st['prompts']} / 失敗 {st['failures']}")
     for i, sig in enumerate(analysis.signals, 1):
         print(f"  S{i} [{sig.kind}] {sig.title}（{sig.count}回, 強さ {sig.strength:.1f}）")
+        if sig.id in analysis.hints:
+            print(f"    {analysis.hints[sig.id]}")
     print(f"digest: {paths.repo_work_dir(repo) / 'digest.md'}")
     return 0
 

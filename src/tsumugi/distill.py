@@ -172,7 +172,7 @@ SYSTEM_JA = """あなたはGitHub Copilotのハーネス（指示ファイル・
 SYSTEM_EN = SYSTEM_JA.replace("- 日本語で書く。", "- Write in English.")
 
 
-def build_llm_prompt(sig: Signal, cfg: dict[str, Any], inv: Inventory | None) -> tuple[str, str]:
+def build_llm_prompt(sig: Signal, cfg: dict[str, Any], inv: Inventory | None, hint: str = "") -> tuple[str, str]:
     system = SYSTEM_EN if _lang(cfg) == "en" else SYSTEM_JA
     evidence = "\n".join(f"- {e.get('text', '')}" + (f"（直前のCopilot: {e['after']}）" if e.get("after") else "") for e in sig.evidence[:5])
     data = {k: v for k, v in sig.data.items() if k not in ("variants", "examples")}
@@ -183,6 +183,8 @@ def build_llm_prompt(sig: Signal, cfg: dict[str, Any], inv: Inventory | None) ->
         f"対象ファイル候補: {', '.join(sig.targets) or '不明'}\n"
         f"追加情報: {json.dumps(data, ensure_ascii=False)[:600]}\n"
     )
+    if hint:
+        user += f"適用履歴（参考）: {hint}\n"
     if examples:
         user += "言い方の例:\n" + "\n".join(f"- {short(x, 140)}" for x in examples[:4]) + "\n"
     user += f"\n## 証拠（マスク済みの抜粋）\n{evidence}\n"
@@ -204,8 +206,9 @@ def _allowed(kind: str, cfg: dict[str, Any]) -> bool:
     }.get(kind, False)
 
 
-def llm_proposal(sig: Signal, engine: Any, cfg: dict[str, Any], inv: Inventory | None, redactor: Redactor) -> Proposal:
-    system, user = build_llm_prompt(sig, cfg, inv)
+def llm_proposal(sig: Signal, engine: Any, cfg: dict[str, Any], inv: Inventory | None, redactor: Redactor,
+                 hint: str = "") -> Proposal:
+    system, user = build_llm_prompt(sig, cfg, inv, hint)
     raw = engine.complete(system, user)
     data = extract_json(raw)
     if isinstance(data, list) and data:
@@ -223,17 +226,21 @@ def llm_proposal(sig: Signal, engine: Any, cfg: dict[str, Any], inv: Inventory |
 
 
 def distill(signals: list[Signal], cfg: dict[str, Any], inv: Inventory | None, engine: Any | None,
-            rejected: set[str] | None = None, progress: Any = None) -> tuple[list[Proposal], list[dict[str, Any]]]:
+            rejected: set[str] | None = None, progress: Any = None,
+            hints: dict[str, str] | None = None) -> tuple[list[Proposal], list[dict[str, Any]]]:
     redactor = Redactor(cfg)
     proposals: list[Proposal] = []
     log: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for sig in signals:
+    hints = hints or {}
+    for sig in sorted(signals, key=lambda s: s.id not in hints):
         proposal: Proposal | None = None
         entry: dict[str, Any] = {"signal": sig.id, "kind": sig.kind}
+        if sig.id in hints:
+            entry["observation"] = hints[sig.id]
         if engine is not None and not sig.data.get("report_only"):
             try:
-                proposal = llm_proposal(sig, engine, cfg, inv, redactor)
+                proposal = llm_proposal(sig, engine, cfg, inv, redactor, hints.get(sig.id, ""))
                 entry["engine"] = engine.label
             except (EngineError, ValueError) as exc:
                 entry["llm_error"] = str(exc)[:200]
@@ -259,7 +266,7 @@ def distill(signals: list[Signal], cfg: dict[str, Any], inv: Inventory | None, e
 
 
 def build_digest(signals: list[Signal], stats: dict[str, Any], inv: Inventory | None, repo_name: str,
-                 cfg: dict[str, Any], max_chars: int = 30000) -> str:
+                 cfg: dict[str, Any], max_chars: int = 30000, hints: dict[str, str] | None = None) -> str:
     """Markdown digest used by the VS Code hand-off (/tsumugi-distill) and for humans."""
     lines = [
         f"# tsumugi digest: {repo_name}",
@@ -280,6 +287,8 @@ def build_digest(signals: list[Signal], stats: dict[str, Any], inv: Inventory | 
             f"- 要約: {sig.summary}",
             f"- 推奨kind: {suggest_kind(sig, cfg)} / 観点: {', '.join(sig.dimensions)} / 対象: {', '.join(sig.targets) or '-'}",
         ]
+        if hints and sig.id in hints:
+            lines.append(f"- 適用履歴（参考）: {hints[sig.id]}")
         extra = {k: v for k, v in sig.data.items() if k not in ("variants", "examples")}
         if extra:
             lines.append(f"- データ: {json.dumps(extra, ensure_ascii=False)[:400]}")

@@ -28,7 +28,7 @@ def _copy(p, cfg=None):
     return result
 
 
-def _intact(repo, rel, entry, owner):
+def intact(repo, rel, entry, owner):
     if not entry or entry.get('proposal') != owner:
         return False
     target = safe_target(repo, rel)
@@ -36,12 +36,14 @@ def _intact(repo, rel, entry, owner):
             and digest(target.read_bytes()) == entry['sha256'])
 
 
-def candidates(service, store, cfg, deployments):
+def candidates(service, store, cfg, deployments, proposals=None):
     if not deployments:
         return
     repo = service.repo
     vetoes = rejected_signals(store, repo)
-    for p in service._proposals(cfg):
+    if proposals is None:
+        proposals = service._proposals(cfg)
+    for p in proposals:
         if p.kind not in ('instruction', 'skill', 'prompt') or p.risk != 'low' or vetoes.intersection(p.evidence):
             continue
         state = state_for(store, repo, p, cfg)
@@ -54,29 +56,38 @@ def candidates(service, store, cfg, deployments):
             for op in deployments:
                 manifest = op['manifest']
                 if op['status'] == 'applied' and targets and all(
-                        _intact(repo, rel, manifest.get(rel), owner) for rel in targets):
-                    yield p.id, copy, op, owner
+                        intact(repo, rel, manifest.get(rel), owner) for rel in targets):
+                    yield p, copy, op, owner
                     break
         except (ValueError, OSError):
             continue
 
 
+def improved(m):
+    if not m:
+        return None
+    a, b = m['before'], m['after']
+    changes = []
+    for num, den, minimum, sign in [('verified', 'edited', 3, 1), ('failures', 'calls', 10, -1)]:
+        if min(a[den], b[den]) >= minimum:
+            changes.append(sign * (b[num] * a[den] - a[num] * b[den]))
+    return (min(changes) >= 0 and max(changes) > 0) if changes else None
+
+
 def trend(m):
     if not m:
         return '適用済み・個別測定なし'
+    label = {None: 'データ不足', True: '改善傾向', False: '改善未確認'}[improved(m)]
     a, b = m['before'], m['after']
-    changes, counts = [], []
-    for name, num, den, minimum, sign in [('検証', 'verified', 'edited', 3, 1), ('失敗', 'failures', 'calls', 10, -1)]:
-        counts.append(f"{name} {a[num]}/{a[den]} → {b[num]}/{b[den]}")
-        if min(a[den], b[den]) >= minimum:
-            changes.append(sign * (b[num] * a[den] - a[num] * b[den]))
-    label = 'データ不足' if not changes else '改善傾向' if min(changes) >= 0 and max(changes) > 0 else '改善未確認'
+    counts = [f"{name} {a[num]}/{a[den]} → {b[num]}/{b[den]}"
+              for name, num, den in [('検証', 'verified', 'edited'), ('失敗', 'failures', 'calls')]]
     return label + ' · ' + ' / '.join(counts)
 
 
 def summaries(service, key, store, cfg, deployments):
     rows = []
-    for pid, copy, op, owner in candidates(service, store, cfg, deployments):
+    for p, copy, op, owner in candidates(service, store, cfg, deployments):
+        pid = p.id
         measurement = None
         if op is deployments[0] and all(e['proposal'] == owner for e in op['manifest'].values()):
             measurement = insights.measurements(store, service.repo, cfg, deployments)
@@ -113,7 +124,7 @@ def transfer(index, source, pid, repo, token=None):
         locks = {k: stack.enter_context(s.snapshot()) for k, s in services.items()}
         store, cfg = locks[source]
         deployments = history(store, services[source].repo)['deployments']
-        found = next((item for item in candidates(services[source], store, cfg, deployments) if item[0] == pid), None)
+        found = next((item for item in candidates(services[source], store, cfg, deployments) if item[0].id == pid), None)
         if not found:
             raise ValueError('共有可能な適用例がありません。一覧を再確認してください。')
         _, copy, op, owner = found
