@@ -176,13 +176,17 @@ class ReadService:
                     blocked=sum(bool(r['policy_issue'] or r['vetoed']) for r in rows),
                     incomplete=incomplete, hooks=[dict(path=p, installed=i, note=n) for p,i,n in hooks.status(self.repo)])
         overview['health'], overview['advice'] = diagnose(overview)
+        overview['handoff_auto'] = store.get_meta('handoff-auto:' + repo) == 'on'
         return overview
+
+    def dashboard_locked(self, store, cfg):
+        rows = self._rows(store, cfg)
+        h = history(store, self.repo)
+        return dict(overview=self._overview(store, cfg, rows, h), proposals=rows, history=h)
 
     def dashboard(self):
         with self.snapshot() as (store, cfg):
-            rows = self._rows(store, cfg)
-            h = history(store, self.repo)
-            return dict(overview=self._overview(store, cfg, rows, h), proposals=rows, history=h)
+            return self.dashboard_locked(store, cfg)
 
     def overview(self):
         return self.dashboard()['overview']

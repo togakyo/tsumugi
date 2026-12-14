@@ -127,6 +127,8 @@ def create_server(repo, port=0, *, all_projects=False, allow_write=False):
                 from ..actions import perform
                 service = index.service(body['project']) if index else single
                 result = perform(service, body['action'], body['id'], body['revision'])
+                from ..handoff import refresh_live
+                result['warning'] = refresh_live(service.repo)
             except (ValueError, RuntimeError, OSError):
                 return self.json(409, {'error': '操作できません。更新して提案の版、承認状態、ファイルの競合を確認してください。'})
             except Exception:

@@ -99,12 +99,18 @@ class DashboardTest(TsumugiTestCase):
         self.assertEqual(post(confirm=False),409)
         self.assertEqual(post(project='/tmp'),409)
         self.assertEqual(post(action='apply'),409)
+        from tsumugi.handoff import live
+        location = live(self.repo, enable=True, goal='retain this')
         self.assertEqual(post(),200)
+        self.assertIn('未承認 1 件', location.read_text())
         self.assertEqual(post(action='apply'),200)
+        self.assertIn('適用済み 1 件', location.read_text())
         self.assertEqual(post(action='apply'),409)
         self.assertEqual(self.data('/api/effects')['before']['calls'],0)
         op = self.data('/api/history')['deployments'][0]['id']
         self.assertEqual(post(action='undo',id=op,revision=''),200)
+        self.assertIn('適用済み 0 件', location.read_text())
+        self.assertIn('retain this', location.read_text())
 
     def test_project_switching_is_opt_in_and_scoped(self):
         from tsumugi import paths

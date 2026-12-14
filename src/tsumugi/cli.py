@@ -576,9 +576,18 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
 
 
 def cmd_handoff(args: argparse.Namespace) -> int:
-    from .handoff import handoff
-    print(handoff(_repo(args), goal=args.goal, decisions=args.decision, results=args.result,
-                  steps=args.steps, preview=args.stdout))
+    from .handoff import handoff, live, stop_live
+    repo = _repo(args)
+    notes = dict(goal=args.goal, decisions=args.decision, results=args.result, steps=args.steps)
+    if args.stop_auto:
+        if any(notes.values()):
+            raise ValueError("停止とメモの指定は同時にできません。")
+        stop_live(repo)
+        print("引き継ぎの自動更新を停止しました。ファイルはそのまま残ります。")
+    elif args.auto:
+        print(live(repo, enable=True, **notes))
+    else:
+        print(handoff(repo, preview=args.stdout, **notes))
     return 0
 
 
@@ -780,7 +789,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--decision", action="append", help="決定事項（複数指定可）")
     p.add_argument("--result", action="append", help="実施結果や失敗した方法（複数指定可）")
     p.add_argument("--next", dest="steps", action="append", help="次の作業（複数指定可）")
-    p.add_argument("--stdout", action="store_true", help="ファイルを書かずにプレビュー")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--stdout", action="store_true", help="ファイルを書かずにプレビュー")
+    mode.add_argument("--auto", action="store_true", help="HANDOFF.live.md の自動更新を開始・再開・手動更新")
+    mode.add_argument("--stop-auto", action="store_true", help="メモを残したまま自動更新を停止")
 
     p = add("effects", cmd_effects, "直近のローカル適用前後の検証・失敗件数を比較")
     p.add_argument("--json", action="store_true")
@@ -822,8 +834,15 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.cmd in {"init", "analyze", "distill", "apply", "run", "report", "reject", "accept", "revoke", "undo", "clean"}:
             from .policy import repo_lock
-            with repo_lock(_repo(args)):
-                return int(args.func(args) or 0)
+            repo = _repo(args)
+            with repo_lock(repo):
+                code = int(args.func(args) or 0)
+            if not code and args.cmd not in {"init", "clean"}:
+                from .handoff import refresh_live
+                warning = refresh_live(repo)
+                if warning:
+                    print(warning, file=sys.stderr)
+            return code
         return int(args.func(args) or 0)
     except (ValueError, RuntimeError, OSError) as exc:
         print(f"tsumugi: {exc}", file=sys.stderr)

@@ -13,6 +13,7 @@ from . import paths
 from .config import load_config
 from .ingest import ingest_all
 from .pipeline import run_cycle
+from .handoff import refresh_live
 from .policy import repo_lock
 from .store import Store
 
@@ -72,6 +73,10 @@ def run_daemon(interval: float | None = None, once: bool = False, log: Callable[
                 except Exception as exc:
                     status["cycles"].append({"repo": repo, "ran": False, "error": str(exc)})
                     log(f"{repo}: エラー: {exc}")
+                finally:
+                    warning = refresh_live(Path(repo), store)
+                    if warning:
+                        log(f"{repo}: {warning}")
         except Exception:  # noqa: BLE001 - keep the daemon alive
             status["error"] = traceback.format_exc()[-2000:]
             log("エラー: " + status["error"])

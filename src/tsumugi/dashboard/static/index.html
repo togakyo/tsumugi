@@ -22,7 +22,10 @@
 <nav aria-label="表示切替"><button data-tab="proposals" aria-pressed="true">改善提案</button><button data-tab="history" aria-pressed="false">適用・レビュー履歴</button><button data-tab="diagnostics" aria-pressed="false">収集診断</button><button data-tab="handoff" aria-pressed="false">引き継ぎ</button></nav>
 <section id="proposals"><div class="toolbar"><h1>改善提案</h1><label>優先度 <select id="priority"><option value="">すべて</option><option>推奨</option><option>要検討</option><option>参考情報</option></select></label><label>検索 <input id="query" type="search" placeholder="タイトル・ID"></label><label>種類 <select id="kind"><option value="">すべて</option></select></label><label>状態 <select id="state"><option value="">すべて</option><option value="pending">未承認</option><option value="accepted">承認済み</option><option value="rejected">却下</option></select></label></div><p id="count" class="muted"></p><div class="workspace"><div id="list" aria-label="提案一覧"></div><article id="detail" aria-live="polite"><h2>提案の詳細</h2><p class="muted">左の一覧から選択してください。</p></article></div></section>
 <section id="history" hidden><h1>適用・レビュー履歴</h1><div id="history-content"></div></section><section id="diagnostics" hidden><h1>収集診断</h1><div id="diagnostics-content"></div></section>
-<section id="handoff" class="panel" hidden><h2>別のエージェントに引き継ぐ</h2>
+<section id="handoff" class="panel" hidden><h2>引き継ぎの自動更新</h2>
+<p id="live-status"></p><pre id="live-command"></pre>
+<p class="muted">対象フォルダで上のコマンドを実行します。手書き欄は維持し、提案の生成・承認・適用・取消や常駐処理の際に状態を更新します。</p>
+<h3>今回だけの引き継ぎ</h3>
 <p>作業目的と決定事項を補って、対象プロジェクトの端末で実行してください。会話本文や変更内容は取り込みません。</p>
 <pre id="handoff-command"></pre><button id="copy-handoff">コマンドをコピー</button>
 <p class="muted">内容を確認し、保存するときは末尾の --stdout を外します。保存先は .tsumugi/HANDOFF.md です。既存ファイルがある場合は日時付きで新規作成します。</p></section>

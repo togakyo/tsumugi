@@ -17,6 +17,8 @@ function metric(name,value){const card=el('div',undefined,'metric');card.append(
 function overview(o){
   $('project-name').textContent=o.repo.split('/').pop();
   $('repo').textContent=o.repo;
+  $('live-status').textContent=o.handoff_auto?'自動更新が有効です。次のエージェントには .tsumugi/HANDOFF.live.md を指定してください。':'自動更新は停止中です。開始時に目的や決定事項を追加できます。';
+  $('live-command').textContent=o.handoff_auto?'tsumugi handoff --stop-auto':'tsumugi handoff --auto';
   $('handoff-command').textContent='tsumugi handoff --goal "作業目的" --decision "決定事項" --result "確認した結果" --next "次の作業" --stdout';
   $('metrics').replaceChildren(metric('保存イベント（全期間）',o.events),metric('改善提案',o.proposal_count),
     metric('未承認',o.pending),metric('承認済み',o.accepted));
@@ -176,7 +178,7 @@ function actionButton(action,title,id,revision,description){
       if(!response.ok)throw Error(result.error);
       if(project!==key)return;
       await refresh();
-      if(project===key && !$('project').hidden)message(title+' · 完了');
+      if(project===key && !$('project').hidden)message(title+' · 完了 '+(result.warning||''));
     }catch(error){if(project===key){message(error.message);alert(error.message);}}
     finally{button.disabled=false;}
   });
