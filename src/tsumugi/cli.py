@@ -342,6 +342,54 @@ def _mark(args: argparse.Namespace, status: str) -> int:
     return 0 if n else 1
 
 
+def cmd_examples(args: argparse.Namespace) -> int:
+    from .service import ProjectIndex
+    from .examples import transfer
+    from .handoff import refresh_live
+
+    index = ProjectIndex()
+    if args.source is None and args.id is None and args.add is None and not args.repo:
+        overview = index.overview()
+        rows = overview['examples']
+        for project in overview['projects']:
+            if not project['available']:
+                print(f"読み込み不可: {project['name']}", file=sys.stderr)
+        if args.json:
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+        elif not rows:
+            print("共有できる適用例はありません。")
+        else:
+            print("取り込み先のリポジトリで次のコマンドを実行すると内容を確認できます。")
+            for row in rows:
+                print(f"{row['name']} · {row['title']} · {row['trend']}\n  {row['preview']}")
+        return 0
+    if not args.source or not args.id:
+        raise ValueError("--from と --id を指定してください。")
+    repo = _repo(args)
+    result = transfer(index, args.source, args.id, repo, args.add)
+    if result['added']:
+        warning = refresh_live(repo)
+        if warning:
+            print(warning, file=sys.stderr)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    elif result['added']:
+        print(f"未承認の提案 {result['proposal']['id']} を {repo} に追加しました。")
+    else:
+        p = result['proposal']
+        print(f"{repo} · {p['title']} ({p['kind']}, {p['risk']})")
+        print("適用時の出力先:", *result['targets'])
+        if p['apply_to']:
+            print("対象:", p['apply_to'])
+        print(p['content'])
+        if result['matches']:
+            print("既存ルールとの関係:", json.dumps(result['matches'], ensure_ascii=False))
+        print("固有情報や手順を確認し、未承認の提案として追加する場合のみ実行してください。")
+        print(shlex.join(['tsumugi', 'examples', '--from', args.source, '--id', args.id,
+                          '--repo', str(repo), '--add', result['token']]))
+    return 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     if args.all_projects:
         if args.repo:
@@ -780,6 +828,11 @@ def build_parser() -> argparse.ArgumentParser:
     add("config-check", cmd_config_check, "設定の構文・型・範囲を検証（外部接続なし）")
     p = add("doctor", cmd_doctor, "収集・設定・ローカル接続を診断")
     p.add_argument("--self-test", action="store_true", help="一時環境で模擬イベントの収集から取り込みまでを確認")
+    p = add("examples", cmd_examples, "登録プロジェクトの適用例を一覧表示、確認、未承認で取り込み")
+    p.add_argument("--from", dest="source", help="一覧に表示された共有元のキー")
+    p.add_argument("--id", help="共有元の提案 ID")
+    p.add_argument("--add", help="プレビューの確認コードを指定して追加")
+    p.add_argument("--json", action="store_true", help="JSON で表示")
     p = add("status", cmd_status, "記録・hooks・エンジン・常駐の状態を確認")
     p.add_argument("--all-projects", action="store_true", help="登録プロジェクト全体の保存済み状況を表示")
     p.add_argument("--json", action="store_true", help="全プロジェクトの状況を JSON で表示")

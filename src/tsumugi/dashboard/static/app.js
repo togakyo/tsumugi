@@ -62,6 +62,14 @@ function evidence(p){
 }
 function renderHome(){
   const {projects, recommended, review}=indexData;
+  const examples=$('examples');
+  examples.replaceChildren();
+  for(const row of indexData.examples){
+    const item=el('div',undefined,'row');
+    item.append(el('small',row.name,'muted'),el('strong',row.title),el('small',row.trend,'hint'),el('code',row.preview));
+    examples.append(item);
+  }
+  if(!examples.childElementCount)examples.append(el('p','共有できる適用例はありません。','muted'));
   const attention=p=>p.health!=='受信済み';
   const count=projects.filter(attention).length;
   const sum=key=>projects.reduce((n,p)=>n+(p[key]||0),0);

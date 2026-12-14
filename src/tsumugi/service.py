@@ -205,11 +205,15 @@ class ProjectIndex:
         return ReadService(repo)
 
     def overview(self):
-        projects, picks, review = [], [], []
+        from .examples import summaries
+        projects, picks, review, examples = [], [], [], []
         for key, repo in self.roots.items():
             project = dict(key=key, name=repo.name, repo=str(repo))
             try:
-                snapshot = self.service(key).dashboard()
+                service = self.service(key)
+                with service.snapshot() as (store, cfg):
+                    snapshot = service.dashboard_locked(store, cfg)
+                    examples.extend(summaries(service, key, store, cfg, snapshot['history']['deployments']))
                 overview = snapshot['overview']
                 project.update({k: overview[k] for k in ('health', 'advice', 'pending', 'proposal_count',
                                                           'last_event', 'last_prompt', 'events')})
@@ -223,5 +227,5 @@ class ProjectIndex:
                 project.update(available=False, health='要確認', advice='登録先と設定、保存データを確認してください。')
             projects.append(project)
         projects.sort(key=lambda p: (p['health'] == '受信済み', p['name']))
-        return dict(projects=projects, recommended=sorted(picks, key=priority_key)[:5],
+        return dict(projects=projects, examples=examples, recommended=sorted(picks, key=priority_key)[:5],
                     review=sorted(review, key=priority_key)[:5])
