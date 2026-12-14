@@ -357,8 +357,8 @@ def cmd_status(args: argparse.Namespace) -> int:
                   f"最終記録 {_fmt_time(project.get('last_event'))}")
             if project['health'] != '受信済み':
                 print("  " + project["advice"])
-        for row in data["recommended"]:
-            print(f"推奨  {row['name']}  {row['id']}  {row['title']}")
+        for row in data["recommended"] + data["review"]:
+            print(f"{row['priority']}  {row['name']}  {row['id']}  {row['title']}")
         return 0
     if args.json:
         raise ValueError("status --json には --all-projects が必要です。")
@@ -425,6 +425,8 @@ def cmd_show(args: argparse.Namespace) -> int:
     else:
         print(f"{data['priority']} — {data['reason']}（最大 {data['occurrences']} 件、{data['session_count']} セッション）")
         print(f"{data['id']} [{data['kind']}/{data['risk']}] {data['title']}\n根拠: {data['rationale']}\nシグナル: {', '.join(data['evidence'])}\n状態: {data['review_status']}/{data['deploy_status']}\nリビジョン: {data['revision']}\n{data['content']}")
+        for hit in data['matches']:
+            print(f"{hit['kind']} · {hit['path']}")
         if data['conflicts']:
             print("既存ファイルとの競合: " + ", ".join(data['conflicts']))
         if issue:
@@ -545,13 +547,32 @@ def cmd_config_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_effects(args):
+    from .service import ReadService
+    data = ReadService(_repo(args)).effects()
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False))
+    elif not data:
+        print("比較できる直近のローカル適用はありません。")
+    else:
+        print(f"適用 {data['deployment']} 前後各 {data['seconds']} 秒（参考値）")
+        def rate(count, total):
+            return f"{count / total:.0%}（{count}/{total}）" if total else "記録なし"
+
+        for key, title in [('before', '適用前'), ('after', '適用後')]:
+            item = data[key]
+            print(f"{title} 編集後の検証率 {rate(item['verified'], item['edited'])}、"
+                  f"ツール失敗率 {rate(item['failures'], item['calls'])}")
+    return 0
+
+
 def cmd_dashboard(args: argparse.Namespace) -> int:
     from .dashboard import serve
     if args.all_projects:
         if args.repo:
             raise ValueError("--repo と --all-projects は同時に指定できません。")
-        return serve(None, args.port, not args.no_open, all_projects=True)
-    return serve(_repo(args), args.port, not args.no_open)
+        return serve(None, args.port, not args.no_open, all_projects=True, allow_write=args.allow_write)
+    return serve(_repo(args), args.port, not args.no_open, allow_write=args.allow_write)
 
 
 def cmd_handoff(args: argparse.Namespace) -> int:
@@ -761,9 +782,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--next", dest="steps", action="append", help="次の作業（複数指定可）")
     p.add_argument("--stdout", action="store_true", help="ファイルを書かずにプレビュー")
 
-    p = add("dashboard", cmd_dashboard, "改善提案・差分・履歴をローカルブラウザで確認（閲覧専用）")
+    p = add("effects", cmd_effects, "直近のローカル適用前後の検証・失敗件数を比較")
+    p.add_argument("--json", action="store_true")
+    p = add("dashboard", cmd_dashboard, "改善提案・差分・履歴をローカルブラウザで確認（既定は閲覧専用）")
     p.add_argument("--all-projects", action="store_true", help="全登録プロジェクトを一覧から選択")
     p.add_argument("--port", type=int, default=0, help="ポート（既定: 自動割当）")
+    p.add_argument("--allow-write", action="store_true", help="ローカルで承認・承認取消・新規作成・適用取消を有効化")
     p.add_argument("--no-open", action="store_true", help="ブラウザを自動で開かない")
 
     p = add("daemon", cmd_daemon, "常駐して定期的に取り込み・提案する", repo=False)

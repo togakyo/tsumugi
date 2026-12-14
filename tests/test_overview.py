@@ -62,6 +62,13 @@ class OverviewTest(TsumugiTestCase):
         self.assertEqual(main(['reject', self.ready.id, '--repo', str(self.repo)]), 0)
         self.assertEqual(ReadService(self.repo).show(self.ready.id)['priority'], '参考情報')
 
+    def test_low_confidence_has_separate_review_queue(self):
+        self.ready.confidence = .35
+        self.save()
+        index = ProjectIndex().overview()
+        self.assertEqual(index['recommended'], [])
+        self.assertEqual([r['id'] for r in index['review']], [self.ready.id])
+
     def test_diagnosis_distinguishes_old_and_absent_input(self):
         service = ReadService(self.repo)
         self.assertEqual(service.overview()['health'], '未確認')

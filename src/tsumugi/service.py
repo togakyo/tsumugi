@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from .agentlogs import EVENT_SOURCE
-from . import paths, hooks
+from . import paths, hooks, insights
 from .config import load_config
 from .lifecycle import state_for, history
 from .pipeline import load_proposals, rejected_signals
@@ -47,12 +47,14 @@ def _priority(row, signals, evidence):
         reason = '却下・抑止または実行制限あり'
     elif row['deploy_status'] == 'applied':
         reason = '適用済み'
-    elif row['kind'] == 'harness':
+    elif row['kind'] == 'harness' or not row['targets']:
         reason = '観測結果のみ'
     elif row['review_status'] == 'accepted':
         level, reason = '要検討', '承認済み。適用状況を確認'
     elif row['risk'] != 'low' or row['kind'] in ('hook', 'workflow'):
         level, reason = '要検討', '影響範囲と権限を確認'
+    elif row['matches']:
+        level, reason = '要検討', '既存ルールと照合し、適用範囲を確認'
     elif row['existing']:
         level, reason = '要検討', '対象ファイルが存在。差分を確認'
     elif len(sessions) >= 2 and count >= 3 and row['confidence'] >= 0.5:
@@ -107,12 +109,14 @@ class ReadService:
             raise ValueError('duplicate proposal IDs')
         return proposals
 
-    def _row(self, store, cfg, p, vetoes, signals):
+    def _row(self, store, cfg, p, vetoes, signals, rules):
         state = state_for(store, self.repo, p, cfg)
         issue = executable_draft_issue(p, cfg)
         vetoed = state.get('review_status') == 'rejected' or bool(vetoes.intersection(p.evidence))
-        existing = any(safe_target(self.repo, rel).exists() for rel in target_paths(p, cfg)) if not issue else False
-        row = dict(id=p.id, kind=p.kind, title=p.title, risk=p.risk, confidence=p.confidence, existing=existing,
+        targets = target_paths(p, cfg) if not issue else []
+        existing = any(safe_target(self.repo, rel).exists() for rel in targets)
+        row = dict(id=p.id, kind=p.kind, title=p.title, risk=p.risk, confidence=p.confidence,
+                    existing=existing, targets=targets, matches=insights.matches(p, rules),
                     review_status=state.get('review_status', 'pending'),
                     deploy_status=state.get('deploy_status', 'none'),
                     revision=state['revision'], policy_issue=issue, vetoed=vetoed)
@@ -121,7 +125,8 @@ class ReadService:
     def _rows(self, store, cfg):
         vetoes = rejected_signals(store, self.repo)
         signals = _signals(self.repo)
-        return sorted((self._row(store, cfg, p, vetoes, signals) for p in self._proposals(cfg)), key=priority_key)
+        rules = insights.rule_index(self.repo)
+        return sorted((self._row(store, cfg, p, vetoes, signals, rules) for p in self._proposals(cfg)), key=priority_key)
 
     def list(self):
         with self.snapshot() as (store, cfg):
@@ -132,7 +137,7 @@ class ReadService:
             p = next((p for p in self._proposals(cfg) if p.id == pid), None)
             if p is None:
                 raise UnknownProposal(f'unknown proposal: {pid}')
-            row = self._row(store, cfg, p, rejected_signals(store, self.repo), _signals(self.repo))
+            row = self._row(store, cfg, p, rejected_signals(store, self.repo), _signals(self.repo), insights.rule_index(self.repo))
             diffs, conflicts = {}, []
             for rel, content in ({} if row['policy_issue'] else render(p, cfg)).items():
                 target = safe_target(self.repo, rel)
@@ -145,6 +150,10 @@ class ReadService:
                     conflicts.append(rel)
                 diffs[rel] = ''.join(difflib.unified_diff(old.splitlines(True), content.splitlines(True), fromfile='a/'+rel, tofile='b/'+rel))
             return {**p.to_dict(), **row, 'diffs': diffs, 'conflicts': conflicts}
+
+    def effects(self):
+        with self.snapshot() as (store, cfg):
+            return insights.measurements(store, self.repo, cfg, history(store, self.repo)['deployments'])
 
     def history(self):
         with self.snapshot() as (store, _):
@@ -192,7 +201,7 @@ class ProjectIndex:
         return ReadService(repo)
 
     def overview(self):
-        projects, picks = [], []
+        projects, picks, review = [], [], []
         for key, repo in self.roots.items():
             project = dict(key=key, name=repo.name, repo=str(repo))
             try:
@@ -204,8 +213,11 @@ class ProjectIndex:
                 for row in snapshot['proposals']:
                     if row['priority'] == '推奨':
                         picks.append(dict(row, project=key, name=repo.name))
+                    elif row['priority'] == '要検討' and row['session_count'] and row['review_status'] == 'pending':
+                        review.append(dict(row, project=key, name=repo.name))
             except (ValueError, OSError, RuntimeError, sqlite3.Error, TypeError, KeyError):
                 project.update(available=False, health='要確認', advice='登録先と設定、保存データを確認してください。')
             projects.append(project)
         projects.sort(key=lambda p: (p['health'] == '受信済み', p['name']))
-        return dict(projects=projects, recommended=sorted(picks, key=priority_key)[:5])
+        return dict(projects=projects, recommended=sorted(picks, key=priority_key)[:5],
+                    review=sorted(review, key=priority_key)[:5])

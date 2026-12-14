@@ -1,4 +1,4 @@
-"""Local read-only dashboard; no external requests or write endpoints."""
+"""Local dashboard. Read only unless explicitly enabled."""
 import hmac
 import json
 import secrets
@@ -14,7 +14,7 @@ STATIC = Path(__file__).parent / 'static'
 ASSETS = {'/': ('index.html','text/html; charset=utf-8'), '/app.js': ('app.js','text/javascript; charset=utf-8'), '/style.css': ('style.css','text/css; charset=utf-8')}
 
 
-def create_server(repo, port=0, *, all_projects=False):
+def create_server(repo, port=0, *, all_projects=False, allow_write=False):
     if not 0 <= port <= 65535:
         raise ValueError('port must be between 0 and 65535')
     index = ProjectIndex() if all_projects else None
@@ -25,6 +25,7 @@ def create_server(repo, port=0, *, all_projects=False):
             raise ValueError("dashboard requires a Git repository root or a registered Git subproject")
         single = ReadService(repo)
     token = secrets.token_urlsafe(32)
+    csrf = secrets.token_urlsafe(32) if allow_write else None
 
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -67,7 +68,10 @@ def create_server(repo, port=0, *, all_projects=False):
                 return self.json(401, {'error':'dashboard token required'})
             try:
                 if parsed.path == '/api/projects' and not parsed.query:
-                    return self.json(200, index.overview() if index else {'single': True})
+                    data = index.overview() if index else {'single': True}
+                    if allow_write:
+                        data['csrf'] = csrf
+                    return self.json(200, data)
                 args = parse_qs(parsed.query, max_num_fields=2, keep_blank_values=True)
                 if index:
                     keys = args.pop('project', [])
@@ -82,6 +86,8 @@ def create_server(repo, port=0, *, all_projects=False):
                     data = service.overview()
                 elif parsed.path == '/api/proposals' and not args:
                     data = service.list()
+                elif parsed.path == '/api/effects' and not args:
+                    data = service.effects()
                 elif parsed.path == '/api/history' and not args:
                     data = service.history()
                 elif parsed.path == '/api/proposal':
@@ -99,18 +105,47 @@ def create_server(repo, port=0, *, all_projects=False):
                 return self.json(500, {'error':'local data access failed; check CLI'})
 
         def do_POST(self):
+            if not allow_write or self.path != '/api/action':
+                return self.denied()
+            host = f'127.0.0.1:{self.server.server_port}'
+            required = {'Host': host, 'Origin': 'http://'+host, 'Content-Type': 'application/json'}
+            if (any(self.headers.get_all(k) != [v] for k, v in required.items())
+                    or self.headers.get('Sec-Fetch-Site') not in (None, 'same-origin')
+                    or not hmac.compare_digest(self.headers.get('Authorization', '').encode(), ('Bearer '+token).encode())
+                    or not hmac.compare_digest(self.headers.get('X-CSRF-Token', '').encode(), csrf.encode())):
+                return self.json(403, {'error': 'invalid local request'})
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+                if not 0 < size <= 2048 or self.headers.get('Transfer-Encoding'):
+                    raise ValueError
+                body = json.loads(self.rfile.read(size))
+                if (not isinstance(body, dict) or set(body) != {'project', 'action', 'id', 'revision', 'confirm'}
+                        or body['confirm'] is not True
+                        or not all(isinstance(body[k], str) for k in ('project','action','id','revision'))
+                        or (index is None and body['project'])):
+                    raise ValueError
+                from ..actions import perform
+                service = index.service(body['project']) if index else single
+                result = perform(service, body['action'], body['id'], body['revision'])
+            except (ValueError, RuntimeError, OSError):
+                return self.json(409, {'error': '操作できません。更新して提案の版、承認状態、ファイルの競合を確認してください。'})
+            except Exception:
+                return self.json(500, {'error': '操作に失敗しました。履歴を確認してください。'})
+            return self.json(200, result)
+
+        def denied(self):
             self.json(405, {'error':'read-only dashboard'})
 
-        do_PUT = do_PATCH = do_DELETE = do_POST
+        do_PUT = do_PATCH = do_DELETE = denied
 
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     return server, token
 
 
-def serve(repo, port=0, open_browser=True, *, all_projects=False):
-    server, token = create_server(repo, port, all_projects=all_projects)
+def serve(repo, port=0, open_browser=True, *, all_projects=False, allow_write=False):
+    server, token = create_server(repo, port, all_projects=all_projects, allow_write=allow_write)
     url = f'http://127.0.0.1:{server.server_port}/#{token}'
-    print('閲覧専用 dashboard（URLは共有しないでください）:', url, flush=True)
+    print(('操作可能' if allow_write else '閲覧専用')+' dashboard（URLは共有しないでください）:', url, flush=True)
     print('終了: Ctrl+C', flush=True)
     try:
         if open_browser:

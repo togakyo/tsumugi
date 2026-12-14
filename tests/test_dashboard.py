@@ -32,12 +32,12 @@ class DashboardTest(TsumugiTestCase):
         self.server.server_close()
         self.thread.join(timeout=3)
 
-    def request(self, path, *, auth=True, method='GET', headers=None):
+    def request(self, path, *, auth=True, method='GET', headers=None, body=None):
         h = {'Authorization':'Bearer '+self.token} if auth else {}
         h.update(headers or {})
         conn = http.client.HTTPConnection('127.0.0.1', self.server.server_port, timeout=4)
         try:
-            conn.request(method, path, headers=h)
+            conn.request(method, path, headers=h, body=body)
             r = conn.getresponse()
             return r.status, dict(r.getheaders()), r.read()
         finally:
@@ -79,6 +79,32 @@ class DashboardTest(TsumugiTestCase):
         for route in ['/api/projects','/api/dashboard','/api/overview','/api/proposals','/api/history','/api/proposal?id='+self.p.id]:
             self.assertEqual(self.request(route,auth=False)[0],401)
             self.assertEqual(self.request(route,headers={'Authorization':'Bearer wrong'})[0],401)
+
+    def test_actions_require_opt_in_origin_token_csrf_and_confirmation(self):
+        self.assertEqual(self.request('/api/action',method='POST')[0],405)
+        self.stop()
+        self.server, self.token = create_server(self.repo,allow_write=True)
+        self.thread = threading.Thread(target=self.server.serve_forever,daemon=True)
+        self.thread.start()
+        headers = {'Origin':f'http://127.0.0.1:{self.server.server_port}', 'Content-Type':'application/json',
+                   'X-CSRF-Token':self.data('/api/projects')['csrf']}
+        revision = self.data('/api/proposal?id='+self.p.id)['revision']
+        def post(overrides=None,auth=True,**kwargs):
+            body = dict(project='',action='accept',id=self.p.id,revision=revision,confirm=True)
+            return self.request('/api/action',method='POST',auth=auth,headers={**headers,**(overrides or {})},
+                                body=json.dumps({**body,**kwargs}))[0]
+        self.assertEqual(post(auth=False),403)
+        self.assertEqual(post({'Origin':'https://example.invalid'}),403)
+        self.assertEqual(post({'X-CSRF-Token':'bad'}),403)
+        self.assertEqual(post(confirm=False),409)
+        self.assertEqual(post(project='/tmp'),409)
+        self.assertEqual(post(action='apply'),409)
+        self.assertEqual(post(),200)
+        self.assertEqual(post(action='apply'),200)
+        self.assertEqual(post(action='apply'),409)
+        self.assertEqual(self.data('/api/effects')['before']['calls'],0)
+        op = self.data('/api/history')['deployments'][0]['id']
+        self.assertEqual(post(action='undo',id=op,revision=''),200)
 
     def test_project_switching_is_opt_in_and_scoped(self):
         from tsumugi import paths
