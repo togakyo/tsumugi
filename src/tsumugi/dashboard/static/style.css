@@ -40,3 +40,4 @@ header{box-shadow:0 1px 6px #102f2405}
   #list{max-height:360px;overflow-y:auto}
   .toolbar label{display:flex;gap:6px;align-items:center}
 }
+@media(max-width:540px){header{flex-wrap:wrap;gap:8px}.actions{gap:6px}header button,header select{padding:6px 8px}.metric span{overflow-wrap:anywhere}}

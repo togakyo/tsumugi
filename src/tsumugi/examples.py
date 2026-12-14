@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile
 
+from .language import local, tr
 from . import insights, paths
 from .lifecycle import digest, history, revision, state_for
 from .pipeline import rejected_signals
@@ -20,11 +21,14 @@ def _copy(p, cfg=None):
     fields = dict(kind=p.kind, title=p.title, slug=p.slug, content=content, apply_to=p.apply_to)
     if not content or any(re.search(r'://|<!--|[\x00-\x08\x0b-\x1f\x7f]|(?:/Users/|/home/)', v)
                           for v in fields.values()):
-        raise ValueError('共有できない内容が含まれています。')
-    result = from_dict(dict(fields, risk='medium', rationale='他プロジェクトの適用例。対象範囲と手順を再確認してください。'),
+        raise ValueError(tr('共有できない内容が含まれています。', 'Content is not suitable for sharing.'))
+    result = from_dict(dict(fields, language=p.language, risk='medium', rationale=tr(
+        '他プロジェクトの適用例。対象範囲と手順を再確認してください。',
+        'Example from another project. Check scope and procedures.',
+    )),
                        engine='shared', redactor=Redactor(cfg))
     if result.apply_to != p.apply_to or result.slug != p.slug:
-        raise ValueError('共有先で対象範囲またはファイル名が変わります。')
+        raise ValueError(tr('共有先で対象範囲またはファイル名が変わります。', 'The destination changes the scope or file name.'))
     return result
 
 
@@ -74,13 +78,17 @@ def improved(m):
     return (min(changes) >= 0 and max(changes) > 0) if changes else None
 
 
-def trend(m):
+def trend(m, cfg=None):
     if not m:
-        return '適用済み・個別測定なし'
-    label = {None: 'データ不足', True: '改善傾向', False: '改善未確認'}[improved(m)]
+        return local(cfg, '適用済み・個別測定なし', 'Applied · No individual measurement')
+    label = {None: local(
+        cfg,
+        'データ不足',
+        'Insufficient data',
+    ), True: local(cfg, '改善傾向', 'Improving'), False: local(cfg, '改善未確認', 'No clear improvement')}[improved(m)]
     a, b = m['before'], m['after']
     counts = [f"{name} {a[num]}/{a[den]} → {b[num]}/{b[den]}"
-              for name, num, den in [('検証', 'verified', 'edited'), ('失敗', 'failures', 'calls')]]
+              for name, num, den in [(local(cfg, '検証', 'Verified'), 'verified', 'edited'), (local(cfg, '失敗', 'Failed'), 'failures', 'calls')]]
     return label + ' · ' + ' / '.join(counts)
 
 
@@ -101,7 +109,7 @@ def _append(path, raw, proposal):
     doc = json.loads(raw) if raw else {'engine': 'shared', 'proposals': []}
     rows = doc.get('proposals') if isinstance(doc, dict) else doc
     if not isinstance(rows, list):
-        raise ValueError('提案の保存形式を確認してください。')
+        raise ValueError(tr('提案の保存形式を確認してください。', 'Check the proposal file format.'))
     rows.append(dict(proposal.to_dict(), fingerprint=proposal.fingerprint()))
     f = NamedTemporaryFile(dir=path.parent, mode='w', encoding='utf-8', delete=False)
     temp = Path(f.name)
@@ -109,7 +117,7 @@ def _append(path, raw, proposal):
         with f:
             json.dump(doc, f, ensure_ascii=False, indent=2)
         if (path.read_bytes() if path.exists() else None) != raw:
-            raise ValueError('提案が変更されました。再確認してください。')
+            raise ValueError(tr('提案が変更されました。再確認してください。', 'Proposals changed. Preview again.'))
         temp.replace(path)
     finally:
         temp.unlink(missing_ok=True)
@@ -118,7 +126,7 @@ def _append(path, raw, proposal):
 def transfer(index, source, pid, repo, token=None):
     key = next((k for k, root in index.roots.items() if root == repo), None)
     if not key or key == source:
-        raise ValueError('取り込み先には別の登録済みプロジェクトを指定してください。')
+        raise ValueError(tr('取り込み先には別の登録済みプロジェクトを指定してください。', 'Choose a different registered project as the destination.'))
     with ExitStack() as stack:
         services = {k: index.service(k) for k in sorted([source, key])}
         locks = {k: stack.enter_context(s.snapshot()) for k, s in services.items()}
@@ -126,7 +134,7 @@ def transfer(index, source, pid, repo, token=None):
         deployments = history(store, services[source].repo)['deployments']
         found = next((item for item in candidates(services[source], store, cfg, deployments) if item[0].id == pid), None)
         if not found:
-            raise ValueError('共有可能な適用例がありません。一覧を再確認してください。')
+            raise ValueError(tr('共有可能な適用例がありません。一覧を再確認してください。', 'No eligible example. Refresh the list.'))
         _, copy, op, owner = found
         store, cfg = locks[key]
         p = _copy(copy, cfg)
@@ -134,17 +142,17 @@ def transfer(index, source, pid, repo, token=None):
         raw = path.read_bytes() if path.exists() else None
         targets = target_paths(p, cfg)
         if not targets or any(safe_target(repo, rel).exists() or rel == cfg['outputs']['report_path'] for rel in targets):
-            raise ValueError('出力先が無効または既存ファイルと重複しています。')
+            raise ValueError(tr('出力先が無効または既存ファイルと重複しています。', 'Invalid or occupied output path.'))
         if store.proposal_status(p.fingerprint(), str(repo)) or any(
                 q.id == p.id or norm(q.content) == norm(p.content) or set(targets).intersection(target_paths(q, cfg))
                 for q in services[key]._proposals(cfg)):
-            raise ValueError('既存の提案または審査履歴と重複しています。')
+            raise ValueError(tr('既存の提案または審査履歴と重複しています。', 'Duplicate proposal or review record.'))
         matches = insights.matches(p, insights.rule_index(repo))
         data = [source, owner, op['id'], key, revision(p, cfg), digest(raw or b''), matches]
         expected = digest(json.dumps(data, sort_keys=True).encode())[:24]
         if token is not None:
             if token != expected:
-                raise ValueError('確認コードが一致しません。再度プレビューしてください。')
+                raise ValueError(tr('確認コードが一致しません。再度プレビューしてください。', 'Confirmation code mismatch. Preview again.'))
             _append(path, raw, p)
         return dict(repo=str(repo), proposal=p.to_dict(), targets=targets, matches=matches,
                     token=expected, added=token is not None)

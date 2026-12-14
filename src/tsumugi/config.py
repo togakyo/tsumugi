@@ -100,7 +100,7 @@ DEFAULT_CONFIG_TOML = """\
 # 値を消すと既定値に戻ります。グローバル設定は ~/.config/tsumugi/config.toml に置けます。
 
 [general]
-language = "ja"              # 生成する指示ファイルやレポートの言語: ja | en
+language = "ja"              # 表示と生成の言語 / Display and output language: ja | en
 
 [engine]
 # auto        : model が設定され base_url に接続できれば openai、だめなら heuristic
@@ -280,6 +280,9 @@ def load_config(repo_root: Path | None = None) -> dict[str, Any]:
         raise ValueError('policy.allowed_commands must be a list of nonempty strings')
     if not cfg.get("dimensions"):
         cfg["dimensions"] = copy.deepcopy(DEFAULT_DIMENSIONS)
+    from .language import override
+    if override.get():
+        cfg["general"]["language"] = override.get()
     return cfg
 
 

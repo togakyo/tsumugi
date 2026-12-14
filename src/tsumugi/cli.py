@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .language import display, label, override, tr
 from . import __version__, hooks, paths
 from .config import DEFAULT_CONFIG_TOML, load_config, repo_config_path
 from .engines import make_engine
@@ -24,7 +25,7 @@ from .templates import CI_REVIEW_MINER, SYSTEMD_UNIT
 def _repo(args: argparse.Namespace) -> Path:
     root = Path(args.repo).resolve() if getattr(args, "repo", None) else paths.find_repo_root()
     if root is None:
-        raise SystemExit("gitリポジトリの中で実行するか、--repo でリポジトリを指定してください。")
+        raise SystemExit(tr('gitリポジトリの中で実行するか、--repo でリポジトリを指定してください。', 'Run inside a Git repository or specify --repo.'))
     return root
 
 
@@ -33,7 +34,7 @@ def _fmt_time(ts: float) -> str:
 
 
 def _print_progress(sig: Any, proposal: Any, entry: dict[str, Any]) -> None:
-    note = f"（LLM失敗→規則ベース: {entry['llm_error'][:60]}）" if entry.get("llm_error") else ""
+    note = tr('（LLM失敗→規則ベース: {0}）', '(LLM failed, using rules instead · {0})').format(entry['llm_error'][:60]) if entry.get("llm_error") else ""
     print(f"  - {sig.kind:<19} → {proposal.kind:<11} {proposal.title[:48]} [{entry.get('engine')}] {note}")
     if entry.get("observation"):
         print(f"    {entry['observation']}")
@@ -41,36 +42,42 @@ def _print_progress(sig: Any, proposal: Any, entry: dict[str, Any]) -> None:
 
 def _print_result(result: dict[str, Any]) -> None:
     if result.get("handoff"):
-        print("VS Codeで仕上げる準備ができました:")
-        print(f"  1. VS Codeのチャットでモデル（ローカルLLMなど）を選び、/tsumugi-distill を実行")
+        print(tr('VS Codeで仕上げる準備ができました:', 'Ready for VS Code'))
+        print(tr('  1. VS Codeのチャットでモデル（ローカルLLMなど）を選び、/tsumugi-distill を実行', '  1. Choose a model in VS Code Chat and run /tsumugi-distill.'))
         print(f"     （digest: {result['digest']}）")
-        print("  2. .tsumugi/proposals.json ができたら `tsumugi apply`")
+        print(tr('  2. .tsumugi/proposals.json ができたら `tsumugi apply`', '  2. Once .tsumugi/proposals.json is ready, run tsumugi apply.'))
         return
     if result.get("mode") == "report":
-        print("シグナルが0件のため、保存済みの提案と下書きは変更していません。")
-        print(f"レポート: {result['report']}")
+        print(tr('シグナルが0件のため、保存済みの提案と下書きは変更していません。', 'No signals. Saved proposals and drafts are unchanged.'))
+        print(tr('レポート: {0}', 'Report: {0}').format(result['report']))
         return
-    print(f"シグナル {result.get('signals', 0)} 件 → 提案 {len(result.get('proposals', []))} 件（エンジン: {result.get('engine', '-')}）")
+    print(tr(
+        'シグナル {0} 件 → 提案 {1} 件（エンジン: {2}）',
+        'Signals {0} → Proposals {1} (engine: {2})',
+    ).format(result.get('signals', 0), len(result.get('proposals', [])), result.get('engine', '-')))
     if result.get("mode") == "stage":
-        print(f"下書き: {result.get('dir')}")
+        print(tr('下書き: {0}', 'Drafts: {0}').format(result.get('dir')))
     elif result.get("mode") == "write":
-        print("書き込み: " + (", ".join(result.get("written", [])) or "なし"))
+        print(tr('書き込み: ', 'Written: ') + (", ".join(result.get("written", [])) or tr('なし', 'none')))
         if result.get("deployment_id"):
-            print(f"適用ID: {result['deployment_id']}（tsumugi undo {result['deployment_id']} で取消）")
+            print(tr('適用ID: {0}（tsumugi undo {1} で取消）', 'Deployment {0} (undo with tsumugi undo {1})').format(result['deployment_id'], result['deployment_id']))
         if result.get("skipped"):
-            print("競合のためバッチ全体を中止: " + ", ".join(result["skipped"]))
+            print(tr('競合のためバッチ全体を中止: ', 'Batch stopped due to conflicts: ') + ", ".join(result["skipped"]))
     elif result.get("mode") == "pr":
         if result.get("pr"):
-            print(f"ドラフトPR: {result['pr']}")
+            print(tr('ドラフトPR: {0}', 'Draft PR: {0}').format(result['pr']))
         elif result.get("note"):
             print(result["note"])
         else:
-            print(f"ブランチ {result.get('branch')} を作成（push: {result.get('pushed')}） {result.get('pr_error', '')}")
+            print(tr(
+                'ブランチ {0} を作成（push: {1}） {2}',
+                'Created branch {0} (push: {1}) {2}',
+            ).format(result.get('branch'), result.get('pushed'), result.get('pr_error', '')))
     if result.get("note") and result.get("mode") == "write":
         print(result["note"])
     for pid, reason in result.get("blocked", {}).items():
-        print(f"対象外: {pid}: {reason}")
-    print(f"レポート: {result.get('report')}")
+        print(tr('対象外: {0}: {1}', 'Skipped {0}: {1}').format(pid, reason))
+    print(tr('レポート: {0}', 'Report: {0}').format(result.get('report')))
 
 
 def _initialize(repo: Path, *, workspace: bool, claude: bool, user_hooks: bool = False,
@@ -78,23 +85,25 @@ def _initialize(repo: Path, *, workspace: bool, claude: bool, user_hooks: bool =
     hooks.check_project_install(repo, workspace=workspace, claude=claude)
     paths.repo_work_dir(repo)
     cfg_path = repo_config_path(repo)
-    load_config(repo)
+    cfg = load_config(repo)
     hooks.ensure_excludes(repo, [".tsumugi/"] if not workspace else None)
     if not cfg_path.exists():
         config = DEFAULT_CONFIG_TOML.replace('hook_style = "copilot"', f'hook_style = "{hook_style}"')
+        if cfg["general"]["language"] == "en":
+            config = config.replace('language = "ja"', 'language = "en"', 1)
         with cfg_path.open("x", encoding="utf-8") as fh:
             fh.write(config)
     if workspace:
         for rel in hooks.install_workspace(repo):
-            print(f"  設定済み: {rel}")
+            print(tr('  設定済み: {0}', '  Configured: {0}').format(rel))
     if user_hooks:
-        print(f"  作成: {hooks.install_user()}（Copilot CLI 全体）")
+        print(tr('  作成: {0}（Copilot CLI 全体）', '  Created: {0} (all Copilot CLI projects)').format(hooks.install_user()))
     if claude:
         hooks.install_claude(repo)
-        print(f"  設定済み: {hooks.CLAUDE_SETTINGS}")
+        print(tr('  設定済み: {0}', '  Configured: {0}').format(hooks.CLAUDE_SETTINGS))
     paths.register_repo(repo)
-    print(f"tsumugi を有効にしました: {repo}")
-    print(f"  設定: {cfg_path}")
+    print(tr('tsumugi を有効にしました: {0}', 'Enabled tsumugi in {0}').format(repo))
+    print(tr('  設定: {0}', '  Settings: {0}').format(cfg_path))
 
 
 def cmd_setup(args: argparse.Namespace) -> int:
@@ -103,62 +112,69 @@ def cmd_setup(args: argparse.Namespace) -> int:
 
     repo = _repo(args)
     if not repo.is_dir() or paths.git_root(repo) is None:
-        raise ValueError("setup には既存の Git リポジトリまたはそのサブフォルダを指定してください。")
-    print(f"対象プロジェクト: {repo}")
+        raise ValueError(tr('setup には既存の Git リポジトリまたはそのサブフォルダを指定してください。', 'Setup requires an existing Git repository or a subdirectory.'))
+    print(tr('対象プロジェクト: {0}', 'Project: {0}').format(repo))
     client = args.client
     if not client:
         if args.yes or args.dry_run:
-            raise ValueError("--yes または --dry-run には --client が必要です。")
-        print("収集用 hooks を追加するクライアントを選んでください。")
+            raise ValueError(tr('--yes または --dry-run には --client が必要です。', '--yes and --dry-run require --client.'))
+        print(tr('収集用 hooks を追加するクライアントを選んでください。', 'Choose a client for collection hooks.'))
         try:
-            choice = input("1. Claude Code   2. Copilot   3. 両方   Enter で中止 > ").strip()
+            choice = input(tr('1. Claude Code   2. Copilot   3. 両方   Enter で中止 > ', '1. Claude Code   2. Copilot   3. Both   Enter to cancel > ')).strip()
         except (EOFError, KeyboardInterrupt):
             choice = ""
         if not choice:
-            print("設定を中止しました。")
+            print(tr('設定を中止しました。', 'Setup canceled.'))
             return 0
         client = {"1": "claude-code", "2": "copilot", "3": "both"}.get(choice)
         if not client:
-            raise ValueError("1、2、3 のいずれかを選んでください。")
+            raise ValueError(tr('1、2、3 のいずれかを選んでください。', 'Choose 1, 2 or 3.'))
     workspace, claude = client != "claude-code", client != "copilot"
     if (repo / ".tsumugi").is_symlink() or repo_config_path(repo).is_symlink():
-        raise ValueError("シンボリックリンクの設定先は使用できません。")
+        raise ValueError(tr('シンボリックリンクの設定先は使用できません。', 'Configuration paths cannot be symbolic links.'))
     targets = hooks.check_project_install(repo, workspace=workspace, claude=claude)
     load_config(repo)
-    config_note = "既存の設定を維持" if repo_config_path(repo).exists() else f"新規作成、hook_style = {client}"
+    config_note = tr(
+        '既存の設定を維持',
+        'Keep existing settings',
+    ) if repo_config_path(repo).exists() else tr('新規作成、hook_style = {0}', 'Create with hook_style = {0}').format(client)
     print(f"  .tsumugi/config.toml（{config_note}）")
     for rel in targets:
         print(f"  {rel}")
-    print("プロジェクトを登録し、Git のローカル除外設定を更新します。")
-    print("プロンプトやツールの記録をマスクして手元に保存します。既存の別の hooks は残ります。")
+    print(tr('プロジェクトを登録し、Git のローカル除外設定を更新します。', 'Register the project and update local Git exclusions.'))
+    print(tr('プロンプトやツールの記録をマスクして手元に保存します。既存の別の hooks は残ります。', 'Masked prompts and tool records stay on this device. Other hooks are preserved.'))
     if args.dry_run:
-        print("プレビューのみ。変更していません。")
+        print(tr('プレビューのみ。変更していません。', 'Preview only. No changes made.'))
         return 0
     if not args.yes:
         try:
-            confirm = input("この内容で設定しますか？ [y/N] ").strip().lower()
+            confirm = input(tr('この内容で設定しますか？ [y/N] ', 'Apply these settings? [y/N] ')).strip().lower()
         except (EOFError, KeyboardInterrupt):
             confirm = ""
         if confirm not in ("y", "yes"):
-            print("設定を中止しました。")
+            print(tr('設定を中止しました。', 'Setup canceled.'))
             return 0
     with repo_lock(repo):
         _initialize(repo, workspace=workspace, claude=claude, hook_style=client)
     check_capture(repo)
-    print("[PASS] 一時環境で模擬イベントの収集・マスク・取り込みを確認しました。")
-    print("対象フォルダで新しいセッションを開始し、入力後に tsumugi doctor で受信件数を確認してください。")
+    print(tr('[PASS] 一時環境で模擬イベントの収集・マスク・取り込みを確認しました。', '[PASS] Verified collection, masking and ingestion with synthetic events.'))
+    print(tr('対象フォルダで新しいセッションを開始し、入力後に tsumugi doctor で受信件数を確認してください。', 'Start a new session in the project, enter a prompt, then run tsumugi doctor.'))
     return 0
 
 
 def cmd_init(args: argparse.Namespace) -> int:
     _initialize(_repo(args), workspace=not args.no_hooks, claude=args.claude, user_hooks=args.user_hooks)
     print(
-        "\n次の手順:\n"
-        "  1. このリポジトリで Copilot（VS Code・Copilot CLI）や Claude Code を普段どおり使う（hooksが記録します）\n"
-        "  2. `tsumugi status` で記録されているか確認\n"
-        "  3. `tsumugi run` で提案を作る（下書きは .tsumugi/out/ に出ます）\n"
-        "ローカルLLMを使う: .tsumugi/config.toml の [engine] model を設定（Ollamaなら `ollama list` の名前）\n"
-        "VS Codeのチャットで仕上げる: `tsumugi distill --engine vscode` → チャットで /tsumugi-distill → `tsumugi apply`"
+        tr(
+            '\n'
+            '次の手順:\n'
+            '  1. このリポジトリで Copilot（VS Code・Copilot CLI）や Claude Code を普段どおり使う（hooksが記録します）\n'
+            '  2. `tsumugi status` で記録されているか確認\n'
+            '  3. `tsumugi run` で提案を作る（下書きは .tsumugi/out/ に出ます）\n'
+            'ローカルLLMを使う: .tsumugi/config.toml の [engine] model を設定（Ollamaなら `ollama list` の名前）\n'
+            'VS Codeのチャットで仕上げる: `tsumugi distill --engine vscode` → チャットで /tsumugi-distill → `tsumugi apply`',
+            '\nNext steps\n  1. Use Copilot in this repository.\n  2. Run tsumugi doctor and tsumugi run.',
+        )
     )
     return 0
 
@@ -168,24 +184,24 @@ def cmd_hooks(args: argparse.Namespace) -> int:
     if args.action == "install":
         if args.scope in ("workspace", "all"):
             if repo is None:
-                raise SystemExit("workspace スコープは git リポジトリの中で実行してください。")
+                raise SystemExit(tr('workspace スコープは git リポジトリの中で実行してください。', 'Run workspace scope inside a Git repository.'))
             for rel in hooks.install_workspace(repo):
-                print(f"作成: {rel}")
+                print(tr('作成: {0}', 'Created: {0}').format(rel))
             paths.register_repo(repo)
         if args.scope in ("user", "all"):
-            print(f"作成: {hooks.install_user()}")
+            print(tr('作成: {0}', 'Created: {0}').format(hooks.install_user()))
         if args.scope == "claude":
             if repo is None:
-                raise SystemExit("claude スコープは git リポジトリの中で実行してください。")
+                raise SystemExit(tr('claude スコープは git リポジトリの中で実行してください。', 'Run Claude scope inside a Git repository.'))
             hooks.install_claude(repo)
             paths.register_repo(repo)
-            print(f"更新: {hooks.CLAUDE_SETTINGS}（tsumugi の記録用 hooks だけを足し、他の設定は残します）")
+            print(tr('更新: {0}（tsumugi の記録用 hooks だけを足し、他の設定は残します）', 'Updated {0}. Added only the tsumugi collection hooks.').format(hooks.CLAUDE_SETTINGS))
     elif args.action == "uninstall":
         for item in hooks.uninstall(repo, args.scope):
-            print(f"削除: {item}")
+            print(tr('削除: {0}', 'Removed: {0}').format(item))
     else:
         for location, installed, note in hooks.status(repo):
-            print(f"{'✔' if installed else '·'} {location}: {note}")
+            print(f"{'✔' if installed else '·'} {location}: {label(note)}")
     return 0
 
 
@@ -204,7 +220,7 @@ def cmd_ingest(args: argparse.Namespace) -> int:
 def cmd_import(args: argparse.Namespace) -> int:
     sources = [s for s, on in (("claude-code", args.claude_code), ("codex", args.codex)) if on]
     if args.all_projects and (not sources or args.files or args.copilot_sessions):
-        raise SystemExit("--all-projects は --claude-code / --codex だけと組み合わせて使います。")
+        raise SystemExit(tr('--all-projects は --claude-code / --codex だけと組み合わせて使います。', '--all-projects requires --claude-code or --codex.'))
     repo = None
     if not args.all_projects:  # the folder it runs in is not registered as a side effect
         repo = _repo(args)
@@ -217,17 +233,21 @@ def cmd_import(args: argparse.Namespace) -> int:
         stats = import_agent_logs(store, {r: set(sources) for r in repos}, args.since_days, force=args.force)
         for source in sources:
             st = stats.get(source, {})
-            print(f"{LABEL[source]}: 読んだ記録 {st.get('files', 0)} 件（変更のないものは除く）、"
-                  f"対象のセッション {st.get('sessions', 0)} 件・ターン {st.get('turns', 0)} 件から "
-                  f"{st.get('imported', 0)} 件を取り込み（hook で記録済みのため除外 {st.get('skipped_hooked', 0)} 件）")
+            print(tr(
+                '{0}: 読んだ記録 {1} 件（変更のないものは除く）、対象のセッション {2} 件・ターン {3} 件から {4} 件を取り込み（hook で記録済みのため除外 {5} 件）',
+                '{0}: {1} changed logs, {2} sessions, {3} turns, {4} imported, {5} already captured by hooks',
+            ).format(LABEL[source], st.get('files', 0), st.get('sessions', 0), st.get('turns', 0), st.get('imported', 0), st.get('skipped_hooked', 0)))
             for r, n in sorted(st.get("by_repo", {}).items()):
-                print(f"  {r}: 保存済み {n} 件")
+                print(tr('  {0}: 保存済み {1} 件', '  {0}: {1} saved').format(r, n))
     if args.copilot_sessions:
         stats = import_copilot_sessions(store, repo, args.since_days, args.include_unknown)
-        print(f"Copilotセッション: {stats['sessions']} 件から {stats['imported']} 件を取り込み（対象外 {stats['skipped']}）")
+        print(tr(
+            'Copilotセッション: {0} 件から {1} 件を取り込み（対象外 {2}）',
+            'Copilot sessions {0}, imported {1}, skipped {2}',
+        ).format(stats['sessions'], stats['imported'], stats['skipped']))
     if args.files:
         n = import_files(store, repo, [Path(f) for f in args.files])
-        print(f"ファイルから {n} 件を取り込み")
+        print(tr('ファイルから {0} 件を取り込み', 'Imported {0} records from files').format(n))
     return 0
 
 
@@ -237,7 +257,7 @@ def cmd_review_mine(args: argparse.Namespace) -> int:
     repo = _repo(args)
     paths.register_repo(repo)
     stats = mine_reviews(repo, Store(), args.since_days, args.max_prs)
-    print(f"マージ済みPR {stats['prs']} 件 / コメント {stats['comments']} 件（新規 {stats['inserted']}）")
+    print(tr('マージ済みPR {0} 件 / コメント {1} 件（新規 {2}）', 'Merged PRs {0} / Comments {1} (new {2})').format(stats['prs'], stats['comments'], stats['inserted']))
     return 0
 
 
@@ -247,9 +267,15 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     ingest_all(store)
     analysis = analyze(repo, store)
     st = analysis.stats
-    print(f"期間 {st['since'] or '-'} 〜 {st['until'] or '-'} / セッション {st['sessions']} / プロンプト {st['prompts']} / 失敗 {st['failures']}")
+    print(tr(
+        '期間 {0} 〜 {1} / セッション {2} / プロンプト {3} / 失敗 {4}',
+        'Period {0} to {1} / Sessions {2} / Prompts {3} / Failures {4}',
+    ).format(st['since'] or '-', st['until'] or '-', st['sessions'], st['prompts'], st['failures']))
     for i, sig in enumerate(analysis.signals, 1):
-        print(f"  S{i} [{sig.kind}] {sig.title}（{sig.count}回, 強さ {sig.strength:.1f}）")
+        print(tr(
+            '  S{0} [{1}] {2}（{3}回, 強さ {4:.1f}）',
+            '  S{0} [{1}] {2} ({3} occurrences, strength {4:.1f})',
+        ).format(i, sig.kind, sig.title, sig.count, sig.strength))
         if sig.id in analysis.hints:
             print(f"    {analysis.hints[sig.id]}")
     print(f"digest: {paths.repo_work_dir(repo) / 'digest.md'}")
@@ -266,10 +292,13 @@ def cmd_distill(args: argparse.Namespace) -> int:
         _print_result({"handoff": True, "digest": str(paths.repo_work_dir(repo) / "digest.md")})
         return 0
     if not analysis.signals:
-        print("シグナルが0件のため、proposals.json は変更していません。")
+        print(tr('シグナルが0件のため、proposals.json は変更していません。', 'No signals. proposals.json is unchanged.'))
         return 0
-    print(f"提案 {len(proposals)} 件を {paths.repo_work_dir(repo) / 'proposals.json'} に保存（エンジン: {label}）")
-    print("確認したら `tsumugi apply` で下書きを生成します。")
+    print(tr(
+        '提案 {0} 件を {1} に保存（エンジン: {2}）',
+        'Saved {0} proposals to {1} (engine: {2})',
+    ).format(len(proposals), paths.repo_work_dir(repo) / 'proposals.json', label))
+    print(tr('確認したら `tsumugi apply` で下書きを生成します。', 'Review the proposals, then run tsumugi apply to create drafts.'))
     return 0
 
 
@@ -279,7 +308,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
     cfg = load_config(repo)
     proposals, errors, label = load_proposals(repo, cfg, Path(args.proposals) if args.proposals else None)
     for err in errors:
-        print(f"読み飛ばし: {err}", file=sys.stderr)
+        print(tr('読み飛ばし: {0}', 'Skipped: {0}').format(err), file=sys.stderr)
     analysis = analyze(repo, store, cfg)
     mode = args.mode or "stage"
     if errors:
@@ -297,7 +326,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     store = Store()
     stats = ingest_all(store)
     if stats.get("inserted"):
-        print(f"取り込み: {stats['inserted']} 件")
+        print(tr('取り込み: {0} 件', 'Imported: {0}').format(stats['inserted']))
     result = run_cycle(repo, store, args.engine, "stage", _print_progress)
     _print_result(result)
     return 0
@@ -309,7 +338,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     cfg = load_config(repo)
     ingest_all(store)
     analysis = analyze(repo, store, cfg)
-    print(f"レポート: {report_saved(analysis, store)}")
+    print(tr('レポート: {0}', 'Report: {0}').format(report_saved(analysis, store)))
     return 0
 
 
@@ -342,7 +371,7 @@ def _mark(args: argparse.Namespace, status: str) -> int:
                     for sid in p.get("evidence", []):
                         store.set_meta(f"rejected-signal:{repo}:{sid}", "1")
                     n = n or 1
-    print(f"{args.id}: {status}" if n else f"{args.id} が見つかりません")
+    print(f"{args.id}: {status}" if n else tr('{0} が見つかりません', 'Could not find {0}').format(args.id))
     return 0 if n else 1
 
 
@@ -357,18 +386,18 @@ def cmd_examples(args: argparse.Namespace) -> int:
         rows = overview['examples']
         for project in overview['projects']:
             if not project['available']:
-                print(f"読み込み不可: {project['name']}", file=sys.stderr)
+                print(tr('読み込み不可: {0}', 'Cannot read {0}').format(project['name']), file=sys.stderr)
         if args.json:
             print(json.dumps(rows, ensure_ascii=False, indent=2))
         elif not rows:
-            print("共有できる適用例はありません。")
+            print(tr('共有できる適用例はありません。', 'No reusable examples available.'))
         else:
-            print("取り込み先のリポジトリで次のコマンドを実行すると内容を確認できます。")
+            print(tr('取り込み先のリポジトリで次のコマンドを実行すると内容を確認できます。', 'Run the following command in the destination repository to preview each example.'))
             for row in rows:
                 print(f"{row['name']} · {row['title']} · {row['trend']}\n  {row['preview']}")
         return 0
     if not args.source or not args.id:
-        raise ValueError("--from と --id を指定してください。")
+        raise ValueError(tr('--from と --id を指定してください。', 'Specify both --from and --id.'))
     repo = _repo(args)
     result = transfer(index, args.source, args.id, repo, args.add)
     if result['added']:
@@ -378,18 +407,18 @@ def cmd_examples(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     elif result['added']:
-        print(f"未承認の提案 {result['proposal']['id']} を {repo} に追加しました。")
+        print(tr('未承認の提案 {0} を {1} に追加しました。', 'Added pending proposal {0} to {1}.').format(result['proposal']['id'], repo))
     else:
         p = result['proposal']
         print(f"{repo} · {p['title']} ({p['kind']}, {p['risk']})")
-        print("適用時の出力先:", *result['targets'])
+        print(tr('適用時の出力先:', 'Output files:'), *result['targets'])
         if p['apply_to']:
-            print("対象:", p['apply_to'])
+            print(tr('対象:', 'Scope:'), p['apply_to'])
         print(p['content'])
         if result['matches']:
-            print("既存ルールとの関係:", json.dumps(result['matches'], ensure_ascii=False))
-        print("固有情報や手順を確認し、未承認の提案として追加する場合のみ実行してください。")
-        print(shlex.join(['tsumugi', 'examples', '--from', args.source, '--id', args.id,
+            print(tr('既存ルールとの関係:', 'Existing rule matches:'), json.dumps(result['matches'], ensure_ascii=False))
+        print(tr('固有情報や手順を確認し、未承認の提案として追加する場合のみ実行してください。', 'Check for project-specific information and procedures. Run only to add a pending proposal.'))
+        print(shlex.join(['tsumugi', 'examples', *(['--lang', args.lang] if args.lang else []), '--from', args.source, '--id', args.id,
                           '--repo', str(repo), '--add', result['token']]))
     return 0
 
@@ -397,41 +426,48 @@ def cmd_examples(args: argparse.Namespace) -> int:
 def cmd_status(args: argparse.Namespace) -> int:
     if args.all_projects:
         if args.repo:
-            raise ValueError("--repo と --all-projects は同時に指定できません。")
+            raise ValueError(tr('--repo と --all-projects は同時に指定できません。', 'Choose either --repo or --all-projects.'))
         from .service import ProjectIndex
         data = ProjectIndex().overview()
         if args.json:
             print(json.dumps(data, ensure_ascii=False, indent=2))
             return 0
-        print(f"登録プロジェクト {len(data['projects'])} 件（保存済みデータ）")
+        print(tr('登録プロジェクト {0} 件（保存済みデータ）', 'Registered projects: {0} (saved data)').format(len(data['projects'])))
         for project in data["projects"]:
-            print(f"[{project['health']}] {project['repo']}  未承認 {project.get('pending', '—')}  "
-                  f"最終記録 {_fmt_time(project.get('last_event'))}")
+            print(tr(
+                '[{0}] {1}  未承認 {2}  最終記録 {3}',
+                '[{0}] {1}  Pending {2}  Last event {3}',
+            ).format(label(project['health']), project['repo'], project.get('pending', '—'), _fmt_time(project.get('last_event'))))
             if project['health'] != '受信済み':
-                print("  " + project["advice"])
+                print("  " + label(project["advice"]))
         for row in data["recommended"] + data["review"]:
-            print(f"{row['priority']}  {row['name']}  {row['id']}  {row['title']}")
+            print(f"{label(row['priority'])}  {row['name']}  {row['id']}  {row['title']}")
         return 0
     if args.json:
-        raise ValueError("status --json には --all-projects が必要です。")
+        raise ValueError(tr('status --json には --all-projects が必要です。', 'status --json requires --all-projects.'))
     store = Store()
     ingest_all(store)
     repo = paths.find_repo_root() if not args.repo else Path(args.repo).resolve()
     print(f"tsumugi {__version__}")
-    print(f"データ: {paths.data_dir()}（全イベント {store.count_events()} 件 / 最終 {_fmt_time(store.last_event_ts())}）")
+    print(tr(
+        'データ: {0}（全イベント {1} 件 / 最終 {2}）',
+        'Data: {0} (events {1}, latest {2})',
+    ).format(paths.data_dir(), store.count_events(), _fmt_time(store.last_event_ts())))
     registry = paths.load_registry()
-    print("登録リポジトリ: " + (", ".join(registry) or "なし（tsumugi init を実行）"))
+    print(tr('登録リポジトリ: ', 'Registered repositories: ') + (", ".join(registry) or tr('なし（tsumugi init を実行）', 'none (run tsumugi init)')))
     if repo is not None:
         r = str(repo)
         registered = r in registry
-        print(f"このリポジトリ: {r}{'' if registered else '（未登録: tsumugi init）'}")
-        print(f"  プロンプト {store.count_events(r, 'prompt')} / ツール {store.count_events(r, 'tool_post') + store.count_events(r, 'tool_fail')}"
-              f" / 承認要求 {store.count_events(r, 'permission')} / 最終記録 {_fmt_time(store.last_event_ts(r))}")
+        print(tr('このリポジトリ: {0}{1}', 'Current repository: {0}{1}').format(r, '' if registered else tr('（未登録: tsumugi init）', ' (unregistered, run tsumugi init)')))
+        print(tr(
+            '  プロンプト {0} / ツール {1} / 承認要求 {2} / 最終記録 {3}',
+            '  Prompts {0} / Tools {1} / Permission requests {2} / Last event {3}',
+        ).format(store.count_events(r, 'prompt'), store.count_events(r, 'tool_post') + store.count_events(r, 'tool_fail'), store.count_events(r, 'permission'), _fmt_time(store.last_event_ts(r))))
         last = store.last_run(r)
-        print(f"  前回の提案サイクル: {_fmt_time(last['ts']) if last else '未実行'}")
+        print(tr('  前回の提案サイクル: {0}', '  Last proposal cycle: {0}').format(_fmt_time(last['ts']) if last else tr('未実行', 'Never')))
     print("hooks:")
     for location, installed, note in hooks.status(repo):
-        print(f"  {'✔' if installed else '·'} {location}: {note}")
+        print(f"  {'✔' if installed else '·'} {location}: {label(note)}")
     cfg = load_config(repo)
     ecfg = cfg["engine"]
     engine, kind = make_engine(ecfg)
@@ -440,18 +476,18 @@ def cmd_status(args: argparse.Namespace) -> int:
         from .engines import OpenAICompatEngine
 
         ok, info = OpenAICompatEngine(ecfg).ping()
-        detail = f"{ecfg['base_url']} model={ecfg['model']} → {'接続OK' if ok else '接続できません: ' + info}"
+        detail = f"{ecfg['base_url']} model={ecfg['model']} → {tr('接続OK','Connected') if ok else tr('接続できません: ','Connection failed: ') + info}"
     elif ecfg.get("kind") == "copilot-cli" and engine is not None:
         ok, info = engine.ping()
         detail = info
-    print(f"エンジン: 設定={ecfg.get('kind')} / 実際={kind} {detail}")
+    print(tr('エンジン: 設定={0} / 実際={1} {2}', 'Engine: configured={0} / active={1} {2}').format(ecfg.get('kind'), kind, detail))
     if paths.status_path().exists():
         st = json.loads(paths.status_path().read_text(encoding="utf-8"))
-        print(f"daemon: 最終ループ {_fmt_time(st.get('ts', 0))}")
+        print(tr('daemon: 最終ループ {0}', 'Daemon: last cycle {0}').format(_fmt_time(st.get('ts', 0))))
     if paths.error_log_path().exists():
         tail = paths.error_log_path().read_text(encoding="utf-8").strip().splitlines()[-2:]
         if tail:
-            print("最近のエラー（errors.log）:\n  " + "\n  ".join(t[:160] for t in tail))
+            print(tr('最近のエラー（errors.log）:\n  ', 'Recent errors (errors.log):\n  ') + "\n  ".join(t[:160] for t in tail))
     return 0
 
 
@@ -462,9 +498,9 @@ def cmd_list(args: argparse.Namespace) -> int:
         print(json.dumps(rows, ensure_ascii=False, indent=2))
     else:
         for r in rows:
-            print(f"{r['id']} [{r['priority']}] [{r['kind']}/{r['risk']}] {r['review_status']}/{r['deploy_status']} {r['title']}")
+            print(f"{r['id']} [{label(r['priority'])}] [{r['kind']}/{r['risk']}] {r['review_status']}/{r['deploy_status']} {r['title']}")
         if not rows:
-            print("提案はありません。tsumugi run を実行してください。")
+            print(tr('提案はありません。tsumugi run を実行してください。', 'No proposals. Run tsumugi run.'))
     return 0
 
 
@@ -475,14 +511,20 @@ def cmd_show(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
     else:
-        print(f"{data['priority']} — {data['reason']}（最大 {data['occurrences']} 件、{data['session_count']} セッション）")
-        print(f"{data['id']} [{data['kind']}/{data['risk']}] {data['title']}\n根拠: {data['rationale']}\nシグナル: {', '.join(data['evidence'])}\n状態: {data['review_status']}/{data['deploy_status']}\nリビジョン: {data['revision']}\n{data['content']}")
+        print(tr(
+            '{0} — {1}（最大 {2} 件、{3} セッション）',
+            '{0} — {1} (up to {2} records, {3} sessions)',
+        ).format(label(data['priority']), label(data['reason']), data['occurrences'], data['session_count']))
+        print(tr(
+            '{0} [{1}/{2}] {3}\n根拠: {4}\nシグナル: {5}\n状態: {6}/{7}\nリビジョン: {8}\n{9}',
+            '{0} [{1}/{2}] {3}\nRationale: {4}\nSignals: {5}\nStatus: {6}/{7}\nRevision: {8}\n{9}',
+        ).format(data['id'], data['kind'], data['risk'], data['title'], data['rationale'], ', '.join(data['evidence']), data['review_status'], data['deploy_status'], data['revision'], data['content']))
         for hit in data['matches']:
-            print(f"{hit['kind']} · {hit['path']}")
+            print(f"{label(hit['kind'])} · {hit['path']}")
         if data['conflicts']:
-            print("既存ファイルとの競合: " + ", ".join(data['conflicts']))
+            print(tr('既存ファイルとの競合: ', 'Existing file conflicts: ') + ", ".join(data['conflicts']))
         if issue:
-            print(f"実行ファイル生成保留: {issue}")
+            print(tr('実行ファイル生成保留: {0}', 'Executable generation blocked: {0}').format(issue))
         for diff in diffs.values():
             print(diff)
     return 0
@@ -497,7 +539,7 @@ def cmd_history(args: argparse.Namespace) -> int:
 
 def cmd_undo(args: argparse.Namespace) -> int:
     repo = _repo(args)
-    print("取消: " + ", ".join(undo(Store(), repo, args.id)))
+    print(tr('取消: ', 'Undone: ') + ", ".join(undo(Store(), repo, args.id)))
     return 0
 
 
@@ -507,62 +549,71 @@ def cmd_clean(args: argparse.Namespace) -> int:
     if type(days) is not int or not 1 <= days <= 3650:
         raise ValueError("retention days must be between 1 and 3650")
     count = Store().prune_events(str(repo), time.time() - days * 86400, execute=args.execute)
-    print(f"{'削除' if args.execute else '削除対象（プレビュー）'}: {count} 件 / {days} 日以前のDBイベント")
-    print("対象外: inbox、元のCopilotログ、生成済みレポート、下書き、バックアップ。物理的な完全消去ではありません。")
+    print(tr(
+        '{0}: {1} 件 / {2} 日以前のDBイベント',
+        '{0}: {1} database events older than {2} days',
+    ).format(tr('削除','Deleted') if args.execute else tr('削除対象（プレビュー）','Preview'), count, days))
+    print(tr('対象外: inbox、元のCopilotログ、生成済みレポート、下書き、バックアップ。物理的な完全消去ではありません。', 'Excluded: inbox, original Copilot logs, generated reports and drafts.'))
     return 0
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
     repo = _repo(args)
     cfg = load_config(repo)
-    print("[PASS] 設定ファイルの検証")
+    print(tr('[PASS] 設定ファイルの検証', '[PASS] Configuration validated'))
     git_top = paths.git_root(repo)
     prefix = paths.project_prefix(repo)
-    where = f"{repo}（git リポジトリ {git_top} の {prefix}/）" if prefix else str(repo)
+    where = tr('{0}（git リポジトリ {1} の {2}/）', '{0} ({2}/ in Git repository {1})').format(repo, git_top, prefix) if prefix else str(repo)
     print(f"[{'PASS' if git_top else 'WARN'}] Git: {where}")
     rows = hooks.status(repo)
     for location, installed, note in rows:
         level = "INFO" if not installed else ("PASS" if note == "OK" else "WARN")
-        print(f"[{level}] {location}: {note}")
+        print(f"[{level}] {location}: {label(note)}")
     if not any(installed and note == "OK" for _, installed, note in rows):
-        print("[WARN] 有効な収集hook設定を確認できません。tsumugi hooks status で確認してください。")
+        print(tr('[WARN] 有効な収集hook設定を確認できません。tsumugi hooks status で確認してください。', '[WARN] No active collection hooks found. Run tsumugi setup.'))
     if args.self_test:
         from .diagnostics import check_capture
         check_capture(repo)
-        print("[PASS] 一時環境で模擬イベントの収集・マスク・SQLite への取り込みを確認しました。")
-        print("[INFO] Claude Code / Copilot からの実際の受信は通常の tsumugi doctor で確認してください。")
+        print(tr('[PASS] 一時環境で模擬イベントの収集・マスク・SQLite への取り込みを確認しました。', '[PASS] Verified collection, masking and SQLite ingestion with synthetic events.'))
+        print(tr('[INFO] Claude Code / Copilot からの実際の受信は通常の tsumugi doctor で確認してください。', '[INFO] This does not verify live events from Claude Code or Copilot.'))
         return 0
     store = Store()
     ingest_all(store)
     print(f"[PASS] SQLite: {store.path}")
     count = store.count_events(str(repo))
-    print(f"[{'PASS' if count else 'WARN'}] 収集済みイベント: {count} / 最終 {_fmt_time(store.last_event_ts(str(repo)))}")
+    print(tr(
+        '[{0}] 収集済みイベント: {1} / 最終 {2}',
+        '[{0}] Saved events: {1} / Last event {2}',
+    ).format('PASS' if count else 'WARN', count, _fmt_time(store.last_event_ts(str(repo)))))
     received = store.count_events(str(repo), source="hook")
     prompts = store.count_events(str(repo), "prompt", source="hook")
     from .agentlogs import EVENT_SOURCE
 
     from_logs = sum(store.count_events(str(repo), source=s) for s in EVENT_SOURCE.values())
     level = "PASS" if received else ("INFO" if from_logs else "WARN")
-    print(f"[{level}] hook経由の受信: {received} 件（うちプロンプト {prompts} 件）")
+    print(tr('[{0}] hook経由の受信: {1} 件（うちプロンプト {2} 件）', '[{0}] Hook events: {1} (prompts {2})').format(level, received, prompts))
     if not received and from_logs:
-        print("  会話記録からの取り込みで収集しています（下を参照）。")
+        print(tr('  会話記録からの取り込みで収集しています（下を参照）。', '  Collecting from conversation logs (see below).'))
     elif not received:
-        print("  → tsumugi doctor --self-test で収集経路を確認し、Claude Code または Copilot で作業後に再確認してください。")
+        print(tr('  → tsumugi doctor --self-test で収集経路を確認し、Claude Code または Copilot で作業後に再確認してください。', '  → Run tsumugi doctor --self-test to verify collection.'))
     elif not prompts:
-        print("[INFO] hook経由のプロンプトは未確認です。入力後に受信件数を確認してください。")
+        print(tr('[INFO] hook経由のプロンプトは未確認です。入力後に受信件数を確認してください。', '[INFO] No prompt received through hooks. Check again after sending a prompt.'))
     _doctor_agent_logs(store, repo, cfg)
     for deployment in history(store, repo)['deployments']:
         if deployment['status'] in ('writing','undoing','failed'):
-            print(f"[WARN] 未完了の適用台帳: {deployment['id']} ({deployment['status']})。history と実ファイルを確認してください。")
+            print(tr(
+                '[WARN] 未完了の適用台帳: {0} ({1})。history と実ファイルを確認してください。',
+                '[WARN] Incomplete deployment {0} ({1}). Check history and files.',
+            ).format(deployment['id'], deployment['status']))
     from .engines import external_allowed, local_endpoint
     e = cfg['engine']
-    print(f"[INFO] 外部LLM送信: {'許可' if external_allowed(e) else '禁止（既定）'}")
+    print(tr('[INFO] 外部LLM送信: {0}', '[INFO] External LLM access: {0}').format(tr('許可', 'Allowed') if external_allowed(e) else tr('禁止（既定）', 'Disabled by default')))
     if e['kind'] == 'copilot-cli' or not local_endpoint(str(e['base_url'])):
-        print("[INFO] 外部エンジンの接続確認は行いません。")
+        print(tr('[INFO] 外部エンジンの接続確認は行いません。', '[INFO] Skipping external engine connection check.'))
     elif e.get('model'):
         from .engines import OpenAICompatEngine
         ok, detail = OpenAICompatEngine(e).ping()
-        print(f"[{'PASS' if ok else 'WARN'}] ローカルLLM: {detail}")
+        print(tr('[{0}] ローカルLLM: {1}', '[{0}] Local LLM: {1}').format('PASS' if ok else 'WARN', detail))
     return 0
 
 
@@ -574,7 +625,7 @@ def _doctor_agent_logs(store: Store, repo: Path, cfg: dict) -> None:
     for source in SOURCES:
         if source in enabled:
             n = store.count_events(str(repo), source=EVENT_SOURCE[source])
-            print(f"[{'PASS' if n else 'INFO'}] {LABEL[source]} の記録からの取り込み: {n} 件")
+            print(tr('[{0}] {1} の記録からの取り込み: {2} 件', '[{0}] Imported from {1} logs: {2}').format('PASS' if n else 'INFO', LABEL[source], n))
     missing = [s for s in SOURCES if s not in enabled]
     if not missing:
         return
@@ -583,19 +634,26 @@ def _doctor_agent_logs(store: Store, repo: Path, cfg: dict) -> None:
         if not info["turns"]:
             continue
         where = "、".join(sorted(info["cwds"])[:3]) or "-"
-        print(f"[WARN] {LABEL[source]} の記録に、このプロジェクトで作業したターンが {info['turns']} 件"
-              f"（{info['sessions']} セッション）ありますが、取り込んでいません。作業フォルダ: {where}")
+        print(tr(
+            '[WARN] {0} の記録に、このプロジェクトで作業したターンが {1} 件（{2} セッション）ありますが、取り込んでいません。作業フォルダ: {3}',
+            '[WARN] {0} has {1} unimported turns across {2} sessions for this project. Working directory: {3}',
+        ).format(LABEL[source], info['turns'], info['sessions'], where))
         if source == "codex":
-            print("  tsumugi は Codex の hooks に対応していないため、Codex の作業は記録からだけ取り込めます。")
+            print(tr('  tsumugi は Codex の hooks に対応していないため、Codex の作業は記録からだけ取り込めます。', '  Use log import for Codex. Codex hooks are not supported.'))
         else:
-            print("  hooks はセッションを起動したフォルダの設定から読み込まれるため、親フォルダで起動したセッションからは届きません。")
-        print(f"  → tsumugi import --{source}。常に取り込むなら .tsumugi/config.toml の [collect] に "
-              f'agent_logs = ["{source}"] を書きます。')
+            print(tr(
+                '  hooks はセッションを起動したフォルダの設定から読み込まれるため、親フォルダで起動したセッションからは届きません。',
+                '  Hooks load from the session launch directory. Check the parent project as well.',
+            ))
+        print(tr(
+            '  → tsumugi import --{0}。常に取り込むなら .tsumugi/config.toml の [collect] に agent_logs = ["{1}"] を書きます。',
+            '  → tsumugi import --{0}. To enable automatic imports, set agent_logs = ["{1}"] under [collect] in .tsumugi/config.toml.',
+        ).format(source, source))
 
 
 def cmd_config_check(args: argparse.Namespace) -> int:
     load_config(_repo(args))
-    print("[PASS] グローバル・リポジトリ設定の検証")
+    print(tr('[PASS] グローバル・リポジトリ設定の検証', '[PASS] Global and repository configuration validated.'))
     return 0
 
 
@@ -605,16 +663,18 @@ def cmd_effects(args):
     if args.json:
         print(json.dumps(data, ensure_ascii=False))
     elif not data:
-        print("比較できる直近のローカル適用はありません。")
+        print(tr('比較できる直近のローカル適用はありません。', 'No recent local deployment to compare.'))
     else:
-        print(f"適用 {data['deployment']} 前後各 {data['seconds']} 秒（参考値）")
+        print(tr('適用 {0} 前後各 {1} 秒（参考値）', 'Deployment {0} · {1} seconds on each side (descriptive only)').format(data['deployment'], data['seconds']))
         def rate(count, total):
-            return f"{count / total:.0%}（{count}/{total}）" if total else "記録なし"
+            return f"{count / total:.0%}（{count}/{total}）" if total else tr('記録なし', 'No records')
 
-        for key, title in [('before', '適用前'), ('after', '適用後')]:
+        for key, title in [('before', tr('適用前', 'Before')), ('after', tr('適用後', 'After'))]:
             item = data[key]
-            print(f"{title} 編集後の検証率 {rate(item['verified'], item['edited'])}、"
-                  f"ツール失敗率 {rate(item['failures'], item['calls'])}")
+            print(tr(
+                '{0} 編集後の検証率 {1}、ツール失敗率 {2}',
+                '{0} verification after edits {1}, tool failure rate {2}',
+            ).format(title, rate(item['verified'], item['edited']), rate(item['failures'], item['calls'])))
     return 0
 
 
@@ -622,7 +682,7 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     from .dashboard import serve
     if args.all_projects:
         if args.repo:
-            raise ValueError("--repo と --all-projects は同時に指定できません。")
+            raise ValueError(tr('--repo と --all-projects は同時に指定できません。', 'Choose either --repo or --all-projects.'))
         return serve(None, args.port, not args.no_open, all_projects=True, allow_write=args.allow_write)
     return serve(_repo(args), args.port, not args.no_open, allow_write=args.allow_write)
 
@@ -633,9 +693,9 @@ def cmd_handoff(args: argparse.Namespace) -> int:
     notes = dict(goal=args.goal, decisions=args.decision, results=args.result, steps=args.steps)
     if args.stop_auto:
         if any(notes.values()):
-            raise ValueError("停止とメモの指定は同時にできません。")
+            raise ValueError(tr('停止とメモの指定は同時にできません。', 'Cannot stop automatic updates and add notes together.'))
         stop_live(repo)
-        print("引き継ぎの自動更新を停止しました。ファイルはそのまま残ります。")
+        print(tr('引き継ぎの自動更新を停止しました。ファイルはそのまま残ります。', 'Automatic handoff updates stopped. Existing files were kept.'))
     elif args.auto:
         print(live(repo, enable=True, **notes))
     else:
@@ -681,28 +741,28 @@ def cmd_launchd(args: argparse.Namespace) -> int:
         sys.stdout.write(plist.decode("utf-8"))
         return 0
     if sys.platform != "darwin":
-        print("launchd は macOS 用です。Linux では tsumugi systemd install を使います。")
+        print(tr('launchd は macOS 用です。Linux では tsumugi systemd install を使います。', 'launchd requires macOS. Use tsumugi systemd on Linux.'))
         return 1
     target = Path.home() / "Library" / "LaunchAgents" / f"{LAUNCHD_LABEL}.plist"
     if target.exists() and target.read_bytes() != plist and not args.force:
-        print(f"内容の違うファイルが既にあります: {target}（確認してから --force で上書き）")
+        print(tr('内容の違うファイルが既にあります: {0}（確認してから --force で上書き）', 'Different file already exists at {0}. Review before overwriting with --force.').format(target))
         return 1
     paths.data_dir().mkdir(parents=True, exist_ok=True)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(plist)
     domain = f"gui/{os.getuid()}"
-    print(f"作成: {target}")
-    print(f"有効化: launchctl bootstrap {domain} {shlex.quote(str(target))}")
-    print(f"状態:   launchctl print {domain}/{LAUNCHD_LABEL}")
-    print(f"ログ:   tail -f {shlex.quote(str(paths.data_dir() / 'daemon.log'))}")
-    print(f"停止:   launchctl bootout {domain}/{LAUNCHD_LABEL}")
-    print("作り直したときは、いったん停止してから有効化し直します。")
+    print(tr('作成: {0}', 'Created: {0}').format(target))
+    print(tr('有効化: launchctl bootstrap {0} {1}', 'Enable: launchctl bootstrap {0} {1}').format(domain, shlex.quote(str(target))))
+    print(tr('状態:   launchctl print {0}/{1}', 'Status: launchctl print {0}/{1}').format(domain, LAUNCHD_LABEL))
+    print(tr('ログ:   tail -f {0}', 'Logs: tail -f {0}').format(shlex.quote(str(paths.data_dir() / 'daemon.log'))))
+    print(tr('停止:   launchctl bootout {0}/{1}', 'Stop: launchctl bootout {0}/{1}').format(domain, LAUNCHD_LABEL))
+    print(tr('作り直したときは、いったん停止してから有効化し直します。', 'After recreating the file, stop and enable the service again.'))
     return 0
 
 
 def cmd_systemd(args: argparse.Namespace) -> int:
     if args.action == "install" and sys.platform == "darwin":
-        print("macOS には systemd がありません。tsumugi launchd install を使います。")
+        print(tr('macOS には systemd がありません。tsumugi launchd install を使います。', 'Use tsumugi launchd on macOS.'))
         return 1
     package_parent = str(Path(__file__).resolve().parent.parent)
     unit = SYSTEMD_UNIT.format(
@@ -715,9 +775,12 @@ def cmd_systemd(args: argparse.Namespace) -> int:
     target = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "systemd" / "user" / "tsumugi.service"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(unit, encoding="utf-8")
-    print(f"作成: {target}")
-    print("有効化: systemctl --user daemon-reload && systemctl --user enable --now tsumugi")
-    print("ログ:   journalctl --user -u tsumugi -f")
+    print(tr('作成: {0}', 'Created: {0}').format(target))
+    print(tr(
+        '有効化: systemctl --user daemon-reload && systemctl --user enable --now tsumugi',
+        'Enable: systemctl --user daemon-reload && systemctl --user enable --now tsumugi',
+    ))
+    print(tr('ログ:   journalctl --user -u tsumugi -f', 'Logs: journalctl --user -u tsumugi -f'))
     return 0
 
 
@@ -725,12 +788,15 @@ def cmd_ci(args: argparse.Namespace) -> int:
     repo = _repo(args)
     target = repo / ".github" / "workflows" / "tsumugi-review-miner.yml"
     if target.exists() and not args.force:
-        print(f"既にあります: {target}（上書きは --force）")
+        print(tr('既にあります: {0}（上書きは --force）', 'Already exists: {0} (overwrite with --force)').format(target))
         return 1
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(CI_REVIEW_MINER, encoding="utf-8")
-    print(f"作成: {target}")
-    print("pip install の URL と secrets.COPILOT_GITHUB_TOKEN を設定してからコミットしてください。")
+    print(tr('作成: {0}', 'Created: {0}').format(target))
+    print(tr(
+        'pip install の URL と secrets.COPILOT_GITHUB_TOKEN を設定してからコミットしてください。',
+        'Configure the pip install URL and secrets.COPILOT_GITHUB_TOKEN before committing.',
+    ))
     return 0
 
 
@@ -741,148 +807,196 @@ def cmd_demo(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="tsumugi", description="Copilotとのやり取りを集めて、ハーネス（指示・スキル・hooks・CI）の改善案を作る")
+    parser = argparse.ArgumentParser(prog="tsumugi", description=tr(
+        'Copilotとのやり取りを集めて、ハーネス（指示・スキル・hooks・CI）の改善案を作る',
+        'Turn Copilot interactions into proposals for instructions, skills, hooks and CI.',
+    ))
+    parser.add_argument("--lang", choices=["ja", "en"], help="日本語 / English")
     parser.add_argument("--version", action="version", version=f"tsumugi {__version__}")
     sub = parser.add_subparsers(dest="cmd", metavar="<command>")
 
     def add(name: str, func: Any, help_text: str, repo: bool = True) -> argparse.ArgumentParser:
         p = sub.add_parser(name, help=help_text, description=help_text)
+        p.add_argument("--lang", choices=["ja", "en"], help="日本語 / English", default=argparse.SUPPRESS)
         if repo:
-            p.add_argument("--repo", help="対象リポジトリ（既定: カレントディレクトリのリポジトリ）")
+            p.add_argument("--repo", help=tr('対象リポジトリ（既定: カレントディレクトリのリポジトリ）', 'Target repository (default: current repository)'))
         p.set_defaults(func=func)
         return p
 
-    p = add("setup", cmd_setup, "クライアントを選んで収集を設定し、模擬イベントで確認")
-    p.add_argument("--client", choices=["claude-code", "copilot", "both"], help="追加する収集用 hooks")
+    p = add("setup", cmd_setup, tr('クライアントを選んで収集を設定し、模擬イベントで確認', 'Choose a client, configure collection and verify with synthetic events'))
+    p.add_argument("--client", choices=["claude-code", "copilot", "both"], help=tr('追加する収集用 hooks', 'Client for collection hooks'))
     action = p.add_mutually_exclusive_group()
-    action.add_argument("--dry-run", action="store_true", help="変更予定だけを表示（--client が必要）")
-    action.add_argument("--yes", action="store_true", help="確認を省略（--client が必要）")
+    action.add_argument("--dry-run", action="store_true", help=tr('変更予定だけを表示（--client が必要）', 'Preview changes (requires --client)'))
+    action.add_argument("--yes", action="store_true", help=tr('確認を省略（--client が必要）', 'Skip confirmation (requires --client)'))
 
-    p = add("init", cmd_init, "このリポジトリで有効にする（設定・収集hooks・VS Code用プロンプト）")
-    p.add_argument("--no-hooks", action="store_true", help="収集hooksを入れない（CIなど）")
-    p.add_argument("--user-hooks", action="store_true", help="~/.copilot/hooks にも入れる（Copilot CLI 全体）")
-    p.add_argument("--claude", action="store_true", help="Claude Code の記録用 hooks を .claude/settings.local.json に入れる")
+    p = add("init", cmd_init, tr('このリポジトリで有効にする（設定・収集hooks・VS Code用プロンプト）', 'Initialize settings, hooks and VS Code prompts'))
+    p.add_argument("--no-hooks", action="store_true", help=tr('収集hooksを入れない（CIなど）', 'Skip collection hooks'))
+    p.add_argument("--user-hooks", action="store_true", help=tr(
+        '~/.copilot/hooks にも入れる（Copilot CLI 全体）',
+        'Also install in ~/.copilot/hooks for all Copilot CLI projects',
+    ))
+    p.add_argument("--claude", action="store_true", help=tr(
+        'Claude Code の記録用 hooks を .claude/settings.local.json に入れる',
+        'Install Claude Code hooks in .claude/settings.local.json',
+    ))
 
-    p = add("hooks", cmd_hooks, "収集hooksの設定・削除・確認")
+    p = add("hooks", cmd_hooks, tr('収集hooksの設定・削除・確認', 'Manage collection hooks'))
     p.add_argument("action", choices=["install", "uninstall", "status"])
     p.add_argument("--scope", choices=["workspace", "user", "all", "claude"], default="workspace",
-                   help="workspace / user / all は Copilot 用。claude は .claude/settings.local.json（all には含めない）")
+                   help=tr(
+                       'workspace / user / all は Copilot 用。claude は .claude/settings.local.json（all には含めない）',
+                       'workspace, user and all apply to Copilot. Use claude for Claude Code.',
+                   ))
 
-    p = add("capture", cmd_capture, "（hooksから呼ばれる）イベントを1件記録", repo=False)
+    p = add("capture", cmd_capture, tr('（hooksから呼ばれる）イベントを1件記録', 'Record one event from a hook'), repo=False)
     p.add_argument("--event", required=True)
 
-    add("ingest", cmd_ingest, "記録済みイベントをストアに取り込む", repo=False)
+    add("ingest", cmd_ingest, tr('記録済みイベントをストアに取り込む', 'Ingest saved events into the database'), repo=False)
 
-    p = add("import", cmd_import, "過去の会話を取り込む（Claude Code・Codex・Copilot CLIの記録、エクスポートファイル）")
-    p.add_argument("files", nargs="*", help="VS Codeのチャットエクスポート(JSON)、--share のMarkdownなど")
+    p = add("import", cmd_import, tr('過去の会話を取り込む（Claude Code・Codex・Copilot CLIの記録、エクスポートファイル）', 'Import conversation logs from Claude Code, Codex or Copilot'))
+    p.add_argument("files", nargs="*", help=tr('VS Codeのチャットエクスポート(JSON)、--share のMarkdownなど', 'VS Code JSON export or Markdown from --share'))
     p.add_argument("--claude-code", action="store_true",
-                   help="~/.claude/projects から、このプロジェクトで作業したターンを取り込む（親フォルダで起動したセッションを含む）")
-    p.add_argument("--codex", action="store_true", help="~/.codex/sessions から同様に取り込む")
-    p.add_argument("--all-projects", action="store_true", help="--claude-code / --codex を登録済みの全プロジェクトに対して行う")
-    p.add_argument("--force", action="store_true", help="前回から変わっていない記録も読み直す")
-    p.add_argument("--copilot-sessions", action="store_true", help="~/.copilot/session-state から取り込む（実験的）")
+                   help=tr('~/.claude/projects から、このプロジェクトで作業したターンを取り込む（親フォルダで起動したセッションを含む）', 'Import project turns from ~/.claude/projects'))
+    p.add_argument("--codex", action="store_true", help=tr('~/.codex/sessions から同様に取り込む', 'Import project turns from ~/.codex/sessions'))
+    p.add_argument("--all-projects", action="store_true", help=tr(
+        '--claude-code / --codex を登録済みの全プロジェクトに対して行う',
+        'Import Claude Code or Codex logs for all registered projects',
+    ))
+    p.add_argument("--force", action="store_true", help=tr('前回から変わっていない記録も読み直す', 'Reread unchanged logs'))
+    p.add_argument("--copilot-sessions", action="store_true", help=tr('~/.copilot/session-state から取り込む（実験的）', 'Import ~/.copilot/session-state (experimental)'))
     p.add_argument("--since-days", type=int, default=30)
-    p.add_argument("--include-unknown", action="store_true", help="作業ディレクトリが不明なセッションも含める")
+    p.add_argument("--include-unknown", action="store_true", help=tr('作業ディレクトリが不明なセッションも含める', 'Include sessions with an unknown working directory'))
 
-    p = add("review-mine", cmd_review_mine, "マージ済みPRのレビューコメントを取り込む（gh が必要）")
+    p = add("review-mine", cmd_review_mine, tr('マージ済みPRのレビューコメントを取り込む（gh が必要）', 'Import review comments from merged PRs (requires gh)'))
     p.add_argument("--since-days", type=int, default=30)
     p.add_argument("--max-prs", type=int, default=40)
 
-    add("analyze", cmd_analyze, "シグナルを抽出して digest を作る")
+    add("analyze", cmd_analyze, tr('シグナルを抽出して digest を作る', 'Extract signals and create a digest'))
 
-    p = add("distill", cmd_distill, "シグナルから提案を作る")
+    p = add("distill", cmd_distill, tr('シグナルから提案を作る', 'Generate proposals from signals'))
     p.add_argument("--engine", choices=["auto", "openai", "copilot-cli", "heuristic", "vscode"])
 
-    p = add("apply", cmd_apply, "提案（.tsumugi/proposals.json）から下書き・PR・レポートを作る")
+    p = add("apply", cmd_apply, tr('提案（.tsumugi/proposals.json）から下書き・PR・レポートを作る', 'Stage or deploy proposals from .tsumugi/proposals.json'))
     p.add_argument("--mode", choices=["stage", "write", "pr"])
     selection = p.add_mutually_exclusive_group()
-    selection.add_argument("--id", action="append", help="対象の提案ID（複数指定可）")
-    selection.add_argument("--all", action="store_true", help="すべての提案を対象にする")
-    p.add_argument("--publish", action="store_true", help="PRモードでリモートへのpushを明示的に許可")
-    p.add_argument("--proposals", help="提案ファイル（既定: .tsumugi/proposals.json）")
+    selection.add_argument("--id", action="append", help=tr('対象の提案ID（複数指定可）', 'Proposal ID (repeatable)'))
+    selection.add_argument("--all", action="store_true", help=tr('すべての提案を対象にする', 'Include all proposals'))
+    p.add_argument("--publish", action="store_true", help=tr('PRモードでリモートへのpushを明示的に許可', 'Explicitly allow pushing in PR mode'))
+    p.add_argument("--proposals", help=tr('提案ファイル（既定: .tsumugi/proposals.json）', 'Proposal file (default: .tsumugi/proposals.json)'))
 
-    p = add("run", cmd_run, "取り込み→分析→提案→下書き→レポートを1回実行")
+    p = add("run", cmd_run, tr('取り込み→分析→提案→下書き→レポートを1回実行', 'Run ingestion, analysis, proposal generation, staging and reporting once'))
     p.add_argument("--engine", choices=["auto", "openai", "copilot-cli", "heuristic", "vscode"])
     p.add_argument("--mode", choices=["stage"])
 
-    add("report", cmd_report, "ハーネス設計レポートだけを作り直す")
+    add("report", cmd_report, tr('ハーネス設計レポートだけを作り直す', 'Rebuild the harness report'))
 
-    p = add("reject", lambda a: _mark(a, "rejected"), "提案を却下（次回以降は出さない）")
+    p = add("reject", lambda a: _mark(a, "rejected"), tr('提案を却下（次回以降は出さない）', 'Reject a proposal and suppress future suggestions'))
     p.add_argument("id")
-    p = add("accept", lambda a: _mark(a, "accepted"), "提案を採用済みにする")
+    p = add("accept", lambda a: _mark(a, "accepted"), tr('提案を採用済みにする', 'Approve a proposal'))
     p.add_argument("id")
 
-    p.add_argument("--revision", help="showで確認したリビジョン（変更された場合は拒否）")
+    p.add_argument("--revision", help=tr('showで確認したリビジョン（変更された場合は拒否）', 'Revision reviewed with show (reject if changed)'))
 
-    p = add("revoke", lambda a: _mark(a, "pending"), "現リビジョンの承認を取り消す（適用済みファイルは変更しない）")
+    p = add("revoke", lambda a: _mark(a, "pending"), tr('現リビジョンの承認を取り消す（適用済みファイルは変更しない）', 'Revoke approval without modifying deployed files'))
     p.add_argument("id")
-    p.add_argument("--revision", help="確認したリビジョン")
+    p.add_argument("--revision", help=tr('確認したリビジョン', 'Reviewed revision'))
 
-    p = add("list", cmd_list, "提案と状態を一覧表示")
+    p = add("list", cmd_list, tr('提案と状態を一覧表示', 'List proposals and status'))
     p.add_argument("--json", action="store_true")
-    p = add("show", cmd_show, "提案の根拠と差分を表示")
+    p = add("show", cmd_show, tr('提案の根拠と差分を表示', 'Show proposal evidence and diffs'))
     p.add_argument("id")
     p.add_argument("--json", action="store_true")
-    add("history", cmd_history, "レビューとローカル適用履歴を表示（JSON）")
-    p = add("undo", cmd_undo, "ローカル適用を取り消す（未追跡・未編集の新規ファイルのみ）")
+    add("history", cmd_history, tr('レビューとローカル適用履歴を表示（JSON）', 'Show reviews and deployment history as JSON'))
+    p = add("undo", cmd_undo, tr('ローカル適用を取り消す（未追跡・未編集の新規ファイルのみ）', 'Undo deployment of new, unchanged, untracked files'))
     p.add_argument("id")
-    p = add("clean", cmd_clean, "古いDBイベントを整理（既定はプレビュー）")
+    p = add("clean", cmd_clean, tr('古いDBイベントを整理（既定はプレビュー）', 'Prune old database events (preview by default)'))
     p.add_argument("--days", type=int)
     p.add_argument("--execute", action="store_true")
-    add("config-check", cmd_config_check, "設定の構文・型・範囲を検証（外部接続なし）")
-    p = add("doctor", cmd_doctor, "収集・設定・ローカル接続を診断")
-    p.add_argument("--self-test", action="store_true", help="一時環境で模擬イベントの収集から取り込みまでを確認")
-    p = add("examples", cmd_examples, "登録プロジェクトの適用例を一覧表示、確認、未承認で取り込み")
-    p.add_argument("--from", dest="source", help="一覧に表示された共有元のキー")
-    p.add_argument("--id", help="共有元の提案 ID")
-    p.add_argument("--add", help="プレビューの確認コードを指定して追加")
-    p.add_argument("--json", action="store_true", help="JSON で表示")
-    p = add("status", cmd_status, "記録・hooks・エンジン・常駐の状態を確認")
-    p.add_argument("--all-projects", action="store_true", help="登録プロジェクト全体の保存済み状況を表示")
-    p.add_argument("--json", action="store_true", help="全プロジェクトの状況を JSON で表示")
+    add("config-check", cmd_config_check, tr('設定の構文・型・範囲を検証（外部接続なし）', 'Validate configuration offline'))
+    p = add("doctor", cmd_doctor, tr('収集・設定・ローカル接続を診断', 'Check collection, configuration and local connectivity'))
+    p.add_argument("--self-test", action="store_true", help=tr(
+        '一時環境で模擬イベントの収集から取り込みまでを確認',
+        'Test capture and ingestion with synthetic events in a temporary environment',
+    ))
+    p = add("examples", cmd_examples, tr('登録プロジェクトの適用例を一覧表示、確認、未承認で取り込み', 'List, preview or import examples as pending proposals'))
+    p.add_argument("--from", dest="source", help=tr('一覧に表示された共有元のキー', 'Source project key from the list'))
+    p.add_argument("--id", help=tr('共有元の提案 ID', 'Source proposal ID'))
+    p.add_argument("--add", help=tr('プレビューの確認コードを指定して追加', 'Confirmation code from the preview'))
+    p.add_argument("--json", action="store_true", help=tr('JSON で表示', 'Output JSON'))
+    p = add("status", cmd_status, tr('記録・hooks・エンジン・常駐の状態を確認', 'Check records, hooks, engine and daemon'))
+    p.add_argument("--all-projects", action="store_true", help=tr('登録プロジェクト全体の保存済み状況を表示', 'Show saved status across registered projects'))
+    p.add_argument("--json", action="store_true", help=tr('全プロジェクトの状況を JSON で表示', 'Show all project statuses as JSON'))
 
-    p = add("handoff", cmd_handoff, "他のエージェント向けに .tsumugi/HANDOFF.md を作成")
-    p.add_argument("--goal", default="", help="作業目的")
-    p.add_argument("--decision", action="append", help="決定事項（複数指定可）")
-    p.add_argument("--result", action="append", help="実施結果や失敗した方法（複数指定可）")
-    p.add_argument("--next", dest="steps", action="append", help="次の作業（複数指定可）")
+    p = add("handoff", cmd_handoff, tr('他のエージェント向けに .tsumugi/HANDOFF.md を作成', 'Create .tsumugi/HANDOFF.md for another agent'))
+    p.add_argument("--goal", default="", help=tr('作業目的', 'Goal'))
+    p.add_argument("--decision", action="append", help=tr('決定事項（複数指定可）', 'Decision (repeatable)'))
+    p.add_argument("--result", action="append", help=tr('実施結果や失敗した方法（複数指定可）', 'Result or failed approach (repeatable)'))
+    p.add_argument("--next", dest="steps", action="append", help=tr('次の作業（複数指定可）', 'Next step (repeatable)'))
     mode = p.add_mutually_exclusive_group()
-    mode.add_argument("--stdout", action="store_true", help="ファイルを書かずにプレビュー")
-    mode.add_argument("--auto", action="store_true", help="HANDOFF.live.md の自動更新を開始・再開・手動更新")
-    mode.add_argument("--stop-auto", action="store_true", help="メモを残したまま自動更新を停止")
+    mode.add_argument("--stdout", action="store_true", help=tr('ファイルを書かずにプレビュー', 'Preview without writing'))
+    mode.add_argument("--auto", action="store_true", help=tr('HANDOFF.live.md の自動更新を開始・再開・手動更新', 'Start, resume or refresh HANDOFF.live.md'))
+    mode.add_argument("--stop-auto", action="store_true", help=tr('メモを残したまま自動更新を停止', 'Stop automatic updates and keep notes'))
 
-    p = add("effects", cmd_effects, "直近のローカル適用前後の検証・失敗件数を比較")
+    p = add("effects", cmd_effects, tr('直近のローカル適用前後の検証・失敗件数を比較', 'Compare verification and failure counts before and after deployment'))
     p.add_argument("--json", action="store_true")
-    p = add("dashboard", cmd_dashboard, "改善提案・差分・履歴をローカルブラウザで確認（既定は閲覧専用）")
-    p.add_argument("--all-projects", action="store_true", help="全登録プロジェクトを一覧から選択")
-    p.add_argument("--port", type=int, default=0, help="ポート（既定: 自動割当）")
-    p.add_argument("--allow-write", action="store_true", help="ローカルで承認・承認取消・新規作成・適用取消を有効化")
-    p.add_argument("--no-open", action="store_true", help="ブラウザを自動で開かない")
+    p = add("dashboard", cmd_dashboard, tr('改善提案・差分・履歴をローカルブラウザで確認（既定は閲覧専用）', 'View proposals, diffs and history locally (read-only by default)'))
+    p.add_argument("--all-projects", action="store_true", help=tr('全登録プロジェクトを一覧から選択', 'Browse all registered projects'))
+    p.add_argument("--port", type=int, default=0, help=tr('ポート（既定: 自動割当）', 'Port (default: automatic)'))
+    p.add_argument("--allow-write", action="store_true", help=tr('ローカルで承認・承認取消・新規作成・適用取消を有効化', 'Enable local approval, revocation, file creation and rollback'))
+    p.add_argument("--no-open", action="store_true", help=tr('ブラウザを自動で開かない', 'Do not open a browser'))
 
-    p = add("daemon", cmd_daemon, "常駐して定期的に取り込み・提案する", repo=False)
-    p.add_argument("--once", action="store_true", help="1回だけ回して終了")
-    p.add_argument("--interval", type=float, help="取り込み間隔（秒）")
+    p = add("daemon", cmd_daemon, tr('常駐して定期的に取り込み・提案する', 'Periodically ingest records and propose changes'), repo=False)
+    p.add_argument("--once", action="store_true", help=tr('1回だけ回して終了', 'Run once and exit'))
+    p.add_argument("--interval", type=float, help=tr('取り込み間隔（秒）', 'Ingestion interval in seconds'))
 
-    p = add("systemd", cmd_systemd, "systemd ユーザーサービスを作る", repo=False)
+    p = add("systemd", cmd_systemd, tr('systemd ユーザーサービスを作る', 'Create a systemd user service'), repo=False)
     p.add_argument("action", choices=["install", "print"])
 
-    p = add("launchd", cmd_launchd, "macOS の LaunchAgent を作る（常駐）", repo=False)
+    p = add("launchd", cmd_launchd, tr('macOS の LaunchAgent を作る（常駐）', 'Create a macOS LaunchAgent'), repo=False)
     p.add_argument("action", choices=["install", "print"])
-    p.add_argument("--force", action="store_true", help="内容の違う既存の plist を上書きする")
+    p.add_argument("--force", action="store_true", help=tr('内容の違う既存の plist を上書きする', 'Overwrite an existing plist with different content'))
 
-    p = add("ci", cmd_ci, "GitHub側で常駐させるワークフロー（レビュー指摘の収集）を作る")
+    p = add("ci", cmd_ci, tr('GitHub側で常駐させるワークフロー（レビュー指摘の収集）を作る', 'Create a GitHub workflow to collect review feedback'))
     p.add_argument("action", choices=["scaffold"])
     p.add_argument("--force", action="store_true")
 
-    p = add("demo", cmd_demo, "サンプルの会話データで一連の流れを試す", repo=False)
+    p = add("demo", cmd_demo, tr('サンプルの会話データで一連の流れを試す', 'Try the workflow with sample conversations'), repo=False)
     p.add_argument("--engine", choices=["auto", "openai", "copilot-cli", "heuristic", "vscode"], default="heuristic")
-    p.add_argument("--model", help="ローカルLLMのモデル名（engine=openai のとき）")
-    p.add_argument("--base-url", help="OpenAI互換APIのURL（既定: http://localhost:11434/v1）")
-    p.add_argument("--dir", help="デモ用ディレクトリ（既定: 一時ディレクトリ）")
+    p.add_argument("--model", help=tr('ローカルLLMのモデル名（engine=openai のとき）', 'Local model name for the OpenAI engine'))
+    p.add_argument("--base-url", help=tr('OpenAI互換APIのURL（既定: http://localhost:11434/v1）', 'OpenAI-compatible API URL (default: http://localhost:11434/v1)'))
+    p.add_argument("--dir", help=tr('デモ用ディレクトリ（既定: 一時ディレクトリ）', 'Demo directory (default: temporary directory)'))
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # Resolve language before argparse prints help, even for "dashboard --lang en --help".
+    early = argparse.ArgumentParser(prog="tsumugi", add_help=False, allow_abbrev=False)
+    early.add_argument("--lang", choices=["ja", "en"])
+    early.add_argument("--repo")
+    early.add_argument("--all-projects", action="store_true")
+    options, _ = early.parse_known_args(argv)
+    language = options.lang
+    if not language and argv[:1] == ["capture"]:
+        language = "ja"
+    if not language:
+        try:
+            root = None
+            if not options.all_projects:
+                root = Path(options.repo).resolve() if options.repo else paths.find_repo_root()
+            language = load_config(root)["general"]["language"]
+        except (OSError, ValueError, RuntimeError):
+            language = "ja"  # Keep help and config diagnostics accessible.
+    setting = override.set(options.lang)
+    ui = display.set(language)
+    try:
+        return _main(argv)
+    finally:
+        display.reset(ui)
+        override.reset(setting)
+
+
+def _main(argv):
     parser = build_parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):

@@ -12,6 +12,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .language import local
 from .inventory import Inventory
 from .normalize import is_failure
 from .textutil import (
@@ -261,9 +262,9 @@ def correction_signals(sessions: dict[str, Session], cfg: dict[str, Any], inv: I
             evidence.append(ev)
         covered = _covering_instruction(rule, inv)
         variants = list(dict.fromkeys(short(texts[i], 120) for i in members))[:5]
-        summary = f"同じ趣旨の指摘が {len(members)} 回（{len(sids)} セッション）。"
+        summary = local(cfg, '同じ趣旨の指摘が {0} 回（{1} セッション）。', 'Similar feedback occurred {0} times across {1} sessions.').format(len(members), len(sids))
         if covered:
-            summary += f" {covered} に関連する記述があるのに繰り返されています（指示が効いていない可能性）。"
+            summary += local(cfg, ' {0} に関連する記述があるのに繰り返されています（指示が効いていない可能性）。', ' It persists despite guidance in {0}.').format(covered)
         out.append(Signal(
             id=stable_id("correction", norm(rule), prefix="s-"),
             kind="correction",
@@ -304,7 +305,11 @@ def recurring_prompt_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
             id=stable_id("recurring", norm(rep), prefix="s-"),
             kind="recurring_prompt",
             title=short(rep, 60),
-            summary=f"似た依頼が {len(members)} 回（{len(sids)} セッション）。スキル化すると毎回の説明が要らなくなります。",
+            summary=local(
+                cfg,
+                '似た依頼が {0} 回（{1} セッション）。スキル化すると毎回の説明が要らなくなります。',
+                'Similar requests occurred {0} times across {1} sessions. A skill could reduce repeated explanations.',
+            ).format(len(members), len(sids)),
             count=len(members),
             sessions=sorted(sids),
             evidence=[{"session": items[i][1][:12], "time": _iso(items[i][2]), "text": short(texts[i], 160)} for i in members[:6]],
@@ -341,17 +346,21 @@ def tool_failure_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> l
         sample = short(members[0][1]["error"], 120)
         sids = {sid for sid, _ in members}
         is_verify = is_verification(head, verify) or (bool(recovered) and is_verification(recovered, verify))
-        label = f"`{head}`" if head else f"ツール {tool}"
-        summary = f"{label} が {len(members)} 回失敗（{len(sids)} セッション）。エラー例: {sample}"
+        label = f"`{head}`" if head else local(cfg, 'ツール {0}', 'Tool {0}').format(tool)
+        summary = local(
+            cfg,
+            '{0} が {1} 回失敗（{2} セッション）。エラー例: {3}',
+            '{0} failed {1} times across {2} sessions. Example: {3}',
+        ).format(label, len(members), len(sids), sample)
         if recovered:
-            summary += f" 直後に `{recovered}` で成功したケースが {rec_count} 回あります。"
+            summary += local(cfg, ' 直後に `{0}` で成功したケースが {1} 回あります。', ' The next command `{0}` succeeded {1} times.').format(recovered, rec_count)
         dims = ["tools"] + (["verification"] if is_verify else [])
         if tool == "agent":
             dims = ["observability", "cost"]
         out.append(Signal(
             id=stable_id("failure", tool, head, sig, prefix="s-"),
             kind="tool_failure",
-            title=short(f"{label} が繰り返し失敗: {sample}", 70),
+            title=short(local(cfg, '{0} が繰り返し失敗: {1}', 'Repeated failure of {0}: {1}').format(label, sample), 70),
             summary=summary,
             count=len(members),
             sessions=sorted(sids),
@@ -377,15 +386,19 @@ def permission_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> lis
         risky = bool(RISKY_HEADS.match(key))
         sids = {sid for sid, _ in members}
         advice = (
-            "危険度が高い操作です。承認を残すか、明示的に禁止して人が実行する運用を指示に書きましょう。"
+            local(cfg, '危険度が高い操作です。承認を残すか、明示的に禁止して人が実行する運用を指示に書きましょう。', 'High risk. Keep approval enabled or reserve the action for a person.')
             if risky else
-            "安全な操作なら事前許可（許可リスト）に入れて、承認待ちの中断を減らせます。"
+            local(cfg, '安全な操作なら事前許可（許可リスト）に入れて、承認待ちの中断を減らせます。', 'For safe actions, consider an allowlist to reduce interruptions.')
         )
         out.append(Signal(
             id=stable_id("permission", key, prefix="s-"),
             kind="permission_friction",
-            title=f"`{key}` の承認要求が {len(members)} 回",
-            summary=f"`{key}` の実行許可を {len(members)} 回求められました（{len(sids)} セッション）。{advice}",
+            title=local(cfg, '`{0}` の承認要求が {1} 回', '{1} approval requests for `{0}`').format(key, len(members)),
+            summary=local(
+                cfg,
+                '`{0}` の実行許可を {1} 回求められました（{2} セッション）。{3}',
+                'Permission requested for `{0}` {1} times across {2} sessions. {3}',
+            ).format(key, len(members), len(sids), advice),
             count=len(members),
             sessions=sorted(sids),
             evidence=[{"session": sid[:12], "time": _iso(p["ts"]), "text": short(p["command"] or p["tool"], 120)} for sid, p in members[:5]],
@@ -415,14 +428,21 @@ def verification_gap_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
     return [Signal(
         id=stable_id("verification-gap", prefix="s-"),
         kind="verification_gap",
-        title=f"変更の後にビルド/テストが走っていないセッション {len(gaps)}/{len(edited)}",
+        title=local(cfg, '変更の後にビルド/テストが走っていないセッション {0}/{1}', 'Sessions missing a build or test after edits: {0}/{1}').format(len(gaps), len(edited)),
         summary=(
-            f"ファイルを編集したセッション {len(edited)} 件のうち {len(gaps)} 件で、最後の編集の後に"
-            "ビルドやテストが実行されていません。終了時の自動チェックやCIでの検証を検討してください。"
+            local(
+                cfg,
+                'ファイルを編集したセッション {0} 件のうち {1} 件で、最後の編集の後にビルドやテストが実行されていません。終了時の自動チェックやCIでの検証を検討してください。',
+                'Of {0} sessions with edits, {1} lacked a build or test after the final edit. Consider an end-of-session check or CI.',
+            ).format(len(edited), len(gaps))
         ),
         count=len(gaps),
         sessions=sorted(s.id for s in gaps),
-        evidence=[{"session": s.id[:12], "time": _iso(max(ts for ts, _ in s.edits)), "text": short(", ".join(sorted({p for _, p in s.edits if p})) or "(編集)", 120)} for s in gaps[:5]],
+        evidence=[{"session": s.id[:12], "time": _iso(max(ts for ts, _ in s.edits)), "text": short(", ".join(sorted({p for _, p in s.edits if p})) or local(
+            cfg,
+            '(編集)',
+            '(edit)',
+        ), 120)} for s in gaps[:5]],
         targets=[],
         dimensions=["verification"],
         strength=len(gaps) * 1.3,
@@ -441,14 +461,21 @@ def context_pressure_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
     return [Signal(
         id=stable_id("context-pressure", prefix="s-"),
         kind="context_pressure",
-        title=f"コンテキスト圧縮 {total} 回 / 長いセッション {len(long_sessions)} 件",
+        title=local(cfg, 'コンテキスト圧縮 {0} 回 / 長いセッション {1} 件', 'Context compactions {0} / Long sessions {1}').format(total, len(long_sessions)),
         summary=(
-            "会話が長くなり文脈の圧縮が起きています。タスクの分割、繰り返し説明している内容のスキル化、"
-            "常に読み込まれる指示ファイルの肥大化を確認してください。"
+            local(
+                cfg,
+                '会話が長くなり文脈の圧縮が起きています。タスクの分割、繰り返し説明している内容のスキル化、常に読み込まれる指示ファイルの肥大化を確認してください。',
+                'Long conversations may trigger compaction. Split tasks, turn repeated instructions into skills and review the size of always-loaded files.',
+            )
         ),
         count=total + len(long_sessions),
         sessions=sids,
-        evidence=[{"session": s.id[:12], "time": _iso(s.prompts[0][0]) if s.prompts else "", "text": f"プロンプト {len(s.prompts)} 回 / 圧縮 {s.compacts} 回"} for s in (compacted + long_sessions)[:5]],
+        evidence=[{"session": s.id[:12], "time": _iso(s.prompts[0][0]) if s.prompts else "", "text": local(
+            cfg,
+            'プロンプト {0} 回 / 圧縮 {1} 回',
+            'Prompts {0} / Compactions {1}',
+        ).format(len(s.prompts), s.compacts)} for s in (compacted + long_sessions)[:5]],
         dimensions=["context", "cost"],
         strength=total * 1.0 + len(long_sessions) * 1.5,
         data={"compactions": total, "long_sessions": len(long_sessions)},
@@ -480,8 +507,12 @@ def command_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[S
             observations.append(Signal(
                 id=stable_id("observed-command", head, prefix="s-"),
                 kind="command_recurrence",
-                title=f"繰り返しの操作（{len(members)} 回）: {head}",
-                summary=f"{len(sids)} セッションで観測。対象や引数を一意に決められないため、実行手順の生成を見送りました。",
+                title=local(cfg, '繰り返しの操作（{0} 回）: {1}', 'Repeated action ({0} times): {1}').format(len(members), head),
+                summary=local(
+                    cfg,
+                    '{0} セッションで観測。対象や引数を一意に決められないため、実行手順の生成を見送りました。',
+                    'Observed in {0} sessions. The target or arguments were ambiguous, so no procedure was generated.',
+                ).format(len(sids)),
                 count=len(members), sessions=sorted(sids), evidence=[],
                 dimensions=["cost"], strength=len(members) * 0.4 + len(sids) * 0.5,
                 data={"commands": [], "is_verify": False, "report_only": True},
@@ -498,10 +529,13 @@ def command_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[S
         out.append(Signal(
             id=stable_id("commands-verify", *sorted(commands), prefix="s-"),
             kind="command_recurrence",
-            title=short("ビルド/テストをエージェントが毎回手で実行: " + ", ".join(f"`{c}`" for c in commands), 80),
+            title=short(local(cfg, 'ビルド/テストをエージェントが毎回手で実行: ', 'Repeated manual build or test: ') + ", ".join(f"`{c}`" for c in commands), 80),
             summary=(
-                f"{', '.join(commands)} が合計 {len(members)} 回（{len(sids)} セッション）実行されています。"
-                "CIで自動実行すれば、エージェントの往復とレビュー前の確認漏れを減らせます。"
+                local(
+                    cfg,
+                    '{0} が合計 {1} 回（{2} セッション）実行されています。CIで自動実行すれば、エージェントの往復とレビュー前の確認漏れを減らせます。',
+                    '{0} ran {1} times across {2} sessions. CI can reduce agent interactions and missed checks.',
+                ).format(', '.join(commands), len(members), len(sids))
             ),
             count=len(members),
             sessions=sorted(sids),
@@ -514,8 +548,12 @@ def command_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[S
         out.append(Signal(
             id=stable_id("commands", head, prefix="s-"),
             kind="command_recurrence",
-            title=f"`{example}` をエージェントが繰り返し実行（{len(members)} 回）",
-            summary=f"`{example}` が {len(members)} 回（{len(sids)} セッション）実行されています。手順としてスキルにまとめる候補です。",
+            title=local(cfg, '`{0}` をエージェントが繰り返し実行（{1} 回）', 'Agent ran `{0}` repeatedly ({1} times)').format(example, len(members)),
+            summary=local(
+                cfg,
+                '`{0}` が {1} 回（{2} セッション）実行されています。手順としてスキルにまとめる候補です。',
+                '`{0}` ran {1} times across {2} sessions. Consider documenting the steps as a skill.',
+            ).format(example, len(members), len(sids)),
             count=len(members),
             sessions=sorted(sids),
             evidence=[{"session": m[0][:12], "time": _iso(m[1]), "text": short(m[2], 120)} for m in members[:5]],
@@ -544,7 +582,11 @@ def review_feedback_signals(events: list[dict[str, Any]], cfg: dict[str, Any]) -
             id=stable_id("review", norm(rule), prefix="s-"),
             kind="review_feedback",
             title=short(rule, 60),
-            summary=f"レビューで同じ趣旨の指摘が {len(members)} 回（{len(prs)} PR）。指示ファイルにしておくとエージェントもレビューも先回りできます。",
+            summary=local(
+                cfg,
+                'レビューで同じ趣旨の指摘が {0} 回（{1} PR）。指示ファイルにしておくとエージェントもレビューも先回りできます。',
+                'Similar feedback occurred {0} times across {1} PRs. Add an instruction to address it earlier.',
+            ).format(len(members), len(prs)),
             count=len(members),
             sessions=prs,
             evidence=[{"session": items[i][1], "time": _iso(items[i][2]), "text": short(texts[i], 160)} for i in members[:5]],
@@ -563,7 +605,7 @@ def _secret_hits(event: dict[str, Any]) -> int:
     return int(extra.get("secrets", extra.get("redactions", 0)))
 
 
-def secret_signals(events: list[dict[str, Any]]) -> list[Signal]:
+def secret_signals(events: list[dict[str, Any]], cfg=None) -> list[Signal]:
     hits = [(e, _secret_hits(e)) for e in events]
     hits = [(e, n) for e, n in hits if n]
     if not hits:
@@ -573,11 +615,19 @@ def secret_signals(events: list[dict[str, Any]]) -> list[Signal]:
     return [Signal(
         id=stable_id("secrets", prefix="s-"),
         kind="secret_exposure",
-        title=f"会話やツール出力に秘密情報らしき文字列 {total} 件（保存前にマスク済み）",
-        summary="トークンや鍵がプロンプトやツール出力に現れています。秘密情報を貼らない運用、出力しない指示、hooksでの検査を検討してください。",
+        title=local(cfg, '会話やツール出力に秘密情報らしき文字列 {0} 件（保存前にマスク済み）', 'Potential secrets in conversations or tool output: {0} (masked before storage)').format(total),
+        summary=local(
+            cfg,
+            'トークンや鍵がプロンプトやツール出力に現れています。秘密情報を貼らない運用、出力しない指示、hooksでの検査を検討してください。',
+            'Tokens or keys appeared in prompts or tool output. Avoid pasting secrets, prevent disclosure and consider hook checks.',
+        ),
         count=total,
         sessions=sids,
-        evidence=[{"session": (e.get("session_id") or "")[:12], "time": _iso(float(e.get("ts") or 0)), "text": f"{e.get('event')} に {n} 件"} for e, n in hits[:5]],
+        evidence=[{"session": (e.get("session_id") or "")[:12], "time": _iso(float(e.get("ts") or 0)), "text": local(
+            cfg,
+            '{0} に {1} 件',
+            '{0}: {1}',
+        ).format(e.get('event'), n)} for e, n in hits[:5]],
         dimensions=["safety"],
         strength=2.0 + total,
         data={"redactions": total},
@@ -596,6 +646,6 @@ def extract_signals(events: list[dict[str, Any]], cfg: dict[str, Any], inv: Inve
     signals += context_pressure_signals(sessions, cfg)
     signals += command_signals(sessions, cfg)
     signals += review_feedback_signals(events, cfg)
-    signals += secret_signals(events)
+    signals += secret_signals(events, cfg)
     signals.sort(key=lambda s: s.strength, reverse=True)
     return signals[: int(cfg["analysis"].get("max_signals", 12))], stats

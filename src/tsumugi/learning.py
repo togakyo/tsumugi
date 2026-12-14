@@ -2,6 +2,7 @@
 import json
 import re
 
+from .language import local
 from . import insights
 from .examples import candidates, improved, intact, trend
 from .lifecycle import history, revision
@@ -76,13 +77,16 @@ def observations(repo, store, cfg):
     return results
 
 
-def hints_for(signals, records):
+def hints_for(signals, records, cfg=None):
     hints = {}
     for sig in signals:
         exact = next((r for r in records if sig.id in r['signals']), None)
         related = exact or next((r for r in records if set(sig.dimensions).intersection(r['dimensions'])), None)
         if related:
-            scope = '同じシグナル' if exact else '共通の観点'
-            hints[sig.id] = (f"{scope}で適用済みの {related['kind']}（{related['id']}）"
-                             f" · {trend(related['rates'])}。因果関係は未確認。既存ルールとの重複を避ける。")
+            scope = local(cfg, '同じシグナル', 'Same signal') if exact else local(cfg, '共通の観点', 'Shared dimension')
+            hints[sig.id] = (local(
+                cfg,
+                '{0}で適用済みの {1}（{2}） · {3}。因果関係は未確認。既存ルールとの重複を避ける。',
+                '{0} · Previously applied {1} ({2}) · {3}. Causality is unconfirmed. Avoid duplicating existing rules.',
+            ).format(scope, related['kind'], related['id'], trend(related['rates'], cfg)))
     return hints

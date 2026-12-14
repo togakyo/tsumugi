@@ -29,9 +29,14 @@ def _q(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def draft_text(p, ja, en):
+    # Switching the UI language must never change an approved file.
+    return en if p.language == 'en' else ja
+
+
 def _provenance(p: Proposal, date: str) -> str:
     ev = ", ".join(p.evidence) or "-"
-    return f"<!-- tsumugi {date}: {p.id} / engine={p.engine} / evidence={ev} / レビューしてからマージしてください -->"
+    return draft_text(p, '<!-- tsumugi {0}: {1} / engine={2} / evidence={3} / レビューしてからマージしてください -->', '<!-- tsumugi {0}: {1} / engine={2} / evidence={3} / Review before merging -->').format(date, p.id, p.engine, ev)
 
 
 def target_paths(p: Proposal, cfg: dict[str, Any]) -> list[str]:
@@ -108,31 +113,30 @@ def render_claude_hook(p: Proposal, date: str) -> str:
     snippet = json.dumps({"hooks": {event: [group]}}, ensure_ascii=False, indent=2)
     fence = _fence(snippet)
 
-    lines = [_provenance(p, date), "", f"# hook の下書き（Claude Code）: {p.title}", ""]
+    lines = [_provenance(p, date), "", draft_text(p, '# hook の下書き（Claude Code）: {0}', '# Claude Code hook draft: {0}').format(p.title), ""]
     for part in (p.rationale, p.content):
         if part and part.strip():
             lines += [part.strip(), ""]
     lines += [
-        "このファイルを置いても hook は動きません。内容とコマンドを確認してから、下の `hooks` を手でマージしてください。",
+        draft_text(p, 'このファイルを置いても hook は動きません。内容とコマンドを確認してから、下の `hooks` を手でマージしてください。', 'This draft is inactive. Review the command before manually merging the hooks below.'),
         "",
-        "1. チームで共有するなら `.claude/settings.json`、自分だけなら `.claude/settings.local.json` を開く。",
-        f"2. `hooks.{event}` の配列がなければ作り、下の要素を追加する（既存の要素は残す）。",
-        "3. Claude Code を起動し直してから、`/hooks` で登録されたことを確かめる。",
+        draft_text(p, '1. チームで共有するなら `.claude/settings.json`、自分だけなら `.claude/settings.local.json` を開く。', '1. Open `.claude/settings.json` for shared settings or `.claude/settings.local.json` for personal settings.'),
+        draft_text(p, '2. `hooks.{0}` の配列がなければ作り、下の要素を追加する（既存の要素は残す）。', '2. Create the `hooks.{0}` array if needed and append the entry below. Keep existing entries.').format(event),
+        draft_text(p, '3. Claude Code を起動し直してから、`/hooks` で登録されたことを確かめる。', '3. Restart Claude Code and verify registration with `/hooks`.'),
         "",
-        f"- イベント: `{event}`（Copilot の `{p.hook['event']}` に相当）",
+        draft_text(p, '- イベント: `{0}`（Copilot の `{1}` に相当）', '- Event: `{0}` (Copilot equivalent: `{1}`)').format(event, p.hook['event']),
     ]
     if "matcher" in group:
-        lines.append(f"- 対象のツール: `{group['matcher']}`（ファイルを編集するツール）")
+        lines.append(draft_text(p, '- 対象のツール: `{0}`（ファイルを編集するツール）', '- Target tools: `{0}` (file edits)').format(group['matcher']))
     lines += [
-        f"- コマンド: `{p.hook['command']}`（tsumugi は実行も検証もしていません）",
-        f"- タイムアウト: {timeout} 秒",
+        draft_text(p, '- コマンド: `{0}`（tsumugi は実行も検証もしていません）', '- Command: `{0}` (not run or verified by tsumugi)').format(p.hook['command']),
+        draft_text(p, '- タイムアウト: {0} 秒', '- Timeout: {0} seconds').format(timeout),
         "",
         f"{fence}json",
         snippet,
         fence,
         "",
-        "コマンドが終了コード 2 を返すと、イベントによっては Claude Code の動作が止まります"
-        "（PreToolUse ではツールの実行、Stop では作業の終了がブロックされる）。",
+        draft_text(p, 'コマンドが終了コード 2 を返すと、イベントによっては Claude Code の動作が止まります（PreToolUse ではツールの実行、Stop では作業の終了がブロックされる）。', 'Exit code 2 may block tool use on PreToolUse or prevent completion on Stop.'),
     ]
     return "\n".join(lines) + "\n"
 
@@ -160,24 +164,30 @@ def render_workflow_aw(p: Proposal, date: str) -> str:
         outputs = 'safe-outputs:\n  create-issue:\n    title-prefix: "[tsumugi] "\n    labels: [tsumugi]\n    max: 1\n'
     else:
         outputs = "safe-outputs:\n  add-comment:\n    max: 1\n"
+    billing = draft_text(p, "組織課金のCopilotを使う場合。使えない環境では COPILOT_GITHUB_TOKEN を設定",
+                         "For organization billing. Otherwise set COPILOT_GITHUB_TOKEN.")
     front = (
         "---\n"
         f"description: {_q(p.title)}\n"
         f"{on}"
         "permissions:\n  contents: read\n  pull-requests: read\n  issues: read\n"
-        "  copilot-requests: write  # 組織課金のCopilotを使う場合。使えない環境では COPILOT_GITHUB_TOKEN を設定\n"
+        f"  copilot-requests: write  # {billing}\n"
         "engine: copilot\n"
         "network:\n  allowed:\n    - defaults\n"
         f"{tools}{outputs}"
         "timeout-minutes: 20\n"
         "---\n"
     )
-    body = (
-        f"{_provenance(p, date)}\n"
-        "<!-- gh aw compile で .lock.yml を生成してからコミットしてください -->\n\n"
-        f"# {p.title}\n\n{_safe_task(wf['task'])}\n\n"
-        "## 守ること\n- 秘密情報を出力しない\n- 許可されたコマンド以外を実行しない\n- 分からないことは推測せず、報告に「要確認」として書く\n"
+    compile_note = draft_text(p, "gh aw compile で .lock.yml を生成してからコミットしてください",
+                              "Run gh aw compile to generate .lock.yml before committing.")
+    rules = draft_text(
+        p,
+        "## 守ること\n- 秘密情報を出力しない\n- 許可されたコマンド以外を実行しない\n- 分からないことは推測せず、報告に「要確認」として書く\n",
+        "## Constraints\n- Never disclose secrets.\n- Run only allowed commands.\n"
+        "- Flag uncertain details for review instead of guessing.\n",
     )
+    body = (f"{_provenance(p, date)}\n<!-- {compile_note} -->\n\n"
+            f"# {p.title}\n\n{_safe_task(wf['task'])}\n\n{rules}")
     return front + body
 
 
@@ -208,8 +218,9 @@ def render_workflow_actions(p: Proposal, date: str) -> str:
             "        env:\n          GH_TOKEN: ${{ github.token }}\n"
             f'        run: gh issue create --title {_q("[tsumugi] " + p.title)} --body-file "$RUNNER_TEMP/result.md"\n'
         )
+    review = draft_text(p, "レビューしてからマージしてください", "Review before merging")
     return (
-        f"# tsumugi {date}: {p.id} / evidence={', '.join(p.evidence)} / レビューしてからマージしてください\n"
+        f"# tsumugi {date}: {p.id} / evidence={', '.join(p.evidence)} / {review}\n"
         f"name: {_q('tsumugi: ' + p.title)}\n{on}{perms}"
         f"concurrency:\n  group: tsumugi-{p.slug}-${{{{ github.ref }}}}\n  cancel-in-progress: true\n"
         "jobs:\n  copilot:\n    runs-on: ubuntu-latest\n    timeout-minutes: 20\n    steps:\n"

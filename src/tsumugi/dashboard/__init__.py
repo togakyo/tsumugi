@@ -8,10 +8,12 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
 from .. import paths
+from ..config import load_config
+from ..language import tr
 from ..service import ProjectIndex, ReadService, UnknownProposal
 
 STATIC = Path(__file__).parent / 'static'
-ASSETS = {'/': ('index.html','text/html; charset=utf-8'), '/app.js': ('app.js','text/javascript; charset=utf-8'), '/style.css': ('style.css','text/css; charset=utf-8')}
+ASSETS = {'/language.js': ('language.js','text/javascript; charset=utf-8'), '/': ('index.html','text/html; charset=utf-8'), '/app.js': ('app.js','text/javascript; charset=utf-8'), '/style.css': ('style.css','text/css; charset=utf-8')}
 
 
 def create_server(repo, port=0, *, all_projects=False, allow_write=False):
@@ -24,6 +26,7 @@ def create_server(repo, port=0, *, all_projects=False, allow_write=False):
         if not repo.is_dir() or root is None or (root != repo and str(repo) not in paths.load_registry()):
             raise ValueError("dashboard requires a Git repository root or a registered Git subproject")
         single = ReadService(repo)
+    language = load_config(None if all_projects else repo)['general']['language']
     token = secrets.token_urlsafe(32)
     csrf = secrets.token_urlsafe(32) if allow_write else None
 
@@ -63,7 +66,10 @@ def create_server(repo, port=0, *, all_projects=False, allow_write=False):
                 return self.json(400, {'error':'invalid request target'})
             if parsed.path in ASSETS and not parsed.query:
                 filename, mime = ASSETS[parsed.path]
-                return self.respond(200, (STATIC/filename).read_bytes(), mime)
+                content = (STATIC/filename).read_bytes()
+                if filename == 'index.html' and language == 'en':
+                    content = content.replace(b'<html lang="ja">', b'<html lang="en">', 1)
+                return self.respond(200, content, mime)
             if not hmac.compare_digest(self.headers.get('Authorization','').encode(), ('Bearer '+token).encode()):
                 return self.json(401, {'error':'dashboard token required'})
             try:
@@ -147,8 +153,9 @@ def create_server(repo, port=0, *, all_projects=False, allow_write=False):
 def serve(repo, port=0, open_browser=True, *, all_projects=False, allow_write=False):
     server, token = create_server(repo, port, all_projects=all_projects, allow_write=allow_write)
     url = f'http://127.0.0.1:{server.server_port}/#{token}'
-    print(('操作可能' if allow_write else '閲覧専用')+' dashboard（URLは共有しないでください）:', url, flush=True)
-    print('終了: Ctrl+C', flush=True)
+    print(tr('操作可能', 'Writable') if allow_write else tr('閲覧専用', 'Read-only'),
+          tr('dashboard（URLは共有しないでください）:', 'dashboard (keep this URL private)'), url, flush=True)
+    print(tr('終了: Ctrl+C', 'Press Ctrl+C to stop'), flush=True)
     try:
         if open_browser:
             webbrowser.open(url)

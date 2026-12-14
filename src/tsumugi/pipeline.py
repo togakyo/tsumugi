@@ -11,6 +11,7 @@ from typing import Any, Callable
 
 from . import inventory, paths
 from .config import load_config
+from .language import english, local, tr
 from .distill import build_digest, distill
 from .engines import make_engine
 from .gitops import open_proposal_pr
@@ -40,17 +41,17 @@ def analyze(repo: Path, store: Store, cfg: dict[str, Any] | None = None) -> Anal
     cfg = cfg or load_config(repo)
     since = time.time() - float(cfg["analysis"]["lookback_days"]) * 86400
     events = store.events(str(repo), since)
-    inv = inventory.scan(repo)
+    inv = inventory.scan(repo, cfg)
     signals, stats = extract_signals(events, cfg, inv)
     work = paths.repo_work_dir(repo)
     from .learning import hints_for, observations
-    hints = hints_for(signals, observations(repo, store, cfg))
+    hints = hints_for(signals, observations(repo, store, cfg), cfg)
     (work / "signals.json").write_text(
         json.dumps({"generated": time.time(), "stats": stats, "signals": [s.to_dict() for s in signals]}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
     (work / "digest.md").write_text(build_digest(signals, stats, inv, repo.name, cfg, hints=hints), encoding="utf-8")
-    (work / "proposal-schema.json").write_text(schema_json() + "\n", encoding="utf-8")
+    (work / "proposal-schema.json").write_text(schema_json(cfg) + "\n", encoding="utf-8")
     return Analysis(repo, cfg, inv, signals, stats, hints)
 
 
@@ -75,7 +76,7 @@ def propose(analysis: Analysis, store: Store, engine_kind: str | None = None,
             progress: Callable[..., None] | None = None) -> tuple[list[Proposal], list[dict[str, Any]], str]:
     # A first event may arrive well before a pattern is detectable.
     if not analysis.signals and (engine_kind or analysis.cfg["engine"]["kind"]) != "vscode":
-        return [], [], "未実行"
+        return [], [], local(analysis.cfg, "未実行", "Not run")
     engine, kind = make_engine(analysis.cfg["engine"], engine_kind)
     if kind == "vscode":
         return [], [], "vscode"
@@ -127,7 +128,7 @@ def save_proposals(repo: Path, proposals: list[Proposal], engine_label: str) -> 
 def load_proposals(repo: Path, cfg: dict[str, Any], path: Path | None = None) -> tuple[list[Proposal], list[str], str]:
     path = path or paths.repo_work_dir(repo) / "proposals.json"
     if not path.exists():
-        return [], [f"{path} がありません"], ""
+        return [], [tr("{0} がありません", "Missing file: {0}").format(path)], ""
     text = path.read_text(encoding="utf-8")
     proposals, errors = load_proposals_file(text, Redactor(cfg))
     try:
@@ -143,6 +144,19 @@ def load_proposals(repo: Path, cfg: dict[str, Any], path: Path | None = None) ->
 
 
 def pr_body(analysis: Analysis, proposals: list[Proposal], engine_label: str) -> str:
+    if english(analysis.cfg):
+        rows = "\n".join(
+            f"| {p.id} | {p.kind} | {', '.join(target_paths(p, analysis.cfg)) or 'Report only'} | {p.risk} | {p.title} |"
+            for p in proposals
+        )
+        st = analysis.stats
+        return (
+            "tsumugi generated these drafts from Copilot activity. Review them before merging.\n\n"
+            f"- Sessions {st.get('sessions', 0)} / Prompts {st.get('prompts', 0)} / Failures {st.get('failures', 0)}\n"
+            f"- Engine: {engine_label}\n- Details: `{analysis.cfg['outputs']['report_path']}`\n\n"
+            "| ID | Type | Output | Risk | Title |\n|---|---|---|---|---|\n" + rows +
+            "\n\nRaw conversation logs stay local. Review hooks and workflows carefully because they run commands.\n"
+        )
     rows = "\n".join(
         f"| {p.id} | {PROPOSAL_LABEL.get(p.kind, p.kind)} | {', '.join(target_paths(p, analysis.cfg)) or '（レポートのみ）'} | {p.risk} | {p.title} |"
         for p in proposals
@@ -171,7 +185,7 @@ def report_only(analysis: Analysis, proposals: list[Proposal], engine_label: str
 def report_saved(analysis: Analysis, store: Store) -> str:
     repo = analysis.repo
     if not (paths.repo_work_dir(repo) / "proposals.json").exists():
-        return report_only(analysis, [], "未実行")
+        return report_only(analysis, [], local(analysis.cfg, "未実行", "Not run"))
     proposals, errors, label = load_proposals(repo, analysis.cfg)
     if errors:
         raise ValueError("; ".join(errors))
@@ -233,7 +247,7 @@ def apply(analysis: Analysis, store: Store, proposals: list[Proposal], engine_la
                               "blocked": blocked, "proposals": [p.id for p in selected]}
     completed: set[str] = set()
     if mode != 'stage' and require_approval and blocked:
-        result.update(files=[], proposals=[], written=[], skipped=[], note='承認・安全性チェックのためバッチ全体を中止')
+        result.update(files=[], proposals=[], written=[], skipped=[], note=local(cfg, '承認・安全性チェックのためバッチ全体を中止', 'Batch stopped by approval or safety checks'))
         return result
     if mode == "write":
         owners = {rel: (p.fingerprint(), state_for(store, repo, p, cfg)["revision"]) for p in selected for rel in by_proposal[p.fingerprint()]}
@@ -242,9 +256,9 @@ def apply(analysis: Analysis, store: Store, proposals: list[Proposal], engine_la
         result.update(written=written, skipped=skipped, deployment_id=op, created=created)
     elif mode == "pr":
         if not files:
-            result.update(pr="", note="ファイルを伴う提案がないため、PRは作りませんでした。")
+            result.update(pr="", note=local(cfg, "ファイルを伴う提案がないため、PRは作りませんでした。", "No files to propose. No PR created."))
         else:
-            title = f"tsumugi: ハーネス改善の提案 {len(selected)} 件（{date}）"
+            title = local(cfg, "tsumugi: ハーネス改善の提案 {0} 件（{1}）", "tsumugi: {0} harness proposals ({1})").format(len(selected), date)
             result.update(open_proposal_pr(repo, files, title,
                           "Generated drafts. Review all changes before merging. Raw evidence stays local.",
                           base=str(cfg["outputs"].get("pr_base", "")), push=publish,

@@ -20,7 +20,8 @@ from pathlib import Path
 
 from . import paths
 from .policy import safe_target, write_new
-from .templates import DISTILL_PROMPT_FILE, DISTILL_SKILL_FILE
+from .language import english, tr
+from .templates import DISTILL_PROMPT_FILE, DISTILL_SKILL_FILE, DISTILL_PROMPT_EN, DISTILL_SKILL_EN
 
 # PascalCase events are understood by the VS Code Local harness and, in "VS Code compatible"
 # form (snake_case payloads), by the Copilot runtime as well.
@@ -84,7 +85,7 @@ def ensure_excludes(repo_root: Path, entries: list[str] | None = None) -> None:
         return
     prefix = paths.project_prefix(repo_root)
     if "\n" in prefix or "\r" in prefix:
-        raise ValueError("Git の除外設定に改行を含むフォルダ名は使えません。")
+        raise ValueError(tr('Git の除外設定に改行を含むフォルダ名は使えません。', 'Git exclusions cannot contain newlines in directory names.'))
     # Only the project name is literal. Keep globs in the hook filenames.
     prefix = "".join("\\" + ch if ch in "\\*?[]" else ch for ch in prefix)
     wanted = [f"/{prefix}/{e.lstrip('/')}" if prefix else e for e in (entries or EXCLUDES)]
@@ -92,7 +93,7 @@ def ensure_excludes(repo_root: Path, entries: list[str] | None = None) -> None:
     proc = subprocess.run(["git", "rev-parse", "--git-path", "info/exclude"], cwd=root,
                           capture_output=True, text=True)
     if proc.returncode or not proc.stdout.strip():
-        raise ValueError(f"Git の除外設定の場所を確認できません: {root}")
+        raise ValueError(tr('Git の除外設定の場所を確認できません: {0}', 'Cannot locate Git exclusions for {0}').format(root))
     exclude = root / proc.stdout.rstrip("\n")
     exclude.parent.mkdir(parents=True, exist_ok=True)
     current = exclude.read_text(encoding="utf-8").splitlines() if exclude.exists() else []
@@ -108,10 +109,16 @@ def _json_content(events):
     return json.dumps(hook_config(events), ensure_ascii=False, indent=2) + "\n"
 
 
+DISTILL_FILES_EN = {
+    ".github/prompts/tsumugi-distill.prompt.md": DISTILL_PROMPT_EN,
+    ".github/skills/tsumugi-distill/SKILL.md": DISTILL_SKILL_EN,
+}
+
+
 def _workspace_contents(with_distill=True):
     files = {rel: _json_content(events) for rel, events in WORKSPACE_FILES.items()}
     if with_distill:
-        files.update(DISTILL_FILES)
+        files.update(DISTILL_FILES_EN if english() else DISTILL_FILES)
     return files
 
 
@@ -136,6 +143,8 @@ def _check_existing(root, files):
             continue
         if target.is_file():
             existing = target.read_bytes()
+            if rel in DISTILL_FILES and existing in (DISTILL_FILES[rel].encode(), DISTILL_FILES_EN[rel].encode()):
+                continue
             if existing == content.encode("utf-8") or _matches_capture_alias(existing, content):
                 continue
         raise ValueError(f"existing hook/prompt differs: {target}; back up and review manually")
@@ -157,9 +166,9 @@ def check_project_install(repo: Path, *, workspace: bool, claude: bool) -> list[
         result = subprocess.run(["git", "--literal-pathspecs", "ls-files", "--", *targets],
                                 cwd=repo, text=True, capture_output=True)
         if result.returncode:
-            raise ValueError("Git の追跡状態を確認できません。")
+            raise ValueError(tr('Git の追跡状態を確認できません。', 'Cannot check Git tracking status.'))
         if result.stdout:
-            raise ValueError(f"ローカル用のファイルが Git で追跡されています: {result.stdout.splitlines()[0]}")
+            raise ValueError(tr('ローカル用のファイルが Git で追跡されています: {0}', 'Local files are tracked by Git: {0}').format(result.stdout.splitlines()[0]))
     return targets[1:]
 
 
@@ -241,11 +250,16 @@ def _read_claude_settings(path: Path) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (ValueError, OSError) as exc:
-        raise ValueError(f"{path} を JSON として読めません（{exc}）。手で直してから再実行してください。") from exc
+        raise ValueError(tr(
+            '{0} を JSON として読めません（{1}）。手で直してから再実行してください。',
+            'Cannot parse {0} as JSON ({1}). Fix the file and try again.',
+        ).format(path, exc)) from exc
     hooks = data.get("hooks", {}) if isinstance(data, dict) else None
     if not isinstance(hooks, dict) or not all(isinstance(v, list) for v in hooks.values()):
-        raise ValueError(f"{path} の形が想定と違います（トップレベルと hooks はオブジェクト、各イベントは配列）。"
-                         "手で直してから再実行してください。")
+        raise ValueError(tr(
+            '{0} の形が想定と違います（トップレベルと hooks はオブジェクト、各イベントは配列）。手で直してから再実行してください。',
+            'Invalid structure in {0}. The root and hooks must be objects and each event must be an array.',
+        ).format(path))
     return data
 
 

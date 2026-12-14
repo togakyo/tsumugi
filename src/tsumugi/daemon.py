@@ -9,6 +9,7 @@ import traceback
 from pathlib import Path
 from typing import Any, Callable
 
+from .language import tr
 from . import paths
 from .config import load_config
 from .ingest import ingest_all
@@ -24,12 +25,12 @@ def is_due(store: Store, repo: str, cfg: dict[str, Any], now: float | None = Non
     last = store.last_run(repo)
     last_ts = last["ts"] if last else 0.0
     if last and now - last_ts < float(dcfg.get("cycle_hours", 24)) * 3600:
-        return False, "前回の実行から時間が経っていません"
+        return False, tr('前回の実行から時間が経っていません', 'Waiting for the next cycle')
     new_prompts = store.count_events(repo, "prompt", since_ts=last_ts)
     need = int(dcfg.get("min_new_prompts", 10))
     if new_prompts < need:
-        return False, f"新しいプロンプト {new_prompts}/{need}"
-    return True, f"新しいプロンプト {new_prompts}"
+        return False, tr('新しいプロンプト {0}/{1}', 'New prompts {0}/{1}').format(new_prompts, need)
+    return True, tr('新しいプロンプト {0}', 'New prompts {0}').format(new_prompts)
 
 
 def run_daemon(interval: float | None = None, once: bool = False, log: Callable[[str], None] = print) -> int:
@@ -37,7 +38,7 @@ def run_daemon(interval: float | None = None, once: bool = False, log: Callable[
     try:
         fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        log("tsumugi daemon は既に動いています。")
+        log(tr('tsumugi daemon は既に動いています。', 'tsumugi daemon is already running.'))
         lock_file.close()
         return 1
     stop = {"flag": False}
@@ -48,14 +49,14 @@ def run_daemon(interval: float | None = None, once: bool = False, log: Callable[
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
     store = Store()
-    log(f"tsumugi daemon 開始（データ: {paths.data_dir()}）")
+    log(tr('tsumugi daemon 開始（データ: {0}）', 'Starting tsumugi daemon (data: {0})').format(paths.data_dir()))
     while True:
         status: dict[str, Any] = {"ts": time.time(), "cycles": []}
         try:
             stats = ingest_all(store)
             status["ingest"] = stats
             if stats.get("inserted"):
-                log(f"取り込み: {stats['inserted']} 件")
+                log(tr('取り込み: {0} 件', 'Imported: {0}').format(stats['inserted']))
             for repo in paths.load_registry():
                 if not Path(repo).is_dir():
                     continue
@@ -65,21 +66,24 @@ def run_daemon(interval: float | None = None, once: bool = False, log: Callable[
                     if not due:
                         status["cycles"].append({"repo": repo, "ran": False, "reason": reason})
                         continue
-                    log(f"{repo}: 提案サイクルを実行（{reason}）")
+                    log(tr('{0}: 提案サイクルを実行（{1}）', '{0}: running proposal cycle ({1})').format(repo, reason))
                     with repo_lock(Path(repo)):
                         result = run_cycle(Path(repo), store, mode="stage")
                     status["cycles"].append({"repo": repo, "ran": True, "result": {k: v for k, v in result.items() if k != "log"}})
-                    log(f"{repo}: シグナル {result.get('signals')} 件 / 提案 {len(result.get('proposals', []))} 件 / {result.get('mode')}")
+                    log(tr(
+                        '{0}: シグナル {1} 件 / 提案 {2} 件 / {3}',
+                        '{0}: signals {1} / proposals {2} / {3}',
+                    ).format(repo, result.get('signals'), len(result.get('proposals', [])), result.get('mode')))
                 except Exception as exc:
                     status["cycles"].append({"repo": repo, "ran": False, "error": str(exc)})
-                    log(f"{repo}: エラー: {exc}")
+                    log(tr('{0}: エラー: {1}', '{0}: error: {1}').format(repo, exc))
                 finally:
                     warning = refresh_live(Path(repo), store)
                     if warning:
                         log(f"{repo}: {warning}")
         except Exception:  # noqa: BLE001 - keep the daemon alive
             status["error"] = traceback.format_exc()[-2000:]
-            log("エラー: " + status["error"])
+            log(tr('エラー: ', 'Error: ') + status["error"])
         paths.status_path().write_text(json.dumps(status, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
         if once or stop["flag"]:
             break
@@ -91,5 +95,5 @@ def run_daemon(interval: float | None = None, once: bool = False, log: Callable[
             break
     lock_file.close()
     store.close()
-    log("tsumugi daemon 停止")
+    log(tr('tsumugi daemon 停止', 'tsumugi daemon stopped'))
     return 0

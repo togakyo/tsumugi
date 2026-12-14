@@ -7,6 +7,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .language import local
+
 
 def read_frontmatter(text: str) -> tuple[dict[str, str], str]:
     if not text.startswith("---"):
@@ -127,7 +129,7 @@ def _read(path: Path) -> str:
         return ""
 
 
-def scan(repo_root: Path) -> Inventory:
+def scan(repo_root: Path, cfg=None) -> Inventory:
     root = Path(repo_root)
     inv = Inventory(repo=str(root))
     rel = lambda p: str(p.relative_to(root))  # noqa: E731
@@ -137,7 +139,11 @@ def scan(repo_root: Path) -> Inventory:
         text = _read(ci)
         inv.copilot_instructions = {"path": rel(ci), "lines": text.count("\n") + 1, "chars": len(text), "text": text}
         if len(text) > 12000 or text.count("\n") > 300:
-            inv.warnings.append({"dimension": "context", "message": f"{rel(ci)} が長大です（{len(text)}文字）。長い指示は守られにくくなります。"})
+            inv.warnings.append({"dimension": "context", "message": local(
+                cfg,
+                '{0} が長大です（{1}文字）。長い指示は守られにくくなります。',
+                '{0} is long ({1} characters). Shorter guidance is easier to follow.',
+            ).format(rel(ci), len(text))})
     for name in ("AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md", "GEMINI.md"):
         if (root / name).is_file():
             inv.agents_md.append(name)
@@ -155,7 +161,11 @@ def scan(repo_root: Path) -> Inventory:
         meta, body = read_frontmatter(text)
         inv.instructions.append({"path": rel(path), "apply_to": meta.get("applyTo", ""), "chars": len(body), "text": body})
         if not meta.get("applyTo"):
-            inv.warnings.append({"dimension": "context", "message": f"{rel(path)} に applyTo がありません（どのファイルに効くか不明確）。"})
+            inv.warnings.append({"dimension": "context", "message": local(
+                cfg,
+                '{0} に applyTo がありません（どのファイルに効くか不明確）。',
+                '{0} has no applyTo scope.',
+            ).format(rel(path))})
 
     for skills_dir in (".github/skills", ".claude/skills", ".agents/skills"):
         for path in sorted((root / skills_dir).glob("*/SKILL.md")):
@@ -164,7 +174,11 @@ def scan(repo_root: Path) -> Inventory:
             meta, _ = read_frontmatter(_read(path))
             inv.skills.append({"path": rel(path), "name": meta.get("name", path.parent.name), "description": meta.get("description", "")})
             if not meta.get("description"):
-                inv.warnings.append({"dimension": "context", "message": f"{rel(path)} に description がありません（いつ使うかをモデルが判断できない）。"})
+                inv.warnings.append({"dimension": "context", "message": local(
+                    cfg,
+                    '{0} に description がありません（いつ使うかをモデルが判断できない）。',
+                    '{0} has no description to guide selection.',
+                ).format(rel(path))})
 
     for path in sorted((root / ".github" / "prompts").glob("*.prompt.md")):
         if path.name == "tsumugi-distill.prompt.md":
@@ -204,38 +218,46 @@ def scan(repo_root: Path) -> Inventory:
             "runs_tests": bool(re.search(r"ctest|make (test|check)|pytest|gtest|cmake --build|ninja|colcon test|bazel test|npm test|cargo test", text)),
         })
         if uses_copilot and "timeout-minutes" not in text:
-            inv.warnings.append({"dimension": "cost", "message": f"{rel(path)} はCopilotを使うのに timeout-minutes がありません。"})
+            inv.warnings.append({"dimension": "cost", "message": local(
+                cfg,
+                '{0} はCopilotを使うのに timeout-minutes がありません。',
+                '{0} uses Copilot without timeout-minutes.',
+            ).format(rel(path))})
 
     for mcp in (".vscode/mcp.json", ".github/copilot/mcp.json", ".copilot/mcp-config.json", ".mcp.json"):
         if (root / mcp).is_file():
             inv.mcp.append(mcp)
 
     if not inv.copilot_instructions and not inv.instructions and not inv.agents_md:
-        inv.warnings.append({"dimension": "context", "message": "リポジトリ用の指示ファイルがありません。"})
+        inv.warnings.append({"dimension": "context", "message": local(cfg, 'リポジトリ用の指示ファイルがありません。', 'No repository instructions found.')})
     if not any(not h.get("tsumugi") for h in inv.hooks):
-        inv.warnings.append({"dimension": "observability", "message": "チームで共有するhooksがありません（危険な操作の検査や監査ログがない）。"})
+        inv.warnings.append({"dimension": "observability", "message": local(
+            cfg,
+            'チームで共有するhooksがありません（危険な操作の検査や監査ログがない）。',
+            'No shared hooks for checks or audit logs.',
+        )})
     return inv
 
 
-def summary_text(inv: Inventory, max_chars: int = 1500) -> str:
+def summary_text(inv: Inventory, max_chars: int = 1500, cfg=None) -> str:
     lines = []
     if inv.copilot_instructions:
         ci = inv.copilot_instructions
-        lines.append(f"- {ci['path']}（{ci['lines']}行）")
+        lines.append(local(cfg, '- {0}（{1}行）', '- {0} ({1} lines)').format(ci['path'], ci['lines']))
     for name in inv.agents_md:
         lines.append(f"- {name}")
     for item in inv.instructions:
-        lines.append(f"- {item['path']}（applyTo: {item['apply_to'] or 'なし'}）")
+        lines.append(local(cfg, '- {0}（applyTo: {1}）', '- {0} (applyTo: {1})').format(item['path'], item['apply_to'] or local(cfg, 'なし', 'none')))
     for item in inv.skills:
         lines.append(f"- skill {item['name']}: {item['description'][:60]}")
     for item in inv.hooks:
         if not item.get("tsumugi"):
             lines.append(f"- hook {item['path']}: {', '.join(item['events'])}")
     for item in inv.workflows:
-        tag = "Copilot使用" if item["uses_copilot"] else "通常"
+        tag = local(cfg, 'Copilot使用', 'Uses Copilot') if item["uses_copilot"] else local(cfg, '通常', 'Standard')
         lines.append(f"- workflow {item['path']}（{item['kind']}, {tag}）")
-    text = "\n".join(lines) or "- （ハーネス関連ファイルなし）"
+    text = "\n".join(lines) or local(cfg, '- （ハーネス関連ファイルなし）', '- No harness files found')
     if inv.copilot_instructions:
         excerpt = inv.copilot_instructions.get("text", "")[:600]
-        text += "\n\n既存の copilot-instructions.md（冒頭）:\n" + excerpt
+        text += local(cfg, '\n\n既存の copilot-instructions.md（冒頭）:\n', '\nFirst lines of copilot-instructions.md:\n') + excerpt
     return text[:max_chars]

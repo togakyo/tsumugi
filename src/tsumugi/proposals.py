@@ -36,8 +36,17 @@ SCHEMA_EXAMPLE: dict[str, Any] = {
 }
 
 
-def schema_json() -> str:
-    return json.dumps(SCHEMA_EXAMPLE, ensure_ascii=False, indent=2)
+def schema_json(cfg=None) -> str:
+    from .language import english
+    schema = SCHEMA_EXAMPLE
+    if english(cfg):
+        schema = dict(schema, language="en", title="Short title", rationale="One or two sentences with counts and sessions",
+                      apply_to="File glob for instructions only, e.g. src/**/*.cpp",
+                      content="Markdown. Use imperative bullets for instructions and steps for skills.",
+                      workflow=dict(schema["workflow"], schedule="daily | weekly (for schedule triggers)",
+                                    task="CI task for Copilot in Markdown", bash_allow=["Allowed command, e.g. make test"]),
+                      hook=dict(schema["hook"], command="Command to run"))
+    return json.dumps(schema, ensure_ascii=False, indent=2)
 
 
 @dataclass
@@ -56,6 +65,7 @@ class Proposal:
     workflow: dict[str, Any] = field(default_factory=dict)
     hook: dict[str, Any] = field(default_factory=dict)
     id: str = ""
+    language: str = "ja"
 
     def __post_init__(self) -> None:
         if not self.id:
@@ -65,7 +75,11 @@ class Proposal:
         return stable_id(self.kind, self.slug, norm(self.title), length=16)
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        fields = asdict(self)
+        # Keep existing Japanese proposal revisions byte-for-byte compatible.
+        if self.language == "ja":
+            fields.pop("language")
+        return fields
 
 
 def _clean_slug(value: Any, kind: str, title: str) -> str:
@@ -165,6 +179,7 @@ def from_dict(data: dict[str, Any], engine: str = "llm", redactor: Redactor | No
         engine = redactor.redact(engine)[0]
     return Proposal(
         kind=kind,
+        language="en" if data.get("language") == "en" else "ja",
         title=title,
         slug=_clean_slug(slug_value, kind, title),
         content=content,

@@ -1,5 +1,31 @@
 # tsumugi（紡ぎ）
 
+**日本語 / English** · 既定は日本語です。ダッシュボード右上の言語メニューで表示を切り替えられます。選択は開いている画面だけに反映されます。
+
+Choose **English** in the dashboard header, or use `--lang en` for one command. Run `tsumugi --lang en --help` to see all commands in English. Use `--lang ja` to switch back.
+
+```bash
+tsumugi dashboard --lang en
+tsumugi dashboard --all-projects --lang ja
+tsumugi run --lang en
+tsumugi handoff --lang en --stdout
+```
+
+プロジェクトの既定値は `.tsumugi/config.toml` の既存の `[general]` で変更します。全プロジェクト一覧にはグローバル設定を使います。初回の `init` や `setup` で `--lang en` を指定すると、新規設定にも英語を記録します。
+
+To keep English for a project, edit the existing section in `.tsumugi/config.toml`. The all-projects dashboard starts in the global language. A new configuration created by `init` or `setup` uses the selected language.
+
+```toml
+[general]
+language = "en"  # ja | en
+```
+
+既存の提案・会話・手書きメモ・差分は原文を保持します。新規の提案には生成時の言語を記録し、表示の切替で承認済みの出力が変わらないようにしています。既存の VS Code 用プロンプトは上書きしません。
+
+Saved proposals, user notes and diffs keep their original text. Switching the interface does not change approved output or overwrite installed VS Code prompts.
+
+## 概要
+
 Claude Code や GitHub Copilot とのやり取りを手元で集め、**エージェント向けの指示文・スキル・hooks・CIでCopilotを使うワークフロー**の下書きと、**ハーネス設計レポート**を自動で作るツールです。
 
 - 「同じ指摘を何度もしている」→ 指示ファイル（`.github/instructions/*.instructions.md`）

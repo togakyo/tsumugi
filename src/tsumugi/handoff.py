@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 
+from .language import label, local, tr
 from . import paths
 from .store import Store
 from .policy import repo_lock
@@ -16,7 +17,7 @@ from .redact import Redactor
 from .service import ReadService
 
 
-def _git_summary(repo: Path) -> str:
+def _git_summary(repo: Path, cfg) -> str:
     def git(*args):
         return subprocess.run(
             ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", *args],
@@ -27,19 +28,22 @@ def _git_summary(repo: Path) -> str:
         head = git("rev-parse", "--short=12", "HEAD")
         status = git("status", "--porcelain=v1", "-z", "--no-renames", "--", ".")
     except (OSError, subprocess.TimeoutExpired):
-        return "Git の状態を取得できませんでした。"
+        return local(cfg, 'Git の状態を取得できませんでした。', 'Could not read Git status.')
     if status.returncode:
-        return "Git の状態を取得できませんでした。"
-    commit = head.stdout.strip().decode("ascii", "replace") if not head.returncode else "未コミット"
+        return local(cfg, 'Git の状態を取得できませんでした。', 'Could not read Git status.')
+    commit = head.stdout.strip().decode("ascii", "replace") if not head.returncode else local(cfg, '未コミット', 'No commits')
     records = [p[:2] for p in status.stdout.split(b"\0") if p]
     untracked = records.count(b"??")
-    return (f"HEAD {commit} ／ 対象フォルダの変更 {len(records) - untracked} 件 ／ "
-            f"未追跡 {untracked} 件（ディレクトリ単位を含む）")
+    return (local(
+        cfg,
+        'HEAD {0} ／ 対象フォルダの変更 {1} 件 ／ 未追跡 {2} 件（ディレクトリ単位を含む）',
+        'HEAD {0} / Changes in scope {1} / Untracked {2} (including directories)',
+    ).format(commit, len(records) - untracked, untracked))
 
 
 def _sections(repo, snapshot, cfg, goal, decisions, results, steps):
     if paths.git_root(repo) is None:
-        raise ValueError("Git プロジェクトを指定してください。")
+        raise ValueError(local(cfg, 'Git プロジェクトを指定してください。', 'Choose a Git project.'))
     overview = snapshot["overview"]
     redactor = Redactor(cfg)
     now = datetime.now().astimezone()
@@ -49,26 +53,37 @@ def _sections(repo, snapshot, cfg, goal, decisions, results, steps):
         text = re.sub(r"https?://\S+", "[URL]", text, flags=re.I)
         return " ".join(text.split()).replace("<", "＜").replace(">", "＞")[:500]
 
-    lines = [f"# 引き継ぎ — {clean(repo.name)}", "", now.isoformat(timespec="seconds"),
-             "", "## 作業目的", "", clean(goal) or "未記入"]
-    for title, notes in (("決定事項", decisions), ("実施結果・失敗した方法", results), ("次の作業", steps)):
+    lines = [local(cfg, '# 引き継ぎ — {0}', '# Handoff — {0}').format(clean(repo.name)), "", now.isoformat(timespec="seconds"),
+             "", local(cfg, '## 作業目的', '## Goal'), "", clean(goal) or local(cfg, '未記入', 'Not specified')]
+    for title, notes in ((local(
+        cfg,
+        '決定事項',
+        'Decisions',
+    ), decisions), (local(cfg, '実施結果・失敗した方法', 'Results and failed approaches'), results), (local(cfg, '次の作業', 'Next steps'), steps)):
         lines.extend(["", "## " + title, ""])
-        lines.extend("- " + clean(item) for item in notes or ["未記入"])
+        lines.extend("- " + clean(item) for item in notes or [local(cfg, '未記入', 'Not specified')])
 
     notes = "\n".join(lines) + "\n"
-    lines = ["- " + _git_summary(repo),
-                  f"- 記録 {overview['events']} 件 ／ 入力 {overview['prompts']} 件",
-                  f"- 収集は{overview['health']}。{overview['advice']}",
-                  f"- 提案 {overview['proposal_count']} 件、未承認 {overview['pending']} 件",
-                  f"- 適用履歴のうち適用済み {sum(d['status'] == 'applied' for d in snapshot['history']['deployments'])} 件、"
-                  f"未完了 {len(overview['incomplete'])} 件",
-                  "", "## 確認候補（最大5件）", ""]
+    lines = ["- " + _git_summary(repo, cfg),
+                  local(cfg, '- 記録 {0} 件 ／ 入力 {1} 件', '- Events {0} / Prompts {1}').format(overview['events'], overview['prompts']),
+                  local(cfg, '- 収集は{0}。{1}', '- Collection · {0}. {1}').format(label(overview['health'], cfg), label(overview['advice'], cfg)),
+                  local(cfg, '- 提案 {0} 件、未承認 {1} 件', '- Proposals {0}, pending {1}').format(overview['proposal_count'], overview['pending']),
+                  local(
+                      cfg,
+                      '- 適用履歴のうち適用済み {0} 件、未完了 {1} 件',
+                      '- Deployments {0}, incomplete {1}',
+                  ).format(sum((d['status'] == 'applied' for d in snapshot['history']['deployments'])), len(overview['incomplete'])),
+                  "", local(cfg, '## 確認候補（最大5件）', '## Items to review (up to five)'), ""]
     candidates = [r for r in snapshot["proposals"] if r["priority"] != "参考情報"]
     for row in candidates[:5]:
-        lines.append(f"- {row['priority']} · {clean(row['title'])} — `tsumugi show {row['id']}`")
+        lines.append(f"- {label(row['priority'], cfg)} · {clean(row['title'])} — `tsumugi show {row['id']}`")
     if not candidates:
-        lines.append("確認候補なし。")
-    lines.extend(["", "提案は未決定の候補です。対象フォルダで `git status --short -- .` と `tsumugi list` を確認してください。", ""])
+        lines.append(local(cfg, '確認候補なし。', 'No items to review.'))
+    lines.extend(["", local(
+        cfg,
+        '提案は未決定の候補です。対象フォルダで `git status --short -- .` と `tsumugi list` を確認してください。',
+        'These proposals are pending decisions. Check `git status --short -- .` and `tsumugi list` in the project.',
+    ), ""])
     return notes, "\n".join(lines)
 
 
@@ -76,7 +91,7 @@ def handoff(repo: Path, *, goal="", decisions=(), results=(), steps=(), preview=
     service = ReadService(repo)
     with service.snapshot() as (store, cfg):
         notes, summary = _sections(repo, service.dashboard_locked(store, cfg), cfg, goal, decisions, results, steps)
-        content = notes + "\n## 保存時の状態\n\n" + summary
+        content = notes + local(cfg, '\n## 保存時の状態\n\n', '\n## Status at handoff\n\n') + summary
         if preview:
             return content
         directory = paths.repo_work_dir(repo)
@@ -89,7 +104,7 @@ def handoff(repo: Path, *, goal="", decisions=(), results=(), steps=(), preview=
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(content)
             return str(target)
-    raise ValueError("既存の引き継ぎファイルを保護しました。時間を置いて再実行してください。")
+    raise ValueError(tr('既存の引き継ぎファイルを保護しました。時間を置いて再実行してください。', 'Existing handoff preserved. Try again later.'))
 
 
 LIVE_NAME = 'HANDOFF.live.md'
@@ -98,12 +113,12 @@ _BOUNDARY = b'<!-- tsumugi:auto:v1 -->\n'
 
 def _read_live(target):
     if target.is_symlink() or not target.is_file() or target.stat().st_size > 1024 * 1024:
-        raise ValueError("自動引き継ぎファイルが見つからないか、安全に更新できません。")
+        raise ValueError(tr('自動引き継ぎファイルが見つからないか、安全に更新できません。', 'Automatic handoff file is missing or cannot be updated safely.'))
     content = target.read_bytes()
     prefix, _, block = content.partition(_BOUNDARY)
     signature, _, generated = block.partition(b'\n')
     if content.count(_BOUNDARY) != 1 or signature != _signature(generated):
-        raise ValueError("自動生成部分に変更があります。既存ファイルを退避してから --auto を再実行してください。")
+        raise ValueError(tr('自動生成部分に変更があります。既存ファイルを退避してから --auto を再実行してください。', 'Generated content was edited. Back up the file before running --auto again.'))
     return content, prefix, generated
 
 
@@ -123,7 +138,11 @@ def live(repo: Path, *, enable=False, goal="", decisions=(), results=(), steps=(
         if not enable or target.exists() or target.is_symlink():
             old, prefix, generated = _read_live(target)
             if goal or decisions or results or steps:
-                raise ValueError("既存のメモは保護されています。HANDOFF.live.md の上部を直接編集してください。")
+                raise ValueError(local(
+                    cfg,
+                    '既存のメモは保護されています。HANDOFF.live.md の上部を直接編集してください。',
+                    'Existing notes are protected. Edit the top of HANDOFF.live.md directly.',
+                ))
         notes, summary = _sections(service.repo, service.dashboard_locked(store, cfg), cfg,
                                    goal, decisions, results, steps)
         body = summary.encode()
@@ -132,9 +151,9 @@ def live(repo: Path, *, enable=False, goal="", decisions=(), results=(), steps=(
                 store.set_meta(key, 'on')
             return target
         if old is None:
-            prefix = (notes + "\nここまでが手書き欄です。以下は自動更新されます。\n\n").encode()
+            prefix = (notes + local(cfg, '\nここまでが手書き欄です。以下は自動更新されます。\n\n', '\nEnd of manual notes. Content below updates automatically.\n\n')).encode()
         now = datetime.now().astimezone().isoformat(timespec='seconds')
-        generated = f"## 自動更新 {now}\n\n".encode() + body
+        generated = local(cfg, '## 自動更新 {0}\n\n', '## Automatic update {0}\n\n').format(now).encode() + body
         content = prefix + _BOUNDARY + _signature(generated) + b'\n' + generated
         with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as tmp:
             temp = Path(tmp.name)
@@ -146,7 +165,7 @@ def live(repo: Path, *, enable=False, goal="", decisions=(), results=(), steps=(
                     os.link(temp, target)
                 else:
                     if _read_live(target)[0] != old:
-                        raise ValueError("更新中にメモが編集されました。次回に再試行します。")
+                        raise ValueError(local(cfg, '更新中にメモが編集されました。次回に再試行します。', 'Notes changed during the update. Will retry next time.'))
                     os.replace(temp, target)
             finally:
                 temp.unlink(missing_ok=True)
@@ -173,7 +192,7 @@ def refresh_live(repo, store=None):
         if store.get_meta('handoff-auto:' + str(repo.resolve())) == 'on':
             live(repo)
     except Exception:
-        return "HANDOFF.live.md を更新できませんでした。tsumugi handoff --auto で状態を確認してください。"
+        return tr('HANDOFF.live.md を更新できませんでした。tsumugi handoff --auto で状態を確認してください。', 'Could not update HANDOFF.live.md. Run tsumugi handoff --auto.')
     finally:
         if own and store is not None:
             store.close()

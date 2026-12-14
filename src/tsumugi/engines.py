@@ -12,6 +12,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from .language import tr
+
 
 class EngineError(RuntimeError):
     pass
@@ -134,7 +136,7 @@ class OpenAICompatEngine:
 
     def complete(self, system: str, user: str) -> str:
         if not self.model:
-            raise EngineError("engine.model が未設定です（例: ollama list で表示されるモデル名）")
+            raise EngineError(tr('engine.model が未設定です（例: ollama list で表示されるモデル名）', 'engine.model is missing. See ollama list for model names.'))
         body: dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -159,7 +161,7 @@ class OpenAICompatEngine:
                     continue
                 raise EngineError(f"HTTP {exc.code}: {detail}") from exc
             except (urllib.error.URLError, OSError, ValueError) as exc:
-                raise EngineError(f"{self.base_url} に接続できません: {exc}") from exc
+                raise EngineError(tr('{0} に接続できません: {1}', 'Could not connect to {0}: {1}').format(self.base_url, exc)) from exc
         else:  # pragma: no cover
             raise EngineError("no response")
         try:
@@ -187,11 +189,11 @@ class CopilotCliEngine:
 
     def ping(self, timeout: float = 3.0) -> tuple[bool, str]:
         path = shutil.which(self.binary)
-        return (bool(path), path or f"{self.binary} が見つかりません")
+        return (bool(path), path or tr('{0} が見つかりません', '{0} not found').format(self.binary))
 
     def complete(self, system: str, user: str) -> str:
         if not shutil.which(self.binary):
-            raise EngineError(f"{self.binary} が見つかりません（npm install -g @github/copilot）")
+            raise EngineError(tr('{0} が見つかりません（npm install -g @github/copilot）', '{0} not found (npm install -g @github/copilot)').format(self.binary))
         cmd = [self.binary, "-s", "--no-ask-user", "--deny-tool=shell, write", "--disable-builtin-mcps"]
         if self.model:
             cmd += ["--model", self.model]

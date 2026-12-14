@@ -54,9 +54,20 @@ class DashboardTest(TsumugiTestCase):
         self.assertIn(b'tsumugi',body)
         self.assertEqual(h['Cache-Control'],'no-store')
         self.assertIn("frame-ancestors 'none'",h['Content-Security-Policy'])
-        for path in ['/app.js','/style.css']:
+        self.assertIn(b'<html lang="ja">', body)
+        self.assertIn(b'id="language"', body)
+        for path in ['/app.js','/language.js','/style.css']:
             self.assertEqual(self.request(path,auth=False)[0],200)
         self.assertEqual(self.server.server_address[0],'127.0.0.1')
+
+    def test_english_display_from_repository(self):
+        self.stop()
+        (self.repo / '.tsumugi/config.toml').write_text('[general]\nlanguage = "en"\n')
+        self.server, self.token = create_server(self.repo)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.assertIn(b'<html lang="en">', self.request('/', auth=False)[2])
+        self.assertEqual(self.request('/api/dashboard', auth=False)[0], 401)
 
     def test_registered_subproject_has_its_own_dashboard(self):
         sub = self.repo / "comp"
