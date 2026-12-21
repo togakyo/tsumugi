@@ -21,6 +21,8 @@ SIGNALS = [
          data=dict(rule=RULE, variants=[RULE, 'ログ出力はprintfじゃなくてLOG_INFOマクロでお願いします'], covered_by='')),
     dict(id='s-0000bbbb', kind='tool_failure', title='make test', summary='', count=3, sessions=[], evidence=[],
          data=dict(tool='Bash', command_head='make test', error_sample='', recovered_with='', recovered_count=0)),
+    dict(id='s-0000cccc', kind='routine_followup', title='', summary='', count=12, sessions=[], evidence=[],
+         data={'continue': 12, 'verify': 0, 'vcs': 0, 'prompts': 16, 'examples': ['続けて']}),
 ]
 
 
@@ -34,8 +36,9 @@ class RecurrenceTest(TsumugiTestCase):
         self.log_rule = Proposal('instruction', 'Use LOG_INFO', 'log-info', '- LOG_INFO を使う', evidence=['s-0000aaaa'])
         self.ctest = Proposal('instruction', 'Use ctest', 'use-ctest', '- ctest を使う', evidence=['s-0000bbbb'])
         self.design = Proposal('instruction', 'Initial design', 'design', '- 設計に従う')
+        self.keep_going = Proposal('instruction', 'Keep going', 'keep-going', '- 確認せずに進める', evidence=['s-0000cccc'])
         self.write_signals(SIGNALS)
-        save_proposals(self.repo, [self.log_rule, self.ctest, self.design], 'heuristic')
+        save_proposals(self.repo, [self.log_rule, self.ctest, self.design, self.keep_going], 'heuristic')
         self.now = time.time()
         self.pivot = self.now - 10 * DAY
 
@@ -136,3 +139,20 @@ class RecurrenceTest(TsumugiTestCase):
         op = self.deploy(self.ctest)
         perform(self.service, 'undo', op, '')
         self.assertEqual(self.measure(), [])
+
+    def test_approvals_are_measured_and_do_not_dilute_other_rates(self):
+        self.deploy(self.keep_going)
+        self.prompts(-5 * DAY, 4, lambda n: ['READMEを更新して', '続けて', '進めてください', 'OK'])
+        self.prompts(+2 * DAY, 4, lambda n: ['READMEを更新して', 'テストを追加して'])
+        item = self.measure()[0]
+        self.assertEqual((item['signal'], item['verdict']), ('routine_followup', 'improving'))
+        self.assertEqual((item['before']['count'], item['before']['base'], item['after']['count']), (12, 16, 0))
+        self.deploy(self.log_rule)
+        self.store.conn.execute('DELETE FROM events')
+        self.store.conn.commit()
+        # The same corrections, but the user only nudges the agent afterwards: still 3 of 4 real prompts.
+        self.prompts(-5 * DAY, 4, lambda n: [RULE if n < 3 else 'READMEを更新して'])
+        self.prompts(+2 * DAY, 4, lambda n: [RULE if n < 3 else 'READMEを更新して', '続けて', '続けて', 'OK'])
+        rule = {r['proposal']: r for r in self.measure()}[self.log_rule.id]
+        self.assertEqual((rule['before']['base'], rule['after']['base'], rule['after']['count']), (4, 4, 3))
+        self.assertEqual(rule['verdict'], 'not_improving')

@@ -12,7 +12,7 @@ from typing import Any
 from .language import local
 from .lifecycle import history
 from .signals import _directive_items, _legacy_start, build_sessions
-from .textutil import directive_sentences, keyword_sim, keywords, sentences, shell_head
+from .textutil import directive_sentences, followup_kind, keyword_sim, keywords, sentences, shell_head
 
 WINDOW = 14 * 86400
 HORIZON = 90 * 86400  # deployments older than this are no longer measured
@@ -41,7 +41,7 @@ def basis(signal: dict[str, Any]) -> dict[str, Any] | None:
         return dict(kind=kind, tool=data.get("tool") or "?", head=_h(data.get("command_head") or ""))
     elif kind == "permission_friction":
         return dict(kind=kind, key=_h(data.get("key") or ""))
-    elif kind == "verification_gap":
+    elif kind in ("verification_gap", "routine_followup"):
         return dict(kind=kind)
     else:
         return None  # repeated commands keep running after a skill or CI is added; not a recurrence
@@ -96,7 +96,9 @@ def _similar(text: str, keysets: list[list[str]], threshold: float, mode: str) -
 
 def _count(item: dict[str, Any], events: list[dict[str, Any]], cfg: dict[str, Any]) -> dict[str, Any]:
     sessions = build_sessions(events)
-    prompts = sum(len(s.prompts) for s in sessions.values())
+    # Approvals and nudges are not counted as prompts, so a user who stops correcting and only says
+    # "continue" does not make a correction look rarer.
+    prompts = sum(not followup_kind(text) for s in sessions.values() for _, text in s.prompts)
     kind, hits, base, unit = item["kind"], [], prompts, "prompts"
     if kind == "correction":
         hits = [sid for sent, sid, _ in _directive_items(sessions) if _similar(sent, item["keys"], 0.5, "overlap")]
@@ -132,6 +134,9 @@ def _count(item: dict[str, Any], events: list[dict[str, Any]], cfg: dict[str, An
                 head = shell_head(p["command"], 2) if p["command"] else ""
                 if _h(head or p["tool"] or "?") == item["key"]:
                     hits.append(s.id)
+    elif kind == "routine_followup":
+        hits = [s.id for s in sessions.values() for _, text in s.prompts if followup_kind(text)]
+        base = sum(len(s.prompts) for s in sessions.values())
     elif kind == "verification_gap":
         from .insights import _rates
         rates = _rates(events, cfg["analysis"]["verify_patterns"])
@@ -185,6 +190,7 @@ VERDICTS = {"improving": ("✓ 改善傾向", "✓ Improving"), "not_improving":
 METRICS = {"correction": ("同じ指摘", "Same correction"), "review_feedback": ("同じレビュー指摘", "Same review comment"),
            "recurring_prompt": ("同じ依頼", "Same request"), "tool_failure": ("失敗", "Failures"),
            "permission_friction": ("承認要求", "Approval requests"),
+           "routine_followup": ("確認・継続だけの指示", "Prompts that only approve or continue"),
            "verification_gap": ("検証なしの編集セッション", "Edited sessions without verification")}
 UNITS = {"prompts": ("プロンプト", "prompts"), "reviews": ("レビューコメント", "review comments"),
          "runs": ("実行", "runs"), "tool_calls": ("ツール呼び出し", "tool calls"),

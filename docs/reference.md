@@ -112,6 +112,7 @@ The daemon ingests records every two minutes. For a repository whose last cycle 
 | Context pressure | Context compaction or long sessions | Finding (split tasks, make skills) |
 | Secrets | Tokens and keys found by masking before storage (email addresses, IP addresses and values that are plain words are masked but not counted) | Finding |
 | Review feedback | The same point repeated in PR review comments | Instruction file |
+| Approve-or-continue prompts | At least 5 prompts, 10% of all, across 2+ sessions that only approve or nudge ("OK", "continue", "go ahead"), only ask to test or build, or only ask to commit or push. They are typical of a tired user or an accepted AI-suggested prompt, and are not treated as requests (no skill) or corrections | "Keep going without asking" instruction: ask only before hard-to-undo steps, test unasked, commit when tests pass |
 
 The harness design report also scores seven dimensions: context, tools and permissions, verification, human in the loop, cost, observability and safety (configurable). Sample: [examples/HARNESS_REPORT.sample.md](examples/HARNESS_REPORT.sample.md) (from an older version; hook and CI files are now held back as drafts). Details: [DESIGN.md](DESIGN.md) (Japanese).
 
@@ -135,6 +136,7 @@ The harness design report also scores seven dimensions: context, tools and permi
 - Hooks do not include response text. A transcript is read for reference only when its path is provided (the format is not a public API).
 - Hooks are loaded only from the folder the agent was started in. For sessions started in a parent folder, import session logs instead.
 - Rule-based drafts quote the developer's wording as-is; rewriting it as an instruction is left to the LLM or a person.
+- An AI-suggested prompt you accept looks exactly like one you typed: hooks and session logs carry only the text. tsumugi therefore judges by content, setting aside prompts that only approve, continue, test or commit. A suggested prompt with real content is treated as your own request.
 - Non-interactive options of the `copilot-cli` engine may change between Copilot CLI versions.
 - Linux and macOS only (hook commands assume `sh`). On Windows, use WSL.
 

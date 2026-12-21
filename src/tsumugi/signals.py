@@ -22,6 +22,7 @@ from .textutil import (
     containment,
     directive_sentences,
     error_signature,
+    followup_kind,
     glob_for,
     keywords,
     norm,
@@ -235,7 +236,7 @@ def _directive_items(sessions: dict[str, Session]) -> list[tuple[str, str, float
     items = []
     for sess in sessions.values():
         for ts, text in sess.prompts:
-            if text.lstrip().startswith("/tsumugi"):
+            if text.lstrip().startswith("/tsumugi") or followup_kind(text) == "continue":
                 continue
             for sent in directive_sentences(text):
                 items.append((sent, sess.id, ts))
@@ -286,8 +287,8 @@ def recurring_prompt_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
     items = []
     for sess in sessions.values():
         for ts, text in sess.prompts:
-            if text.lstrip().startswith("/tsumugi"):
-                continue
+            if text.lstrip().startswith("/tsumugi") or followup_kind(text):
+                continue  # approvals and routine follow-ups are not requests worth a skill
             sents = sentences(text)
             directives = directive_sentences(text)
             if sents and len(directives) * 2 >= len(sents):
@@ -598,6 +599,36 @@ def review_feedback_signals(events: list[dict[str, Any]], cfg: dict[str, Any]) -
     return out
 
 
+def followup_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[Signal]:
+    """Many prompts that only approve, nudge on, ask for a test or a commit: the agent stops too often."""
+    items = [(followup_kind(text), sess.id, ts, text) for sess in sessions.values() for ts, text in sess.prompts]
+    items = [item for item in items if item[0]]
+    prompts = sum(len(sess.prompts) for sess in sessions.values())
+    sids = {item[1] for item in items}
+    if (len(items) < max(5, int(cfg["analysis"]["min_cluster_size"])) or len(sids) < int(cfg["analysis"]["min_sessions"])
+            or len(items) * 10 < prompts):
+        return []
+    counts = Counter(item[0] for item in items)
+    examples = [short(t, 60) for t, _ in Counter(item[3].strip() for item in items).most_common(4)]
+    return [Signal(
+        id=stable_id("routine-followup", prefix="s-"),
+        kind="routine_followup",
+        title=local(cfg, '確認・継続だけの指示が {0} 回（{1} セッション）', 'Prompts that only approve or continue: {0} in {1} sessions').format(len(items), len(sids)),
+        summary=local(
+            cfg,
+            'プロンプト {0} 件のうち {1} 件が「{2}」のような続行・承認・定型の指示でした（続行 {3} 件・テストや確認 {4} 件・コミットなど {5} 件）。エージェントが確認のために止まりすぎている可能性があります。',
+            '{1} of {0} prompts were like "{2}": approving, continuing or routine (continue {3}, test or check {4}, commit and the like {5}). The agent may be stopping too often to ask.',
+        ).format(prompts, len(items), examples[0], counts["continue"], counts["verify"], counts["vcs"]),
+        count=len(items),
+        sessions=sorted(sids),
+        evidence=[{"session": sid[:12], "time": _iso(ts), "text": short(text, 80)} for _, sid, ts, text in items[:5]],
+        dimensions=["hitl", "cost"],
+        strength=len(items) * 0.3 + len(sids) * 0.5,
+        data={"continue": counts["continue"], "verify": counts["verify"], "vcs": counts["vcs"],
+              "prompts": prompts, "examples": examples},
+    )]
+
+
 def _secret_hits(event: dict[str, Any]) -> int:
     """Masked credentials in an event; emails and addresses are masked too but are not secrets.
     Events stored before the kinds were recorded only have the total."""
@@ -647,5 +678,6 @@ def extract_signals(events: list[dict[str, Any]], cfg: dict[str, Any], inv: Inve
     signals += command_signals(sessions, cfg)
     signals += review_feedback_signals(events, cfg)
     signals += secret_signals(events, cfg)
+    signals += followup_signals(sessions, cfg)
     signals.sort(key=lambda s: s.strength, reverse=True)
     return signals[: int(cfg["analysis"].get("max_signals", 12))], stats

@@ -45,6 +45,8 @@ def suggest_kind(sig: Signal, cfg: dict[str, Any]) -> str:
         return "instruction" if sig.data.get("verify_commands") else "harness"
     if sig.kind == "permission_friction":
         return "instruction" if sig.data.get("risky") else "harness"
+    if sig.kind == "routine_followup":
+        return "instruction"
     return "harness"
 
 
@@ -193,6 +195,21 @@ def _heuristic_draft(sig: Signal, cfg: dict[str, Any]) -> Proposal:
             'Reserve `{0}` for a human operator',
         ).format(key), slug=slugify(f"no {key}", fallback_slug),
                         content=content, rationale=rationale, apply_to="**", confidence=0.6, **common)
+
+    if kind == "instruction" and sig.kind == "routine_followup":
+        lines = [local(cfg, '依頼された作業は、区切りごとに確認を求めず最後まで進めてください。',
+                       'Carry a requested task through to the end without asking for approval at each step.'),
+                 local(cfg, '確認するのは、方針の選択が必要なときと、削除や外部への送信など取り消しにくい操作の前だけにしてください。',
+                       'Ask only when a decision between approaches is needed, or before hard-to-undo actions such as deleting files or sending data out.')]
+        if data.get("verify"):
+            lines.append(local(cfg, '変更後はテストやビルドを自分で実行し、結果を添えて報告してください。',
+                               'After changes, run the tests or build yourself and report the results.'))
+        if data.get("vcs"):
+            lines.append(local(cfg, 'テストが通ったら、確認を求めずにコミットまで進めてください。push や PR の作成は、このプロジェクトで許可されている場合だけ行ってください。',
+                               'When tests pass, commit without asking. Push or open a PR only where this project allows it.'))
+        content = local(cfg, '# 確認を求めずに作業を進める\n\n', '# Keep going without asking\n\n') + "".join(f"- {line}\n" for line in lines)
+        return Proposal(kind="instruction", title=local(cfg, '確認を求めずに区切りまで進める', 'Keep going without asking at each step'),
+                        slug="keep-going", content=content, rationale=rationale, apply_to="**", confidence=0.5, **common)
 
     if kind == "workflow":
         cmds = data.get("commands", [])

@@ -213,6 +213,7 @@ const verdicts={improving:['✓ 改善傾向','✓ Improving'],not_improving:['�
   insufficient:['データ不足','Insufficient data'],unmeasured:['個別測定なし','Not measured']};
 const metrics={correction:['同じ指摘','Same correction'],review_feedback:['同じレビュー指摘','Same review comment'],
   recurring_prompt:['同じ依頼','Same request'],tool_failure:['失敗','Failures'],permission_friction:['承認要求','Approval requests'],
+  routine_followup:['確認・継続だけの指示','Prompts that only approve or continue'],
   verification_gap:['検証なしの編集セッション','Edited sessions without verification']};
 const units={prompts:['プロンプト','prompts'],reviews:['レビューコメント','review comments'],runs:['実行','runs'],
   tool_calls:['ツール呼び出し','tool calls'],edited_sessions:['編集セッション','edited sessions']};

@@ -142,6 +142,36 @@ def directive_sentences(text: str, max_len: int = 200) -> list[str]:
     return [s[:max_len] for s in sentences(text) if DIRECTIVE.search(s)]
 
 
+# Words that carry no task of their own: approvals, "continue", and the routine steps an agent could take
+# unasked. Prompts made only of these are often accepted AI suggestions or a tired user nudging the agent on.
+_ACK = {
+    "ok", "okay", "yes", "yep", "yeah", "go", "ahead", "continue", "proceed", "next", "lgtm", "good", "sounds",
+    "looks", "great", "fine", "thanks", "thank", "approve", "approved", "same", "again",
+    "了解", "オッケー", "続", "続行", "進", "次", "大丈夫", "問題", "承認", "方針", "提案", "提案内容", "内容", "順番",
+    "そのまま", "引き続き", "再開", "同様", "同じ",
+}
+_VERIFY = {"test", "tests", "テスト", "build", "ビルド", "lint", "check", "確認", "動作確認", "verify", "検証"}
+_VCS = {"commit", "push", "pr", "merge", "コミット", "プッシュ", "マージ"}
+_FILLER = {"run", "実行", "結果", "results", "changes", "change", "create", "作", "request", "pull", "fix", "修正",
+           "failing", "error", "errors", "エラー", "works", "everything", "全部", "全"}
+
+
+def followup_kind(text: str) -> str:
+    """'' for a prompt with a task of its own. Otherwise vcs, verify or continue for a prompt that only
+    commits or pushes, only asks to test or build, or only approves or nudges the agent on."""
+    text = (text or "").strip()
+    if not text or text.startswith("/") or len(text) > 80:
+        return ""
+    words = keywords(text)
+    if not words:
+        return "continue" if len(text) <= 30 else ""
+    if words - _ACK - _VERIFY - _VCS - _FILLER:
+        return ""
+    if words & _VCS:
+        return "vcs"
+    return "verify" if words & _VERIFY else "continue"
+
+
 def short(text: str, limit: int = 80) -> str:
     text = re.sub(r"\s+", " ", text or "").strip()
     return text if len(text) <= limit else text[: limit - 1] + "…"
