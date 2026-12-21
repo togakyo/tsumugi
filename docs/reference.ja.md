@@ -16,7 +16,9 @@
 | `tsumugi apply [--mode stage\|write\|pr] [--id ID… / --all] [--publish] [--proposals FILE]` | 提案から下書き／新規ファイル／PR とレポートを作る |
 | `tsumugi report` | レポートだけ作り直す |
 | `tsumugi list [--json]` / `show <ID> [--json]` | 提案の一覧 / 根拠・差分・リビジョン |
-| `tsumugi accept <ID> [--revision …]` / `revoke <ID> [--revision …]` / `reject <ID>` | 承認 / 承認取消 / 却下（同じシグナルは次回から出ない） |
+| `tsumugi accept <ID> [--revision …]` / `revoke <ID> [--revision …]` | 承認 / 承認取消 |
+| `tsumugi reject <ID> [--reason covered\|unneeded\|false-signal\|poor]` | 却下。`poor` はシグナルを残して別の提案を求める |
+| `tsumugi snooze <ID> [--days N]` / `restore <ID>` / `list --rejected` | 保留 / 却下・保留の取消 / 却下・保留中の一覧 |
 | `tsumugi history` / `undo <適用ID>` | レビューと適用の履歴 / 作成したファイルの取消 |
 | `tsumugi effects [--json]` | 直近の適用前後の検証率・失敗率と、適用した提案ごとの再発 |
 | `tsumugi dashboard [--all-projects] [--allow-write] [--port N] [--no-open]` | ローカル Web ダッシュボード |

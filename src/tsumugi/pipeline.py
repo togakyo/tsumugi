@@ -47,6 +47,11 @@ def analyze(repo: Path, store: Store, cfg: dict[str, Any] | None = None) -> Anal
     work = paths.repo_work_dir(repo)
     from .learning import hints_for, observations
     hints = hints_for(signals, observations(repo, store, cfg), cfg)
+    from .decisions import poor_hints
+    present = {s.id for s in signals}
+    for sid, text in poor_hints(store, repo, cfg).items():
+        if sid in present:
+            hints[sid] = f"{hints[sid]} {text}" if hints.get(sid) else text
     from .recurrence import fill_missing
     # Deployments made before bases were recorded: use the analysis their proposals came from, before it is replaced.
     fill_missing(store, repo, cfg)

@@ -16,7 +16,9 @@
 | `tsumugi apply [--mode stage\|write\|pr] [--id ID… / --all] [--publish] [--proposals FILE]` | Stage drafts, create new files or open a PR, and write the report |
 | `tsumugi report` | Rebuild the report only |
 | `tsumugi list [--json]` / `show <ID> [--json]` | List proposals / show evidence, diffs and revision |
-| `tsumugi accept <ID> [--revision …]` / `revoke <ID> [--revision …]` / `reject <ID>` | Approve / revoke approval / reject (its signal is not proposed again) |
+| `tsumugi accept <ID> [--revision …]` / `revoke <ID> [--revision …]` | Approve / revoke approval |
+| `tsumugi reject <ID> [--reason covered\|unneeded\|false-signal\|poor]` | Reject; `poor` keeps the signal and asks for a different proposal |
+| `tsumugi snooze <ID> [--days N]` / `restore <ID>` / `list --rejected` | Snooze / undo a rejection or snooze / list rejected and snoozed proposals |
 | `tsumugi history` / `undo <deployment-ID>` | Review and deployment history / remove files a deployment created |
 | `tsumugi effects [--json]` | Verification and failure rates around the latest deployment, and recurrence per deployed proposal |
 | `tsumugi dashboard [--all-projects] [--allow-write] [--port N] [--no-open]` | Local web dashboard |

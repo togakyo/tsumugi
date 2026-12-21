@@ -53,7 +53,8 @@ _LABELS = {
     "矛盾候補": "Possible conflict",
     "重複候補": "Possible duplicate",
     "形式を読めません": "Unreadable format",
-    "コマンド形式が不正です": "Invalid command format"
+    "コマンド形式が不正です": "Invalid command format",
+    "保留中": "Snoozed"
 }
 
 

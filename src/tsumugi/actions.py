@@ -1,4 +1,5 @@
 """Explicit local dashboard actions using the CLI's revision and deployment journal."""
+from . import decisions
 from .lifecycle import sync, undo, write_batch
 from .render import render
 from .pipeline import rejected_signals
@@ -12,6 +13,10 @@ def perform(service, action, pid, revision):
     with service.snapshot() as (store, cfg):
         if action == 'undo':
             return {'removed': undo(store, repo, pid)}
+        if action == 'restore':
+            return {'restored': decisions.restore(store, repo, pid, service._proposals(cfg))['id']}
+        if action == 'snooze' or action.startswith('reject:'):
+            return _decide(service, store, cfg, action, pid, revision)
         if action not in ('accept', 'revoke', 'apply'):
             raise ValueError('unknown action')
         p = next((p for p in service._proposals(cfg) if p.id == pid), None)
@@ -44,3 +49,25 @@ def perform(service, action, pid, revision):
         from .recurrence import remember
         remember(store, repo, op, [p])
         return {'deployment': op}
+
+
+def _decide(service, store, cfg, action, pid, revision):
+    """Snooze or reject with a reason. Any kind can be declined, including hooks, workflows and findings."""
+    repo = service.repo
+    p = next((p for p in service._proposals(cfg) if p.id == pid), None)
+    if p is None:
+        raise ValueError('unknown proposal')
+    row = service._row(store, cfg, p, rejected_signals(store, repo), _signals(repo), rule_index(repo),
+                       decisions.snoozes(store, repo))
+    if (revision != row['revision'] or row['vetoed'] or row['deploy_status'] == 'applied'
+            or row['review_status'] == 'rejected'):
+        raise ValueError('stale proposal')
+    if action == 'snooze':
+        if row['review_status'] != 'pending' or row['snoozed_until']:
+            raise ValueError('only a pending proposal can be snoozed')
+        return {'snoozed_until': decisions.snooze(store, repo, p, cfg, 14)['until']}
+    reason = action.split(':', 1)[1]
+    if reason not in decisions.REASONS:
+        raise ValueError('unknown reason')
+    decisions.reject(store, repo, p, cfg, reason)
+    return {'status': 'rejected'}

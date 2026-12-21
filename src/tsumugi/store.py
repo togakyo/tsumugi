@@ -194,6 +194,12 @@ class Store:
         self.conn.commit()
         return cur.rowcount
 
+    def note_review(self, fingerprint: str, action: str, repo: str) -> None:
+        """Audit a review decision that does not change the review status, such as a snooze."""
+        self.conn.execute("INSERT INTO audit SELECT repo, ?, ?, id, revision FROM proposals WHERE repo=? AND fingerprint=?",
+                          (time.time(), action, repo, fingerprint))
+        self.conn.commit()
+
     def proposals(self, repo: str) -> list[dict[str, Any]]:
         return [dict(r) for r in self.conn.execute(
             "SELECT * FROM proposals WHERE repo = ? ORDER BY updated DESC", (repo,)

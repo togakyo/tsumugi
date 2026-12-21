@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from .agentlogs import EVENT_SOURCE
-from . import paths, hooks, insights
+from . import decisions, paths, hooks, insights
 from .config import load_config
 from .lifecycle import state_for, history
 from .pipeline import load_proposals, rejected_signals
@@ -45,6 +45,8 @@ def _priority(row, signals, evidence):
     level = '参考情報'
     if row['vetoed'] or row['policy_issue']:
         reason = '却下・抑止または実行制限あり'
+    elif row.get('snoozed_until'):
+        reason = '保留中'
     elif row['deploy_status'] == 'applied':
         reason = '適用済み'
     elif row['kind'] == 'harness' or not row['targets']:
@@ -109,7 +111,7 @@ class ReadService:
             raise ValueError('duplicate proposal IDs')
         return proposals
 
-    def _row(self, store, cfg, p, vetoes, signals, rules):
+    def _row(self, store, cfg, p, vetoes, signals, rules, snoozed=({}, {})):
         state = state_for(store, self.repo, p, cfg)
         issue = executable_draft_issue(p, cfg)
         vetoed = state.get('review_status') == 'rejected' or bool(vetoes.intersection(p.evidence))
@@ -120,13 +122,18 @@ class ReadService:
                     review_status=state.get('review_status', 'pending'),
                     deploy_status=state.get('deploy_status', 'none'),
                     revision=state['revision'], policy_issue=issue, vetoed=vetoed)
+        by_fp, by_signal = snoozed
+        row['snoozed_until'] = None if vetoed else max(
+            [by_fp.get(p.fingerprint(), 0)] + [by_signal.get(sid, 0) for sid in p.evidence]) or None
         return {**row, **_priority(row, signals, p.evidence)}
 
     def _rows(self, store, cfg):
         vetoes = rejected_signals(store, self.repo)
         signals = _signals(self.repo)
         rules = insights.rule_index(self.repo)
-        return sorted((self._row(store, cfg, p, vetoes, signals, rules) for p in self._proposals(cfg)), key=priority_key)
+        snoozed = decisions.snoozes(store, self.repo)
+        return sorted((self._row(store, cfg, p, vetoes, signals, rules, snoozed) for p in self._proposals(cfg)),
+                      key=priority_key)
 
     def list(self):
         with self.snapshot() as (store, cfg):
@@ -137,7 +144,8 @@ class ReadService:
             p = next((p for p in self._proposals(cfg) if p.id == pid), None)
             if p is None:
                 raise UnknownProposal(f'unknown proposal: {pid}')
-            row = self._row(store, cfg, p, rejected_signals(store, self.repo), _signals(self.repo), insights.rule_index(self.repo))
+            row = self._row(store, cfg, p, rejected_signals(store, self.repo), _signals(self.repo),
+                            insights.rule_index(self.repo), decisions.snoozes(store, self.repo))
             diffs, conflicts = {}, []
             for rel, content in ({} if row['policy_issue'] else render(p, cfg)).items():
                 target = safe_target(self.repo, rel)
@@ -154,6 +162,11 @@ class ReadService:
     def effects(self):
         with self.snapshot() as (store, cfg):
             return insights.measurements(store, self.repo, cfg, history(store, self.repo)['deployments'])
+
+    def decisions(self):
+        """Rejections with their reasons and active snoozes, including proposals no longer listed."""
+        with self.snapshot() as (store, _):
+            return decisions.records(store, self.repo)
 
     def recurrence(self):
         """Per deployed proposal: how often its signal occurred before and after (aggregates only)."""
@@ -178,7 +191,8 @@ class ReadService:
                     last_event=store.last_event_ts(repo), last_run=store.last_run(repo),
                     last_generation=store.last_generation(repo),
                     lookback_days=cfg['analysis']['lookback_days'],
-                    proposal_count=len(rows), pending=sum(r['review_status']=='pending' and not r['vetoed'] for r in rows),
+                    proposal_count=len(rows),
+                    pending=sum(r['review_status']=='pending' and not r['vetoed'] and not r['snoozed_until'] for r in rows),
                     accepted=sum(r['review_status']=='accepted' and not r['vetoed'] for r in rows),
                     blocked=sum(bool(r['policy_issue'] or r['vetoed']) for r in rows),
                     incomplete=incomplete, hooks=[dict(path=p, installed=i, note=n) for p,i,n in hooks.status(self.repo)])

@@ -371,21 +371,57 @@ def _mark(args: argparse.Namespace, status: str) -> int:
         raise ValueError("only a currently accepted proposal can be revoked; rejection is a separate veto")
     sync(store, repo, matches[0], cfg)
     n = store.set_status_by_id(args.id, status, str(repo))
-    if status == "rejected":
-        path = paths.repo_work_dir(repo) / "proposals.json"
-        if path.exists():
-            try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-            except ValueError:
-                data = []
-            items = data.get("proposals", []) if isinstance(data, dict) else data
-            for p in items if isinstance(items, list) else []:
-                if isinstance(p, dict) and args.id in (p.get("id"), p.get("fingerprint")):
-                    for sid in p.get("evidence", []):
-                        store.set_meta(f"rejected-signal:{repo}:{sid}", "1")
-                    n = n or 1
     print(f"{args.id}: {status}" if n else tr('{0} が見つかりません', 'Could not find {0}').format(args.id))
     return 0 if n else 1
+
+
+def _current(args: argparse.Namespace):
+    repo = _repo(args)
+    cfg = load_config(repo)
+    proposals, errors, _ = load_proposals(repo, cfg)
+    if errors:
+        raise ValueError("; ".join(errors))
+    matches = [p for p in proposals if args.id in (p.id, p.fingerprint())]
+    if len(matches) != 1:
+        raise ValueError("proposal must exist uniquely in the current proposals.json")
+    return repo, cfg, matches[0], proposals
+
+
+def cmd_reject(args: argparse.Namespace) -> int:
+    from .decisions import reason_label, reject
+    repo, cfg, p, _ = _current(args)
+    reject(Store(), repo, p, cfg, args.reason or "")
+    print(f"{p.id}: rejected" + (f" · {reason_label(args.reason)}" if args.reason else ""))
+    if args.reason == "poor":
+        print(tr('次回の distill・run で同じシグナルから作り直します（規則ベースでは同じ下書きになるため、別の提案には LLM が必要です）。',
+                 'The next distill or run regenerates it from the same signal. Rules produce the same draft, so a different one needs an LLM.'))
+    else:
+        print(tr('同じシグナルは次回から提案しません。取り消すには tsumugi restore {0}',
+                 'Its signal will not be proposed again. To undo, run tsumugi restore {0}').format(p.id))
+    return 0
+
+
+def cmd_snooze(args: argparse.Namespace) -> int:
+    from .decisions import snooze
+    repo, cfg, p, _ = _current(args)
+    record = snooze(Store(), repo, p, cfg, args.days)
+    print(tr('{0}: {1} まで保留（取り消すには tsumugi restore {0}）', '{0}: snoozed until {1} (to undo, run tsumugi restore {0})').format(
+        p.id, _fmt_time(record['until'])))
+    return 0
+
+
+def cmd_restore(args: argparse.Namespace) -> int:
+    from .decisions import restore
+    repo = _repo(args)
+    cfg = load_config(repo)
+    proposals, _, _ = load_proposals(repo, cfg)
+    record = restore(Store(), repo, args.id, proposals)
+    listed = any(args.id in (p.id, p.fingerprint()) for p in proposals)
+    print(tr('{0}: 未承認に戻しました', '{0}: back to pending').format(record['id']) if record['action'] == 'rejected'
+          else tr('{0}: 保留を解除しました', '{0}: no longer snoozed').format(record['id']))
+    if record['action'] == 'rejected' and not listed:
+        print(tr('一覧にはないため、次回の distill・run で再び提案されます。', 'It is no longer listed; the next distill or run proposes it again.'))
+    return 0
 
 
 def cmd_examples(args: argparse.Namespace) -> int:
@@ -510,6 +546,8 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 def cmd_list(args: argparse.Namespace) -> int:
     from .service import ReadService
+    if args.rejected:
+        return _list_decisions(args, ReadService(_repo(args)))
     rows = ReadService(_repo(args)).list()
     if args.json:
         print(json.dumps(rows, ensure_ascii=False, indent=2))
@@ -518,6 +556,27 @@ def cmd_list(args: argparse.Namespace) -> int:
             print(f"{r['id']} [{label(r['priority'])}] [{r['kind']}/{r['risk']}] {r['review_status']}/{r['deploy_status']} {r['title']}")
         if not rows:
             print(tr('提案はありません。tsumugi run を実行してください。', 'No proposals. Run tsumugi run.'))
+    return 0
+
+
+def _list_decisions(args: argparse.Namespace, service) -> int:
+    from collections import Counter
+    from .decisions import reason_label
+    rows = service.decisions()
+    if args.json:
+        print(json.dumps(rows, ensure_ascii=False, indent=2))
+        return 0
+    if not rows:
+        print(tr('却下・保留中の提案はありません。', 'No rejected or snoozed proposals.'))
+        return 0
+    for r in rows:
+        state = (tr('却下', 'Rejected') + ' · ' + reason_label(r['reason']) if r['action'] == 'rejected'
+                 else tr('保留（{0} まで）', 'Snoozed until {0}').format(_fmt_time(r['until'])))
+        print(f"{r['id']} [{state}] [{r['kind']}] {r['title']}")
+    reasons = Counter(r['reason'] for r in rows if r['action'] == 'rejected')
+    if reasons:
+        print(tr('却下の理由: ', 'Rejection reasons: ') + ' · '.join(f"{reason_label(k)} {v}" for k, v in reasons.most_common()))
+    print(tr('取り消すには tsumugi restore <ID>', 'To undo, run tsumugi restore <ID>'))
     return 0
 
 
@@ -922,7 +981,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     add("report", cmd_report, tr('ハーネス設計レポートだけを作り直す', 'Rebuild the harness report'))
 
-    p = add("reject", lambda a: _mark(a, "rejected"), tr('提案を却下（次回以降は出さない）', 'Reject a proposal and suppress future suggestions'))
+    p = add("reject", cmd_reject, tr('提案を却下（理由が poor 以外なら同じシグナルを次回以降出さない）', 'Reject a proposal; unless the reason is poor, its signal is not proposed again'))
+    p.add_argument("id")
+    p.add_argument("--reason", choices=["covered", "unneeded", "false-signal", "poor"], help=tr(
+        'covered=既存の指示で対応済み / unneeded=このプロジェクトでは不要 / false-signal=シグナルの検出が誤り / poor=内容が不十分で作り直す',
+        'covered=already handled by existing rules / unneeded=not needed here / false-signal=the signal is wrong / poor=regenerate it'))
+    p = add("snooze", cmd_snooze, tr('提案をあとで検討する（期間中は参考情報に回す）', 'Snooze a proposal; it stays For reference until then'))
+    p.add_argument("id")
+    p.add_argument("--days", type=int, default=14, help=tr('保留する日数（1〜365、既定 14）', 'Days to snooze (1-365, default 14)'))
+    p = add("restore", cmd_restore, tr('却下または保留を取り消す（一覧から消えた提案も可）', 'Undo a rejection or snooze, even for proposals no longer listed'))
     p.add_argument("id")
     p = add("accept", lambda a: _mark(a, "accepted"), tr('提案を採用済みにする', 'Approve a proposal'))
     p.add_argument("id")
@@ -935,6 +1002,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = add("list", cmd_list, tr('提案と状態を一覧表示', 'List proposals and status'))
     p.add_argument("--json", action="store_true")
+    p.add_argument("--rejected", action="store_true", help=tr('却下・保留中の提案と理由を表示', 'Show rejected and snoozed proposals with reasons'))
     p = add("show", cmd_show, tr('提案の根拠と差分を表示', 'Show proposal evidence and diffs'))
     p.add_argument("id")
     p.add_argument("--json", action="store_true")
@@ -1035,7 +1103,8 @@ def _main(argv):
         parser.print_help()
         return 0
     try:
-        if args.cmd in {"init", "analyze", "distill", "apply", "run", "report", "reject", "accept", "revoke", "undo", "clean"}:
+        if args.cmd in {"init", "analyze", "distill", "apply", "run", "report", "reject", "accept", "revoke", "undo", "clean",
+                        "snooze", "restore"}:
             from .policy import repo_lock
             repo = _repo(args)
             with repo_lock(repo):

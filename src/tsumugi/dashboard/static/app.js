@@ -8,7 +8,7 @@ let rows=[], chosen='', generation=0, detailGeneration=0;
 function el(tag,value,cls){const n=document.createElement(tag);if(value!==undefined)n.textContent=String(value);if(cls)n.className=cls;return n;}
 function message(s){$('message').textContent=s;}
 function time(v){return v?new Date(v*1000).toLocaleString(english?'en-US':'ja-JP'):tr('未記録');}
-const labels={pending:'未承認',accepted:'承認済み',rejected:'却下',none:'未適用',staged:'下書き',applied:'適用済み',rolled_back:'取消済み',writing:'書き込み中断の可能性',undoing:'取消中断の可能性',failed:'失敗'};
+const labels={pending:'未承認',accepted:'承認済み',rejected:'却下',none:'未適用',staged:'下書き',applied:'適用済み',rolled_back:'取消済み',writing:'書き込み中断の可能性',undoing:'取消中断の可能性',failed:'失敗',snoozed:'保留',restored:'復元'};
 const label=v=>tr(labels[v]||v);
 async function api(path){
   if(project && path!=='projects') path+=(path.includes('?')?'&':'?')+'project='+encodeURIComponent(project);
@@ -55,11 +55,12 @@ function overview(o){
   }
   d.append(el('p',tr('設定の確認だけでは Claude Code / Copilot からの受信は分かりません。受信件数も確認してください。'),'muted'));
 }
-function renderList(){const q=$('query').value.toLowerCase(),k=$('kind').value,s=$('state').value;const shown=rows.filter(p=>(!$('priority').value||p.priority===$('priority').value)&&(!k||p.kind===k)&&(!s||p.review_status===s)&&`${p.title} ${p.id}`.toLowerCase().includes(q));$('count').textContent=(english?`${shown.length} / ${rows.length} proposals`:`${shown.length} / ${rows.length} 件`);$('list').replaceChildren();for(const p of shown){const b=el('button',undefined,'proposal');b.setAttribute('aria-current',String(p.id===chosen));b.append(el('span',tr(p.priority),p.priority==='推奨'?'badge good':'badge'),el('strong',p.title),el('small',`${p.kind} · risk ${p.risk} · ${label(p.review_status)} / ${label(p.deploy_status)}${p.policy_issue||p.vetoed?tr(' · 制約あり'):''}`));b.addEventListener('click',()=>show(p.id));$('list').append(b);}if(!shown.length)$('list').append(el('p',rows.length?tr('条件に一致する提案がありません。'):tr('提案がありません。tsumugi run を実行してください。'),'muted'));}
+function renderList(){const q=$('query').value.toLowerCase(),k=$('kind').value,s=$('state').value;const shown=rows.filter(p=>(!$('priority').value||p.priority===$('priority').value)&&(!k||p.kind===k)&&(!s||p.review_status===s)&&`${p.title} ${p.id}`.toLowerCase().includes(q));$('count').textContent=(english?`${shown.length} / ${rows.length} proposals`:`${shown.length} / ${rows.length} 件`);$('list').replaceChildren();for(const p of shown){const b=el('button',undefined,'proposal');b.setAttribute('aria-current',String(p.id===chosen));b.append(el('span',tr(p.priority),p.priority==='推奨'?'badge good':'badge'),el('strong',p.title),el('small',`${p.kind} · risk ${p.risk} · ${label(p.review_status)} / ${label(p.deploy_status)}${p.policy_issue||p.vetoed?tr(' · 制約あり'):''}${p.snoozed_until?tr(' · 保留中'):''}`));b.addEventListener('click',()=>show(p.id));$('list').append(b);}if(!shown.length)$('list').append(el('p',rows.length?tr('条件に一致する提案がありません。'):tr('提案がありません。tsumugi run を実行してください。'),'muted'));}
 function section(parent,title,content){parent.append(el('h3',title),el('pre',content||tr('（なし）')));}
 async function show(id){chosen=id;renderList();const g=++detailGeneration;const d=$('detail');d.replaceChildren(el('p',tr('詳細を読み込み中…'),'muted'));try{const p=await api('proposal?id='+encodeURIComponent(id));if(g!==detailGeneration)return;d.replaceChildren(el('h2',p.title),el('p',`${p.id} · ${p.kind} · risk ${p.risk} · ${label(p.review_status)} / ${label(p.deploy_status)}`,'muted'));d.append(el('p',tr(p.priority)+' · '+tr(p.reason),'reason'),
   el('p',evidence(p)+tr(' ／ 確信度 ')+Math.round(p.confidence*100)+tr('%（提案生成時）'),'muted'));
   for(const hit of p.matches)d.append(el('p',tr(hit.kind)+' · '+hit.path+tr('（適用範囲を確認）'),'warning'));
+  if(p.snoozed_until)d.append(el('p',english?`Snoozed until ${time(p.snoozed_until)}`:`${time(p.snoozed_until)} まで保留中`,'muted'));
   if(p.vetoed)d.append(el('p',tr('却下または関連シグナルの抑止対象です。'),'warning'));if(p.policy_issue)d.append(el('p',(english?`Generation blocked · ${p.policy_issue}`:`生成保留: ${p.policy_issue}`),'warning'));if(p.conflicts.length)d.append(el('p',(english?`Existing files will not be overwritten · ${p.conflicts.join(', ')}`:`既存ファイルとの競合: ${p.conflicts.join(', ')}。自動上書きは行いません。`),'warning'));section(d,tr('提案の根拠'),p.rationale);section(d,tr('提案内容'),p.content);section(d,tr('関連シグナル'),p.evidence.join('\n'));section(d,tr('リビジョン'),p.revision);if(!Object.keys(p.diffs).length)d.append(el('p',tr('生成ファイルなし、またはポリシーにより生成保留。'),'muted'));for(const [path,diff] of Object.entries(p.diffs)){d.append(el('h3',path));const pre=el('pre');for(const line of (diff||tr('差分なし')).split('\n'))pre.append(el('span',line+'\n',line.startsWith('+')?'diff-add':line.startsWith('-')?'diff-del':''));d.append(pre);}if(csrf && !p.vetoed && !p.policy_issue && ['instruction','skill','prompt'].includes(p.kind)){
     const actions=el('div',undefined,'actions');
     if(p.review_status==='accepted')actions.append(actionButton('revoke',tr('承認を取り消す'),p.id,p.revision,p.title));
@@ -69,9 +70,10 @@ async function show(id){chosen=id;renderList();const g=++detailGeneration;const 
     }
     d.append(actions);
   }
-  const cmds=[`tsumugi show ${p.id}`];if(!p.vetoed&&!p.policy_issue&&!p.conflicts.length&&Object.keys(p.diffs).length&&!['hook','workflow'].includes(p.kind)){if(p.review_status!=='accepted')cmds.push(`tsumugi accept ${p.id} --revision ${p.revision}`);cmds.push(`tsumugi apply --id ${p.id} --mode write`);}d.append(el('h3',tr('CLIで確認・操作')),el('pre',cmds.join('\n')));d.append(el('p',tr('CLIは対象リポジトリ内で実行してください。承認・適用時も安全性チェックが必要です。Hook/CIは直接適用できません。'),'muted'));}catch(e){if(g===detailGeneration)d.replaceChildren(el('p',e.message,'warning'));}}
+  if(csrf)decisionActions(d,p);
+  const cmds=[`tsumugi show ${p.id}`];if(!p.vetoed&&!p.policy_issue&&!p.conflicts.length&&Object.keys(p.diffs).length&&!['hook','workflow'].includes(p.kind)){if(p.review_status!=='accepted')cmds.push(`tsumugi accept ${p.id} --revision ${p.revision}`);cmds.push(`tsumugi apply --id ${p.id} --mode write`);}if(p.review_status==='pending'&&!p.vetoed&&!p.snoozed_until)cmds.push(`tsumugi snooze ${p.id} --days 14`,`tsumugi reject ${p.id} --reason covered|unneeded|false-signal|poor`);if(p.review_status==='rejected'||p.snoozed_until)cmds.push(`tsumugi restore ${p.id}`);d.append(el('h3',tr('CLIで確認・操作')),el('pre',cmds.join('\n')));d.append(el('p',tr('CLIは対象リポジトリ内で実行してください。承認・適用時も安全性チェックが必要です。Hook/CIは直接適用できません。'),'muted'));}catch(e){if(g===detailGeneration)d.replaceChildren(el('p',e.message,'warning'));}}
 function showHistory(h){const d=$('history-content');d.replaceChildren(el('h2',tr('ローカル適用')));if(h.deployments.length)showEffects(d);if(!h.deployments.length)d.append(el('p',tr('適用履歴なし'),'muted'));for(const x of h.deployments){const item=el('div',undefined,'entry');item.append(el('strong',`${label(x.status)} · ${time(x.ts)}`),el('p',x.id,'muted'),el('pre',Object.keys(x.manifest).join('\n')||tr('対象ファイルなし')));if(x.status==='applied')item.append(el('p',(english?`Undo with tsumugi undo ${x.id}`:`取消コマンド: tsumugi undo ${x.id}`)));if(csrf && x.status==='applied')item.append(actionButton('undo',tr('適用を取り消す'),x.id,'',tr('今回作成した未追跡ファイルを削除します。\n')+Object.keys(x.manifest).join('\n')));
-d.append(item);}d.append(el('h2',tr('レビュー履歴')));if(!h.reviews.length)d.append(el('p',tr('レビュー履歴なし'),'muted'));for(const r of h.reviews){const item=el('div',undefined,'entry');item.append(el('strong',`${label(r.action)} · ${r.proposal_id}`),el('p',`${time(r.ts)} · ${r.revision}`,'muted'));d.append(item);}}
+d.append(item);}showDecisions(d);d.append(el('h2',tr('レビュー履歴')));if(!h.reviews.length)d.append(el('p',tr('レビュー履歴なし'),'muted'));for(const r of h.reviews){const item=el('div',undefined,'entry');item.append(el('strong',`${label(r.action)} · ${r.proposal_id}`),el('p',`${time(r.ts)} · ${r.revision}`,'muted'));d.append(item);}}
 function evidence(p){
   return p.occurrences ? tr('関連記録 最大')+p.occurrences+tr('件 · ')+p.session_count+tr('セッション') : tr('関連記録の件数は不明');
 }
@@ -186,25 +188,61 @@ $('copy-handoff').addEventListener('click',async ()=>{
 });
 refresh();
 
+async function runAction(action,title,id,revision,description,button){
+  const key=project;
+  if(!confirm([title,$('repo').textContent,description,id].join('\n')))return;
+  button.disabled=true;
+  try{
+    const response=await fetch('/api/action',{method:'POST',cache:'no-store',
+      headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-CSRF-Token':csrf},
+      body:JSON.stringify({project:key,action,id,revision,confirm:true})});
+    const result=await response.json();
+    if(!response.ok)throw Error(tr(result.error));
+    if(project!==key)return;
+    await refresh();
+    if(project===key && !$('project').hidden)message(title+tr(' · 完了 ')+(tr(result.warning)||''));
+  }catch(error){if(project===key){message(error.message);alert(error.message);}}
+  finally{button.disabled=false;}
+}
 function actionButton(action,title,id,revision,description){
   const button=el('button',title);
   const key=project;
-  button.addEventListener('click',async()=>{
-    if(key!==project || !confirm([title,$('repo').textContent,description,id].join('\n')))return;
-    button.disabled=true;
-    try{
-      const response=await fetch('/api/action',{method:'POST',cache:'no-store',
-        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-CSRF-Token':csrf},
-        body:JSON.stringify({project:key,action,id,revision,confirm:true})});
-      const result=await response.json();
-      if(!response.ok)throw Error(tr(result.error));
-      if(project!==key)return;
-      await refresh();
-      if(project===key && !$('project').hidden)message(title+tr(' · 完了 ')+(tr(result.warning)||''));
-    }catch(error){if(project===key){message(error.message);alert(error.message);}}
-    finally{button.disabled=false;}
-  });
+  button.addEventListener('click',()=>{if(key===project)runAction(action,title,id,revision,description,button);});
   return button;
+}
+const reasons=[['covered','既存の指示で対応済み','Already covered'],['unneeded','このプロジェクトでは不要','Not needed here'],
+  ['false-signal','シグナルの検出が誤り','Wrong signal'],['poor','提案内容を作り直す','Regenerate']];
+const reasonLabel=value=>{const r=reasons.find(r=>r[0]===value);return r?(english?r[2]:r[1]):tr('理由なし');};
+// Declining works for every kind, including hooks, workflows and findings that cannot be applied here.
+function decisionActions(d,p){
+  const box=el('div',undefined,'actions');
+  if(p.review_status==='pending'&&!p.vetoed&&!p.snoozed_until&&p.deploy_status!=='applied'){
+    box.append(actionButton('snooze',tr('あとで検討（14日）'),p.id,p.revision,p.title));
+    const select=el('select');
+    select.setAttribute('aria-label',tr('却下の理由'));
+    for(const [value,ja,en] of reasons)select.append(new Option(english?en:ja,value));
+    const reject=el('button',english?'Reject':'却下');
+    reject.addEventListener('click',()=>runAction('reject:'+select.value,(english?'Reject':'却下')+' · '+reasonLabel(select.value),p.id,p.revision,p.title,reject));
+    box.append(select,reject);
+  }
+  if(p.review_status==='rejected'||p.snoozed_until)box.append(actionButton('restore',tr('却下・保留を取り消す'),p.id,'',p.title));
+  if(box.childElementCount)d.append(box);
+}
+async function showDecisions(parent){
+  const section=el('section');
+  parent.append(section);
+  try{
+    const rows=await api('decisions');
+    section.append(el('h2',tr('却下・保留中の提案')));
+    if(!rows.length){section.append(el('p',tr('却下・保留中の提案はありません。'),'muted'));return;}
+    for(const r of rows){
+      const item=el('div',undefined,'entry');
+      const state=r.action==='rejected'?tr('却下')+' · '+reasonLabel(r.reason):(english?`Snoozed until ${time(r.until)}`:`${time(r.until)} まで保留`);
+      item.append(el('strong',`${state} · ${r.title}`),el('p',`${r.id} · ${r.kind} · ${time(r.ts)}`,'muted'));
+      item.append(csrf?actionButton('restore',tr('却下・保留を取り消す'),r.id,'',r.title):el('code',`tsumugi restore ${r.id}`));
+      section.append(item);
+    }
+  }catch{section.replaceChildren(el('p',tr('却下・保留の一覧を取得できませんでした。'),'warning'));}
 }
 function rate(count,total){
   return total ? Math.round(100*count/total)+(english?'% (':'%（')+count+'/'+total+(english?')':'）') : tr('記録なし');
