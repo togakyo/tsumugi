@@ -12,6 +12,7 @@
 //   eval <js>                        print the value of a JS expression
 //   shot <name>                      full-page PNG to <shots-dir>/<name>.png
 //   errors                           print console errors and uncaught exceptions; fail if there are any
+//   dialogs accept|dismiss           answer confirm()/alert() dialogs (default: accept); each is printed
 //   EOF
 // CHROME overrides the browser binary (default: Google Chrome on macOS).
 import { spawn } from 'node:child_process';
@@ -44,13 +45,17 @@ if (!port) { console.error(`Chrome did not start: ${chromePath}`); finish(1); }
 const target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page');
 ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise(r => ws.addEventListener('open', r, { once: true }));
-let id = 0; const pending = new Map(); const errors = [];
+let id = 0; const pending = new Map(); const errors = []; let dialogAnswer = true;
 ws.addEventListener('message', ({ data }) => {
   const m = JSON.parse(data);
   if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
   if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map(a => a.value ?? a.description).join(' '));
   if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errors.push(m.params.entry.text);
+  if (m.method === 'Page.javascriptDialogOpening') {  // the page is blocked until the dialog is answered
+    console.log(`dialog ${m.params.type} (${dialogAnswer ? 'accepted' : 'dismissed'}): ${m.params.message.split('\n')[0]}`);
+    ws.send(JSON.stringify({ id: ++id, method: 'Page.handleJavaScriptDialog', params: { accept: dialogAnswer } }));
+  }
 });
 const send = (method, params = {}) => new Promise((resolve, reject) => {
   const i = ++id;
@@ -103,6 +108,10 @@ const commands = {
     const file = join(shots, `${name}.png`);
     writeFileSync(file, Buffer.from(r.data, 'base64'));
     console.log(`screenshot ${file}`);
+  },
+  async dialogs(mode) {
+    if (!['accept', 'dismiss'].includes(mode)) throw new Error('dialogs accept|dismiss');
+    dialogAnswer = mode === 'accept';
   },
   async errors() {
     console.log(errors.length ? errors.join('\n') : 'console errors: none');

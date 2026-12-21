@@ -72,6 +72,7 @@ first failed command and prints what the element showed instead.
 | `text <sel>` / `classes <sel>` | print visible text / class names of all matches |
 | `eval <js>` | print a JS expression's value |
 | `shot <name>` / `errors` | screenshot; print console errors (fails if any) |
+| `dialogs accept\|dismiss` | how to answer `confirm()`/`alert()` (default accept); each dialog is printed |
 
 Useful selectors: `#projects`, `#projects>button.row` (project rows), `#picks`, `#review-list` (home);
 `#summary`, `#warnings`, `#metrics`, `#list`, `#detail`, `[data-tab=history]` (project page).
@@ -120,6 +121,10 @@ make test PY=python3.12      # Ran 183 tests ... OK (about 20-30 s; prints a lot
 - **Language switch re-renders by hiding first.** `refresh()` hides `#home`/`#project`, then re-renders.
   A hidden element's `innerText` is its flat `textContent` (old language, no line breaks), so wait on
   *visible* text — `wait-text` does — never sleep and read.
+- **Write actions need `--allow-write` and answer a `confirm()`.** Start with `dashboard.sh start w --repo "$SB/media-player" --allow-write`.
+  The driver accepts dialogs; `dialogs dismiss` first to check that cancelling changes nothing.
+- **`#message` keeps the previous action's "完了".** After an action, wait for its own title, e.g.
+  `wait-text #message 却下・保留を取り消す · 完了`, not just `完了`, or you read the screen before the refresh.
 - **Selectors for `wait-text`/`click-text`/`select` must not contain spaces** (the text follows the
   selector). Use `>`: `#projects>button.row`. `text`/`classes` accept spaces.
 - **Identical session ids are dropped as duplicates across repos.** Feeding `tsumugi.demo.sample_payloads`
