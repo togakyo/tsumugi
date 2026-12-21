@@ -98,6 +98,8 @@ def create_server(repo, port=0, *, all_projects=False, allow_write=False):
                     data = service.recurrence()
                 elif parsed.path == '/api/decisions' and not args:
                     data = service.decisions()
+                elif parsed.path == '/api/audit' and not args:
+                    data = service.audit()
                 elif parsed.path == '/api/history' and not args:
                     data = service.history()
                 elif parsed.path == '/api/proposal':

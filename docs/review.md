@@ -51,3 +51,19 @@ Open the `http://127.0.0.1:<port>/#<token>` URL printed in the terminal in a bro
 - **Read-only by default.** With an explicit `--allow-write` you can, after a confirmation dialog, approve instructions, skills and prompts, revoke approval, create new files from the approved revision and undo deployments from the history. Any proposal, including hooks, CI and findings, can be snoozed for 14 days or rejected with a reason, and the history tab lists rejected and snoozed proposals with a button to restore them. Hooks and CI stay drafts. Combined with `--all-projects`, every registered project can be changed.
 - With `--all-projects`, only projects registered at startup can be chosen. Values sent by the client are never treated as paths, and proposals or IDs from other projects never mix.
 - Every start generates a random token required as a Bearer header. The server binds to 127.0.0.1 only and checks Host and Origin, sends a CSP, `no-store` and frame denial, and serves a fixed set of static files. Actions additionally require the same origin, a CSRF token and explicit confirmation. The token lives only in the page's memory (it is removed from the URL fragment), so use the in-page **Refresh** instead of reloading; for a reload or another tab, open the original URL from the terminal again. This is not complete protection against malicious processes or browser extensions on the same machine.
+
+## Rule health check
+
+```bash
+tsumugi audit          # or --json
+```
+
+Checks the guidance you already have (AGENTS.md, CLAUDE.md, `.github/copilot-instructions.md`, `.github/instructions/`, `.claude/rules/`, skills and prompts) and names a file and line for each finding. It never edits them.
+
+- **Duplicates and possible contradictions**: the same rule in several places, or stated both ways. A copy only costs context when one agent reads both places; copies in files for different agents (AGENTS.md for Copilot and Codex, CLAUDE.md for Claude Code) are marked as possibly deliberate and left out of the estimated savings.
+- **Deleted or moved files**: paths in backticks that git history shows were deleted or moved (with the new location), and broken markdown links. Paths that never existed are not judged, since rules often name files to create or paths inside a subfolder.
+- **Scopes that match no files**: `applyTo` or `paths` patterns with no matching file, git-ignored files included.
+- **Outdated commands**: `make` targets missing from the Makefile and `npm`/`pnpm`/`yarn` scripts missing from package.json (skipped when the Makefile includes other files or uses pattern rules).
+- **Context cost**: estimated tokens, with files loaded into every conversation flagged above about 2,000 tokens each or 5,000 in total; instructions without `applyTo` and skills without a `description`.
+
+The harness report has a short version, and the dashboard shows it under Diagnostics.

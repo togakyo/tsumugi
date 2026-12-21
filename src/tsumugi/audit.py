@@ -1,0 +1,363 @@
+"""Rule health check: duplicated, contradictory, dead and costly guidance in the existing harness.
+
+Read-only. Rule files are never edited; every finding names a file and line to review by hand."""
+from __future__ import annotations
+
+import json
+import math
+import re
+import subprocess
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+from .insights import rule_lines
+from .inventory import frontmatter_list, read_frontmatter
+from .language import local
+from .policy import safe_target
+
+ROOT_FILES = ("AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md")
+FILE_LIMIT = 2000   # estimated tokens for one always-loaded file
+TOTAL_LIMIT = 5000  # estimated tokens loaded into every conversation
+HELPERS = ("tsumugi-distill",)  # tsumugi's own local helper files
+
+
+def tokens(text: str) -> int:
+    """A rough estimate: about four ASCII characters, or one Japanese character, per token."""
+    ascii_chars = sum(c.isascii() for c in text)
+    return math.ceil(ascii_chars / 4) + len(text) - ascii_chars
+
+
+def _readers(path: str) -> set[str]:
+    """Which agents load a file. Repeating a rule for agents that never read each other's files can be deliberate."""
+    if path in ("CLAUDE.md", ".claude/CLAUDE.md") or path.startswith(".claude/"):
+        return {"claude"}
+    if path.startswith(".github/"):
+        return {"copilot"}
+    if path == "AGENTS.md":
+        return {"copilot", "codex"}
+    return {path}
+
+
+def _read(repo: Path, rel: str) -> str | None:
+    try:
+        target = safe_target(repo, rel)
+        if not target.is_file() or target.stat().st_size > 512_000:
+            return None
+        return target.read_text(encoding="utf-8", errors="replace")
+    except (OSError, ValueError):
+        return None
+
+
+def _glob_files(repo: Path, directory: str, pattern: str) -> list[str]:
+    try:
+        base = safe_target(repo, directory)
+    except ValueError:
+        return []
+    return sorted(p.relative_to(repo).as_posix() for p in base.glob(pattern) if p.is_file()) if base.is_dir() else []
+
+
+def collect(repo: Path) -> list[dict[str, Any]]:
+    """Rule, skill and prompt files, with whether each is loaded into every conversation."""
+    files = []
+
+    def add(rel, kind, always, scope=None, key=""):
+        text = _read(repo, rel)
+        if text is not None and not any(h in rel for h in HELPERS):
+            files.append(dict(path=rel, kind=kind, always=always, scope=scope or [], scope_key=key, text=text))
+
+    for rel in ROOT_FILES:
+        add(rel, "rules", True)
+    for directory, pattern, key in ((".github/instructions", "**/*.instructions.md", "applyTo"),
+                                    (".claude/rules", "**/*.md", "paths")):
+        for rel in _glob_files(repo, directory, pattern):
+            text = _read(repo, rel) or ""
+            scope = frontmatter_list(text, key)
+            # A Claude rule without paths always loads; an instruction file needs applyTo to apply by itself.
+            always = (key == "paths" and not scope) or any(s in ("**", "**/*", "*") for s in scope)
+            add(rel, "rules", always, scope, key)
+    for directory in (".github/skills", ".claude/skills", ".agents/skills"):
+        for rel in _glob_files(repo, directory, "*/SKILL.md"):
+            add(rel, "skill", False)
+    for rel in _glob_files(repo, ".github/prompts", "*.prompt.md"):
+        add(rel, "prompt", False)
+    return files
+
+
+def _repo_files(repo: Path) -> list[str] | None:
+    try:
+        proc = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=repo,
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return proc.stdout.splitlines()[:200_000] if proc.returncode == 0 else None
+
+
+def _glob(pattern: str) -> re.Pattern:
+    p, i, out = pattern.strip().removeprefix("./"), 0, ""
+    while i < len(p):
+        if p.startswith("**/", i):
+            out, i = out + "(?:.*/)?", i + 3
+        elif p.startswith("**", i):
+            out, i = out + ".*", i + 2
+        elif p[i] == "*":
+            out, i = out + "[^/]*", i + 1
+        elif p[i] == "?":
+            out, i = out + "[^/]", i + 1
+        elif p[i] == "{" and "}" in p[i:]:
+            end = p.index("}", i)
+            out, i = out + "(?:" + "|".join(re.escape(x) for x in p[i + 1:end].split(",")) + ")", end + 1
+        else:
+            out, i = out + re.escape(p[i]), i + 1
+    return re.compile(out + r"\Z")
+
+
+_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+_CODE = re.compile(r"`([^`\n]+)`")
+_PATHLIKE = re.compile(r"(?:\.{1,2}/)?[\w.-]+(?:/[\w.@-]+)*/?")
+_COMMAND = re.compile(r"^(?:\$\s*)?(make|npm|pnpm|yarn)\s+(.+)$")
+
+
+def _lines(text: str):
+    """(line number, text, inside a code block) for every line, frontmatter included in the numbering."""
+    fenced = False
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.strip().startswith(("```", "~~~")):
+            fenced = not fenced
+            continue
+        yield number, line, fenced
+
+
+def _history(repo: Path) -> tuple[set[str], dict[str, str]]:
+    """Paths deleted from, or renamed in, recent history, relative to the project folder."""
+    try:
+        proc = subprocess.run(["git", "log", "--all", "-M", "-n", "2000", "--diff-filter=DR", "--name-status",
+                               "--format=", "--relative"], cwd=repo, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return set(), {}
+    deleted, renamed = set(), {}
+    for line in proc.stdout.splitlines()[:200_000] if proc.returncode == 0 else []:
+        parts = line.split("\t")
+        if parts[0] == "D" and len(parts) == 2:
+            deleted.add(parts[1])
+        elif parts[0].startswith("R") and len(parts) == 3:
+            renamed.setdefault(parts[1], parts[2])  # newest first
+    return deleted, renamed
+
+
+def _path_refs(repo: Path, rel: str, text: str, history):
+    """Broken links, and code-quoted paths that git history shows were deleted or moved. A quoted path that
+    never existed is usually relative to a subfolder or a file the agent should create, so it is not judged."""
+    deleted, renamed = history
+    for number, line, fenced in _lines(text):
+        if fenced:
+            continue
+        candidates = [(m.group(1), True) for m in _LINK.finditer(line)]
+        candidates += [(m.group(1).strip(), False) for m in _CODE.finditer(line)]
+        for ref, link in candidates:
+            if re.match(r"^[a-z][a-z0-9+.-]*:|^#|^~|^/|\$|[*?\[\]{}<> ]", ref):
+                continue  # URLs, anchors, absolute or home paths, variables, globs, prose
+            ref = ref.split("#", 1)[0]
+            if not ref or not _PATHLIKE.fullmatch(ref):
+                continue
+            if (repo / ref).exists() or ((repo / rel).parent / ref).exists():
+                continue
+            key = ref.removeprefix("./").rstrip("/")
+            moved = renamed.get(key, "")
+            if link or moved or key in deleted or (ref.endswith("/") and any(d.startswith(key + "/") for d in deleted)):
+                yield number, ref, moved
+
+
+def _ignored(repo: Path, refs: list[str]) -> set[str]:
+    """Paths git ignores are generated or local (build/, .tsumugi/ ...): a mention cannot prove them dead."""
+    if not refs:
+        return set()
+    try:
+        proc = subprocess.run(["git", "check-ignore", "--no-index", "--stdin"], cwd=repo, input="\n".join(refs),
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return set()
+    return set(proc.stdout.splitlines())
+
+
+def _on_disk(repo: Path, pattern: str) -> bool:
+    """Git-ignored files still count. Search only under the pattern's literal directory, so the walk stays small."""
+    pattern = pattern.strip().removeprefix("./")
+    literal = re.split(r"[*?\[{]", pattern, maxsplit=1)[0].rsplit("/", 1)[0] if "/" in pattern else ""
+    if not literal or "{" in pattern or not (repo / literal).is_dir():
+        return False
+    try:
+        return next(iter(repo.glob(pattern)), None) is not None
+    except (OSError, ValueError):
+        return False
+
+
+def _makefile_targets(repo: Path) -> set[str] | None:
+    for name in ("GNUmakefile", "makefile", "Makefile"):
+        text = _read(repo, name)
+        if text is None:
+            continue
+        if re.search(r"^\s*-?include\b|^[^#\s][^:=]*%[^:=]*:", text, re.M):
+            return None  # included or pattern rules: targets cannot be listed reliably
+        targets = set()
+        for m in re.finditer(r"^([^\s:#=][^:=]*?)\s*::?(?!=)", text, re.M):
+            targets.update(m.group(1).split())
+        return targets
+    return None
+
+
+def _scripts(repo: Path) -> set[str] | None:
+    text = _read(repo, "package.json")
+    try:
+        data = json.loads(text) if text else None
+    except ValueError:
+        return None
+    return set((data.get("scripts") or {}).keys()) if isinstance(data, dict) else None
+
+
+def _stale_commands(repo: Path, text: str, targets, scripts):
+    for number, line, fenced in _lines(text):
+        commands = [line.strip()] if fenced else [m.group(1).strip() for m in _CODE.finditer(line)]
+        for command in commands:
+            command = re.split(r"\s+#|\s*(?:&&|\|\||;|\|)\s*", command, maxsplit=1)[0].strip()
+            m = _COMMAND.match(command)
+            if not m:
+                continue
+            tool, args = m.group(1), m.group(2).split()
+            if tool == "make" and targets is not None:
+                if any(a.startswith("-C") or a in ("-f", "--file") for a in args):
+                    continue
+                goals = [a for a in args if not a.startswith("-") and "=" not in a]
+                missing = [g for g in goals if g not in targets]
+                if goals and missing:
+                    yield number, command, f"make:{missing[0]}"
+            elif tool in ("npm", "pnpm", "yarn") and scripts is not None:
+                name = args[1] if len(args) > 1 and args[0] in ("run", "run-script") else (
+                    args[0] if args and args[0] in ("test", "start") else "")
+                if name and name not in scripts:
+                    yield number, command, f"script:{name}"
+
+
+def run(repo: Path) -> dict[str, Any]:
+    repo = Path(repo).resolve()
+    files = collect(repo)
+    findings: list[dict[str, Any]] = []
+    rules = [f for f in files if f["kind"] == "rules"]
+    index = defaultdict(list)
+    for f in rules:
+        for number, key, negative, line in rule_lines(f["text"]):
+            text = re.sub(r"^(?:[-*+] |\d+[.)] )", "", line)
+            index[key].append(dict(path=f["path"], line=number, negative=negative, text=text))
+    savings = 0
+    for key, hits in index.items():
+        places = {(h["path"], h["line"]) for h in hits}
+        if len(places) < 2:
+            continue
+        where = [f"{h['path']}:{h['line']}" for h in hits]
+        seen, extra, shared = set(), 0, False
+        for h in hits:  # a copy costs context only if an agent that read an earlier one reads it too
+            if seen & _readers(h["path"]):
+                shared, extra = True, extra + tokens(h["text"])
+            seen |= _readers(h["path"])
+        cross = not shared
+        if {h["negative"] for h in hits} == {True, False}:
+            findings.append(dict(kind="conflict", rule=hits[0]["text"], places=where, cross_agent=cross))
+            continue
+        savings += extra
+        findings.append(dict(kind="duplicate", rule=hits[0]["text"], places=where, cross_agent=cross, tokens=extra))
+    listed = _repo_files(repo)
+    targets, scripts = _makefile_targets(repo), _scripts(repo)
+    history = _history(repo)
+    dead = [(f["path"], number, ref, moved) for f in files for number, ref, moved in _path_refs(repo, f["path"], f["text"], history)]
+    ignored = _ignored(repo, sorted({ref for _, _, ref, _ in dead}))
+    findings += [dict(kind="dead_path", places=[f"{path}:{number}"], ref=ref, moved_to=moved)
+                 for path, number, ref, moved in dead if ref not in ignored]
+    for f in files:
+        for number, command, missing in _stale_commands(repo, f["text"], targets, scripts):
+            findings.append(dict(kind="stale_command", places=[f"{f['path']}:{number}"], command=command, missing=missing))
+        if f["scope"] and listed is not None:
+            for pattern in f["scope"]:
+                if pattern not in ("**", "**/*", "*") and not any(_glob(pattern).match(x) for x in listed) \
+                        and not _on_disk(repo, pattern):
+                    findings.append(dict(kind="dead_scope", places=[f["path"]], pattern=pattern, key=f["scope_key"]))
+        if f["kind"] == "rules" and f["scope_key"] == "applyTo" and not f["scope"]:
+            findings.append(dict(kind="no_scope", places=[f["path"]]))
+        if f["kind"] == "skill" and not read_frontmatter(f["text"])[0].get("description"):
+            findings.append(dict(kind="no_description", places=[f["path"]]))
+        size = tokens(read_frontmatter(f["text"])[1])
+        f["tokens"] = size
+        if f["always"] and size > FILE_LIMIT:
+            findings.append(dict(kind="long", places=[f["path"]], tokens=size))
+    always = sum(f["tokens"] for f in files if f["always"])
+    order = ["conflict", "duplicate", "dead_path", "dead_scope", "stale_command", "long", "no_scope", "no_description"]
+    findings.sort(key=lambda x: (order.index(x["kind"]), x.get("cross_agent", False), x["places"][0]))
+    return dict(rules=len(rules), skills=sum(f["kind"] == "skill" for f in files),
+                prompts=sum(f["kind"] == "prompt" for f in files),
+                always=[f["path"] for f in files if f["always"]], tokens=sum(f["tokens"] for f in files),
+                always_tokens=always, over_budget=always > TOTAL_LIMIT, savings=savings, findings=findings,
+                files=[dict(path=f["path"], kind=f["kind"], always=f["always"], tokens=f["tokens"]) for f in files])
+
+
+TITLES = {
+    "conflict": ("矛盾候補", "Possible contradictions"), "duplicate": ("重複", "Duplicates"),
+    "dead_path": ("削除・移動されたファイルやリンク切れの参照", "References to deleted or moved files and broken links"),
+    "dead_scope": ("一致するファイルがない適用範囲", "Scopes that match no files"),
+    "stale_command": ("古いコマンドの参照", "Outdated commands"),
+    "long": ("常に読み込まれる長い指示", "Long always-loaded guidance"),
+    "no_scope": ("applyTo がない指示", "Instructions without applyTo"),
+    "no_description": ("description がないスキル", "Skills without a description"),
+}
+
+
+def describe(result: dict[str, Any], cfg=None) -> list[str]:
+    lines = [local(cfg, "ルール健康診断", "Rule health check"),
+             local(cfg, "  指示 {0} ファイル（常に読み込まれるもの {1}）· スキル {2} · プロンプト {3}",
+                   "  Instructions {0} files ({1} always loaded) · Skills {2} · Prompts {3}").format(
+                 result["rules"], len(result["always"]), result["skills"], result["prompts"]),
+             local(cfg, "  推定トークン数 {0:,}（常に読み込まれる分 {1:,}）", "  Estimated tokens {0:,} ({1:,} always loaded)").format(
+                 result["tokens"], result["always_tokens"])]
+    if result["over_budget"]:
+        lines.append(local(cfg, "  ⚠ 常に読み込まれる指示が {0:,} トークンを超えています。applyTo で対象を絞るか、手順はスキルに分けてください。",
+                           "  ⚠ Always-loaded guidance exceeds {0:,} tokens. Narrow it with applyTo or move procedures into skills.").format(TOTAL_LIMIT))
+    groups = defaultdict(list)
+    for f in result["findings"]:
+        groups[f["kind"]].append(f)
+    for kind, items in groups.items():
+        lines.append(f"⚠ {local(cfg, *TITLES[kind])} {len(items)}" + local(cfg, " 件", ""))
+        for f in items[:10]:
+            where = ", ".join(f["places"][:4]) + (" …" if len(f["places"]) > 4 else "")
+            if kind in ("conflict", "duplicate"):
+                note = local(cfg, "（別のエージェント向けのファイル間。意図的なら問題なし）", " (files for different agents; fine if deliberate)") if f["cross_agent"] else ""
+                lines.append(f"  - {f['rule'][:70]} — {where}{note}")
+            elif kind == "dead_path":
+                moved = local(cfg, "（{0} に移動）", " (moved to {0})").format(f["moved_to"]) if f.get("moved_to") else ""
+                lines.append(f"  - {where} → {f['ref']}{moved}")
+            elif kind == "dead_scope":
+                lines.append(f"  - {where} · {f['key']}: {f['pattern']}" + local(
+                    cfg, "（これから作るファイル向けなら問題なし）", " (fine if the files are yet to be created)"))
+            elif kind == "stale_command":
+                lines.append(f"  - {where} → `{f['command']}`")
+            elif kind == "long":
+                lines.append(local(cfg, "  - {0} · 約 {1:,} トークン", "  - {0} · about {1:,} tokens").format(where, f["tokens"]))
+            else:
+                lines.append(f"  - {where}")
+        if len(items) > 10:
+            lines.append(local(cfg, "  ほか {0} 件（--json で全件）", "  and {0} more (--json lists all)").format(len(items) - 10))
+    if not result["findings"] and not result["over_budget"]:
+        lines.append(local(cfg, "✓ 問題は見つかりませんでした。", "✓ No problems found."))
+    advice = []
+    if result["savings"]:
+        advice.append(local(cfg, "重複している指示を1か所にまとめると、約 {0:,} トークン減らせます。",
+                            "Keeping each duplicated rule in one place saves about {0:,} tokens.").format(result["savings"]))
+    if "conflict" in groups:
+        advice.append(local(cfg, "矛盾候補はどちらが正しいか確認し、片方を直してください。",
+                            "For each possible contradiction, decide which rule is right and fix the other."))
+    if {"dead_path", "dead_scope", "stale_command"} & set(groups):
+        advice.append(local(cfg, "参照先やコマンドを現在のものに直すか、不要な記述を削除してください。",
+                            "Update references and commands to current ones, or remove what no longer applies."))
+    if advice:
+        lines += [local(cfg, "推奨", "Recommended")] + [f"  - {a}" for a in advice]
+    if result["findings"]:
+        lines.append(local(cfg, "tsumugi はルールファイルを変更しません。上の場所を確認して手で直してください。",
+                           "tsumugi never edits rule files. Review the places above and fix them by hand."))
+    return lines

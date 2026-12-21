@@ -84,6 +84,27 @@ def _table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+def _audit_section(inv: Inventory, cfg: dict[str, Any]) -> list[str]:
+    from pathlib import Path
+    from .audit import TITLES, run
+    try:
+        result = run(Path(inv.repo))
+    except (OSError, ValueError):
+        return []
+    counts: dict[str, int] = {}
+    for f in result["findings"]:
+        counts[f["kind"]] = counts.get(f["kind"], 0) + 1
+    lines = ["", local(cfg, '### ルールの健康診断', '### Rule health check'), "",
+             local(cfg, '- 推定トークン数 {0:,}（常に読み込まれる分 {1:,}）', '- Estimated tokens {0:,} ({1:,} always loaded)').format(
+                 result["tokens"], result["always_tokens"])]
+    lines += [f"- {local(cfg, *TITLES[k])}: {v}" for k, v in counts.items()]
+    if result["savings"]:
+        lines.append(local(cfg, '- 重複をまとめると約 {0:,} トークン減らせます', '- Merging duplicates saves about {0:,} tokens').format(result["savings"]))
+    lines.append(local(cfg, '- 場所と行は `tsumugi audit` で確認できます。', '- Run `tsumugi audit` for files and line numbers.') if counts
+                 else local(cfg, '- 問題は見つかりませんでした。', '- No problems found.'))
+    return lines
+
+
 def build_report(repo_name: str, cfg: dict[str, Any], inv: Inventory, signals: list[Signal], stats: dict[str, Any],
                  proposals: list[Proposal], engine_label: str, previous: dict[str, int] | None = None) -> str:
     proposal_labels = {} if english(cfg) else PROPOSAL_LABEL
@@ -193,6 +214,7 @@ def build_report(repo_name: str, cfg: dict[str, Any], inv: Inventory, signals: l
     out += inv_lines or [local(cfg, '- （ハーネス関連ファイルなし）', '- No harness files found')]
     if inv.warnings:
         out += ["", local(cfg, '注意点:', 'Warnings')] + [f"- [{dimension_name(cfg, w['dimension'])}] {w['message']}" for w in inv.warnings]
+    out += _audit_section(inv, cfg)
 
     out += [
         "",

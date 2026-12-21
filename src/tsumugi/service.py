@@ -163,6 +163,12 @@ class ReadService:
         with self.snapshot() as (store, cfg):
             return insights.measurements(store, self.repo, cfg, history(store, self.repo)['deployments'])
 
+    def audit(self):
+        """Rule health check of the existing harness files (read-only)."""
+        from .audit import run
+        with self.snapshot():
+            return run(self.repo)
+
     def decisions(self):
         """Rejections with their reasons and active snoozes, including proposals no longer listed."""
         with self.snapshot() as (store, _):

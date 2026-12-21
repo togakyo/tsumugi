@@ -9,11 +9,13 @@ from .signals import build_sessions
 from .textutil import norm, is_verification
 
 
-def _rules(text):
-    """Match literal rules and explicit opposites only. Skip code and comments."""
+def rule_lines(text):
+    """(line number, key, negative, line) for literal rules and explicit opposites. Skip code and comments."""
     _, body = read_frontmatter(text)
+    start = text.find(body) if body else -1
+    offset = text[:start].count('\n') if start > 0 else 0
     fenced = comment = False
-    for line in body.splitlines():
+    for number, line in enumerate(body.splitlines(), offset + 1):
         line = line.strip()
         if comment or '<!--' in line:
             comment = '-->' not in line
@@ -21,8 +23,8 @@ def _rules(text):
         if line.startswith(('```', '~~~')):
             fenced = not fenced
             continue
-        if fenced or line.startswith(('#', '>')):
-            continue
+        if fenced or line.startswith(('#', '>', '|')):
+            continue  # headings, quotes and table rows are not rules
         rule = norm(re.sub(r'^(?:[-*+] |\d+[.)] )', '', line).strip('。.! `'))
         if len(rule) < 5 or len(rule) > 500:
             continue
@@ -30,7 +32,12 @@ def _rules(text):
         key = re.sub(r"^(?:always |never |do not |don't |必ず)|(?:しないでください|してください|しないこと|すること|しない|する|禁止)$", "", rule)
         key = key.replace('`', '').strip()
         if len(key) >= 3:
-            yield key, negative
+            yield number, key, negative, line
+
+
+def _rules(text):
+    for _, key, negative, _ in rule_lines(text):
+        yield key, negative
 
 
 def rule_index(repo):

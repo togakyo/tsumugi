@@ -44,6 +44,7 @@ tsumugi dashboard             # review in the browser (read-only), or use tsumug
 tsumugi accept <ID> --revision <SHA256>
 tsumugi apply --id <ID> --mode write    # create the new files
 tsumugi undo <deployment-ID>            # take them back
+tsumugi audit                 # check your existing rules for duplicates, stale references and length
 ```
 
 To keep it running, see [Running in the background](docs/reference.md#running-in-the-background).
@@ -60,7 +61,7 @@ To keep it running, see [Running in the background](docs/reference.md#running-in
 
 | Guide | Covers |
 |---|---|
-| [Reviewing proposals and the dashboard](docs/review.md) | Priorities, approval, apply, undo, revoke, reject, effect estimates, the web dashboard |
+| [Reviewing proposals and the dashboard](docs/review.md) | Priorities, approval, apply, undo, reject, snooze, effect and recurrence, the web dashboard, rule health check |
 | [Collecting conversations](docs/collection.md) | `setup` and `init`, VS Code and Claude Code hooks, importing Claude Code and Codex logs, monorepos, checking events |
 | [LLM engines](docs/engines.md) | Rules, local LLMs, VS Code chat, Copilot CLI, external transmission, quota fallback |
 | [Multiple projects and handoffs](docs/projects.md) | All-projects view, reusing deployments, improvement trends, handoff files |

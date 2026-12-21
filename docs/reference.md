@@ -20,6 +20,7 @@
 | `tsumugi reject <ID> [--reason covered\|unneeded\|false-signal\|poor]` | Reject; `poor` keeps the signal and asks for a different proposal |
 | `tsumugi snooze <ID> [--days N]` / `restore <ID>` / `list --rejected` | Snooze / undo a rejection or snooze / list rejected and snoozed proposals |
 | `tsumugi history` / `undo <deployment-ID>` | Review and deployment history / remove files a deployment created |
+| `tsumugi audit [--json]` | Rule health check: duplicates, contradictions, deleted files, outdated commands, context cost (read-only) |
 | `tsumugi effects [--json]` | Verification and failure rates around the latest deployment, and recurrence per deployed proposal |
 | `tsumugi dashboard [--all-projects] [--allow-write] [--port N] [--no-open]` | Local web dashboard |
 | `tsumugi examples [--from KEY --id ID [--add TOKEN]] [--json]` | List, preview or import deployments from other projects |

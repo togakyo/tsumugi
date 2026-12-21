@@ -54,6 +54,7 @@ function overview(o){
     d.append(item);
   }
   d.append(el('p',tr('設定の確認だけでは Claude Code / Copilot からの受信は分かりません。受信件数も確認してください。'),'muted'));
+  showAudit(d);
 }
 function renderList(){const q=$('query').value.toLowerCase(),k=$('kind').value,s=$('state').value;const shown=rows.filter(p=>(!$('priority').value||p.priority===$('priority').value)&&(!k||p.kind===k)&&(!s||p.review_status===s)&&`${p.title} ${p.id}`.toLowerCase().includes(q));$('count').textContent=(english?`${shown.length} / ${rows.length} proposals`:`${shown.length} / ${rows.length} 件`);$('list').replaceChildren();for(const p of shown){const b=el('button',undefined,'proposal');b.setAttribute('aria-current',String(p.id===chosen));b.append(el('span',tr(p.priority),p.priority==='推奨'?'badge good':'badge'),el('strong',p.title),el('small',`${p.kind} · risk ${p.risk} · ${label(p.review_status)} / ${label(p.deploy_status)}${p.policy_issue||p.vetoed?tr(' · 制約あり'):''}${p.snoozed_until?tr(' · 保留中'):''}`));b.addEventListener('click',()=>show(p.id));$('list').append(b);}if(!shown.length)$('list').append(el('p',rows.length?tr('条件に一致する提案がありません。'):tr('提案がありません。tsumugi run を実行してください。'),'muted'));}
 function section(parent,title,content){parent.append(el('h3',title),el('pre',content||tr('（なし）')));}
@@ -289,6 +290,39 @@ async function showEffects(parent){
   }catch{panel.textContent=tr('前後の比較を取得できませんでした。');}
 }
 
+const auditTitles={conflict:['矛盾候補','Possible contradictions'],duplicate:['重複','Duplicates'],
+  dead_path:['削除・移動されたファイルやリンク切れの参照','References to deleted or moved files and broken links'],dead_scope:['一致するファイルがない適用範囲','Scopes that match no files'],
+  stale_command:['古いコマンドの参照','Outdated commands'],long:['常に読み込まれる長い指示','Long always-loaded guidance'],
+  no_scope:['applyTo がない指示','Instructions without applyTo'],no_description:['description がないスキル','Skills without a description']};
+// Mirrors audit.describe. Read-only: tsumugi never edits rule files.
+async function showAudit(parent){
+  const panel=el('section',undefined,'panel');
+  parent.append(panel);
+  try{
+    const a=await api('audit'),n=v=>v.toLocaleString();
+    panel.append(el('h3',english?'Rule health check':'ルールの健康診断'),
+      el('p',english?`Instructions ${a.rules} files (${a.always.length} always loaded) · Skills ${a.skills} · about ${n(a.tokens)} tokens (${n(a.always_tokens)} always loaded)`
+        :`指示 ${a.rules} ファイル（常に読み込まれるもの ${a.always.length}）· スキル ${a.skills} · 推定 ${n(a.tokens)} トークン（常に読み込まれる分 ${n(a.always_tokens)}）`,'muted'));
+    if(a.over_budget)panel.append(el('p',english?'Always-loaded guidance is long. Narrow it with applyTo or move procedures into skills.'
+      :'常に読み込まれる指示が長くなっています。applyTo で対象を絞るか、手順はスキルに分けてください。','warning'));
+    if(!a.findings.length){panel.append(el('p',english?'No problems found.':'問題は見つかりませんでした。','muted'));return;}
+    for(const f of a.findings.slice(0,30)){
+      const item=el('div',undefined,'entry');
+      let detail='';
+      if(f.kind==='conflict'||f.kind==='duplicate')detail=f.rule+(f.cross_agent?(english?' (files for different agents; fine if deliberate)':'（別のエージェント向けのファイル間。意図的なら問題なし）'):'');
+      else if(f.kind==='dead_path')detail='→ '+f.ref+(f.moved_to?(english?` (moved to ${f.moved_to})`:`（${f.moved_to} に移動）`):'');
+      else if(f.kind==='dead_scope')detail=`${f.key}: ${f.pattern}`+(english?' (fine if the files are yet to be created)':'（これから作るファイル向けなら問題なし）');
+      else if(f.kind==='stale_command')detail='→ '+f.command;
+      else if(f.kind==='long')detail=english?`about ${n(f.tokens)} tokens`:`約 ${n(f.tokens)} トークン`;
+      item.append(el('strong',pick(auditTitles[f.kind])),el('p',f.places.join(', '),'muted'));
+      if(detail)item.append(el('p',detail));
+      panel.append(item);
+    }
+    if(a.findings.length>30)panel.append(el('p',english?`and ${a.findings.length-30} more (tsumugi audit lists all)`:`ほか ${a.findings.length-30} 件（tsumugi audit で全件）`,'muted'));
+    if(a.savings)panel.append(el('p',english?`Merging duplicates saves about ${n(a.savings)} tokens.`:`重複をまとめると約 ${n(a.savings)} トークン減らせます。`));
+    panel.append(el('small',english?'tsumugi never edits rule files. Review these places and fix them by hand.':'tsumugi はルールファイルを変更しません。上の場所を確認して手で直してください。','muted'));
+  }catch{panel.replaceChildren(el('p',english?'Could not run the rule health check.':'ルールの健康診断を実行できませんでした。','warning'));}
+}
 function writeLabels(){
   document.querySelector('header .pill').textContent=tr('操作可能 · Local');
   document.querySelector('footer').textContent=tr('保存済みデータを表示中。承認と適用は別の操作です。Hook・CI は下書きのみです。');

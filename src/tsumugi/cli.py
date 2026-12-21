@@ -767,6 +767,17 @@ def cmd_effects(args):
     return 0
 
 
+def cmd_audit(args: argparse.Namespace) -> int:
+    from .audit import describe
+    from .service import ReadService
+    result = ReadService(_repo(args)).audit()
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print("\n".join(describe(result)))
+    return 0
+
+
 def cmd_dashboard(args: argparse.Namespace) -> int:
     from .dashboard import serve
     if args.all_projects:
@@ -1037,6 +1048,9 @@ def build_parser() -> argparse.ArgumentParser:
     mode.add_argument("--auto", action="store_true", help=tr('HANDOFF.live.md の自動更新を開始・再開・手動更新', 'Start, resume or refresh HANDOFF.live.md'))
     mode.add_argument("--stop-auto", action="store_true", help=tr('メモを残したまま自動更新を停止', 'Stop automatic updates and keep notes'))
 
+    p = add("audit", cmd_audit, tr('既存の指示・スキルの重複・矛盾・古い参照・長さを点検（変更はしない）',
+                                    'Check existing rules and skills for duplicates, contradictions, stale references and length (read-only)'))
+    p.add_argument("--json", action="store_true")
     p = add("effects", cmd_effects, tr('直近のローカル適用前後の検証・失敗件数を比較', 'Compare verification and failure counts before and after deployment'))
     p.add_argument("--json", action="store_true")
     p = add("dashboard", cmd_dashboard, tr('改善提案・差分・履歴をローカルブラウザで確認（既定は閲覧専用）', 'View proposals, diffs and history locally (read-only by default)'))
