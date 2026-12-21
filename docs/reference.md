@@ -10,9 +10,9 @@
 | `tsumugi init [--user-hooks] [--no-hooks] [--claude]` | Register the repository and add settings, collection hooks and `/tsumugi-distill` |
 | `tsumugi status [--all-projects] [--json]` | Event counts, hooks, engine connection, daemon and the latest generation; `--all-projects` shows saved status across projects |
 | `tsumugi doctor [--self-test]` | Diagnose real event counts and settings; `--self-test` checks synthetic events in a temporary environment |
-| `tsumugi run [--engine …]` | Ingest → analyze → propose → stage drafts → report, once |
+| `tsumugi run [--engine …] [--force]` | Ingest → analyze → propose → stage drafts → report, once |
 | `tsumugi analyze` | Extract signals and write `.tsumugi/digest.md` only |
-| `tsumugi distill [--engine …]` | Save proposals to `.tsumugi/proposals.json` |
+| `tsumugi distill [--engine …] [--force]` | Save proposals to `.tsumugi/proposals.json`; `--force` asks the LLM again instead of reusing answers |
 | `tsumugi apply [--mode stage\|write\|pr] [--id ID… / --all] [--publish] [--proposals FILE]` | Stage drafts, create new files or open a PR, and write the report |
 | `tsumugi report` | Rebuild the report only |
 | `tsumugi list [--json]` / `show <ID> [--json]` | List proposals / show evidence, diffs and revision |

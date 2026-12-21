@@ -10,9 +10,9 @@
 | `tsumugi init [--user-hooks] [--no-hooks] [--claude]` | リポジトリを登録し、設定・収集hooks・`/tsumugi-distill` を置く |
 | `tsumugi status [--all-projects] [--json]` | 記録件数・hooks・エンジン接続・常駐・直近の提案生成。`--all-projects` は全プロジェクトの保存済みの状況 |
 | `tsumugi doctor [--self-test]` | 実際の受信件数と設定を診断。`--self-test` は模擬イベントを一時環境で検査 |
-| `tsumugi run [--engine …]` | 取り込み → 分析 → 提案 → 下書き → レポートを1回実行 |
+| `tsumugi run [--engine …] [--force]` | 取り込み → 分析 → 提案 → 下書き → レポートを1回実行 |
 | `tsumugi analyze` | シグナル抽出と `.tsumugi/digest.md` の作成だけ |
-| `tsumugi distill [--engine …]` | 提案を `.tsumugi/proposals.json` に保存 |
+| `tsumugi distill [--engine …] [--force]` | 提案を `.tsumugi/proposals.json` に保存。`--force` は前回の LLM の結果を再利用せずに問い合わせる |
 | `tsumugi apply [--mode stage\|write\|pr] [--id ID… / --all] [--publish] [--proposals FILE]` | 提案から下書き／新規ファイル／PR とレポートを作る |
 | `tsumugi report` | レポートだけ作り直す |
 | `tsumugi list [--json]` / `show <ID> [--json]` | 提案の一覧 / 根拠・差分・リビジョン |

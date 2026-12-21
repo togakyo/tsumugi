@@ -43,6 +43,18 @@ allow_external = true
 # copilot_model = "…"   # defaults to Copilot CLI's own default
 ```
 
-If Copilot CLI reports that the monthly quota is exhausted, tsumugi stops sending requests for the current cycle and uses rules for the remaining signals. `distill` and `run` warn with the number of affected signals, and the next cycle tries Copilot again. The source of new proposals is shown as `heuristic` (rules), `copilot-cli` or both; check each proposal's source in the report.
+If Copilot CLI reports that the monthly quota is exhausted, tsumugi stops sending requests and uses rules for the remaining signals. It remembers this until the allowance resets (the first day of the next month, 00:00 UTC), so later cycles, including the daemon's, do not ask Copilot until then; earlier answers are still reused. `distill` and `run` warn with the number of affected signals and the date. To retry sooner, for example after raising your budget, run `tsumugi distill --force`; a successful request lifts the pause. The source of new proposals is shown as `heuristic` (rules), `copilot-cli` or both; check each proposal's source in the report.
 
 The latest generation, including cycles run by the daemon, is summarized in `tsumugi status`, `status --all-projects`, the dashboard and handoff files: new proposals by source, and signals that fell back to rules because of the quota or LLM errors. A cycle that generated nothing because every signal was suppressed keeps the previous summary.
+
+## Reusing answers and limiting requests
+
+An LLM answer is reused while its signal stays the same. Growing counts, new sessions or newly collected excerpts alone do not trigger a new request; a change in the signal's wording, examples or target files, in your existing instructions and skills, in the language, or in the engine does. `distill`, `run` and the daemon log report it, for example `LLM requests 2 · reused 18 · changed 1 · new 1`.
+
+```toml
+[engine]
+cache_days = 30     # reuse an answer for up to 30 days; 0 disables reuse and deletes saved answers
+max_requests = 0    # requests per cycle; 0 means no limit
+```
+
+With `max_requests`, signals beyond the limit get rule-based drafts in this cycle and are asked first in later cycles, since the others are reused. `--force` on `distill` or `run` asks again for every signal; if a request fails for an unchanged signal, its earlier answer is kept instead of falling back to rules. Answers are stored in the local SQLite database with the other data.

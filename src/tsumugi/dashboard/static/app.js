@@ -21,11 +21,13 @@ function generationText(g){
   for(const [key,name] of [['copilot','Copilot CLI'],['openai',tr('OpenAI 互換')],['heuristic',tr('規則ベース')]])
     if(g[key])parts.push(english?`${name} ${g[key]}`:`${name} ${g[key]} 件`);
   if(!g.copilot&&!g.openai&&!g.heuristic)parts.push(tr('新規提案なし'));
+  if(g.reused)parts.push(english?`${g.reused} reused from earlier LLM answers`:`うち前回の LLM 結果を再利用 ${g.reused} 件`);
   if(g.quota)parts.push(english?`Copilot monthly quota exceeded, rules used for ${g.quota} signal(s)`:`Copilot 月間利用枠超過でシグナル ${g.quota} 件を規則ベースで処理`);
+  if(g.limit)parts.push(english?`request limit reached, rules used for ${g.limit} signal(s)`:`呼び出し上限でシグナル ${g.limit} 件を規則ベースで処理`);
   if(g.errors)parts.push(english?`LLM errors, rules used for ${g.errors} signal(s)`:`LLM エラーでシグナル ${g.errors} 件を規則ベースで処理`);
   return parts.join(' · ');
 }
-const fellBack=g=>Boolean(g&&(g.quota||g.errors));
+const fellBack=g=>Boolean(g&&(g.quota||g.errors||g.limit));
 function overview(o){
   $('project-name').textContent=o.repo.split('/').pop();
   $('repo').textContent=o.repo;

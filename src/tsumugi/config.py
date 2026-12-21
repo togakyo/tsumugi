@@ -55,6 +55,8 @@ DEFAULTS: dict[str, Any] = {
         "json_mode": True,
         "copilot_binary": "copilot",
         "copilot_model": "",
+        "cache_days": 30,  # reuse an LLM proposal while its signal is unchanged; 0 disables
+        "max_requests": 0,  # LLM requests per cycle; 0 means no limit
     },
     "analysis": {
         "lookback_days": 30,
@@ -117,6 +119,8 @@ timeout_sec = 180
 temperature = 0.2
 max_tokens = 1500
 json_mode = true
+cache_days = 30                           # シグナルが変わらなければLLMの提案を再利用する日数（0で無効）
+max_requests = 0                          # 1回の生成でのLLM呼び出し上限（0で無制限）
 
 [collect]
 max_text_chars = 2000
@@ -223,6 +227,7 @@ def _validate(cfg: dict[str, Any]) -> None:
         ('analysis','max_signals',1,1000),('analysis','long_session_prompts',1,100000),
         ('retention','event_days',1,3650),('engine','timeout_sec',1,3600),
         ('engine','temperature',0,2),('engine','max_tokens',1,1000000),
+        ('engine','cache_days',0,365),('engine','max_requests',0,100000),
         ('daemon','ingest_interval_sec',1,86400),('daemon','cycle_hours',1,8760),
         ('daemon','min_new_prompts',1,100000),
         ('collect','max_text_chars',0,1000000),('collect','max_tool_chars',0,1000000),

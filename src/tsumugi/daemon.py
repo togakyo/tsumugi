@@ -12,7 +12,7 @@ from typing import Any, Callable
 from .language import tr
 from . import paths
 from .config import load_config
-from .distill import quota_warning
+from .distill import cache_summary, quota_warning
 from .ingest import ingest_all
 from .pipeline import run_cycle
 from .handoff import refresh_live
@@ -70,6 +70,8 @@ def run_daemon(interval: float | None = None, once: bool = False, log: Callable[
                     log(tr('{0}: 提案サイクルを実行（{1}）', '{0}: running proposal cycle ({1})').format(repo, reason))
                     with repo_lock(Path(repo)):
                         result = run_cycle(Path(repo), store, mode="stage")
+                    if usage := cache_summary(result.get("log", []), cfg):
+                        log(f"{repo}: {usage}")
                     if warning := quota_warning(result.get("log", []), cfg):
                         result["warning"] = warning
                         log(f"{repo}: {warning}")

@@ -17,6 +17,7 @@ from .engines import make_engine
 from .gitops import open_proposal_pr
 from .inventory import Inventory
 from .lifecycle import sync, state_for, write_batch
+from .llmcache import LLMCache, next_quota_reset, pause_quota, quota_paused_until, resume_quota
 from .policy import safe_target, write_new, executable_draft_issue
 from .proposals import Proposal, load_proposals_file, schema_json
 from .redact import Redactor
@@ -73,7 +74,9 @@ def rejected_signals(store: Store, repo: Path) -> set[str]:
 
 
 def propose(analysis: Analysis, store: Store, engine_kind: str | None = None,
-            progress: Callable[..., None] | None = None) -> tuple[list[Proposal], list[dict[str, Any]], str]:
+            progress: Callable[..., None] | None = None,
+            force: bool = False) -> tuple[list[Proposal], list[dict[str, Any]], str]:
+    """force skips reuse of earlier LLM answers and retries Copilot during a recorded quota pause."""
     # A first event may arrive well before a pattern is detectable.
     if not analysis.signals and (engine_kind or analysis.cfg["engine"]["kind"]) != "vscode":
         return [], [], local(analysis.cfg, "未実行", "Not run")
@@ -84,7 +87,22 @@ def propose(analysis: Analysis, store: Store, engine_kind: str | None = None,
     rejected = {p["fingerprint"] for p in store.proposals(repo) if p["review_status"] == "rejected"}
     skip = rejected_signals(store, analysis.repo)
     signals = [s for s in analysis.signals if s.id not in skip]
-    proposals, log = distill(signals, analysis.cfg, analysis.inv, engine, rejected, progress, hints=analysis.hints)
+    cache = LLMCache(store, repo, analysis.cfg["engine"]["cache_days"], force) if engine is not None else None
+    copilot = getattr(engine, "name", "") == "copilot-cli"
+    paused = quota_paused_until(store) if copilot and not force else 0.0
+    proposals, log = distill(signals, analysis.cfg, analysis.inv, engine, rejected, progress, hints=analysis.hints,
+                             cache=cache, quota_paused=bool(paused))
+    if copilot:
+        if any(e.get("quota_hit") for e in log):
+            paused = next_quota_reset(time.time())
+            pause_quota(store, paused)
+        elif any(e.get("called") and "llm_error" not in e for e in log):
+            resume_quota(store)
+        for entry in log:
+            if entry.get("fallback_reason") == "copilot_monthly_quota":
+                entry["retry_after"] = paused
+    if cache is not None:
+        cache.prune()
     sources = {p.engine for p in proposals}
     label = " + ".join(sorted(sources)) if sources else "none"
     proposals = carried_over(analysis, store, proposals) + proposals
@@ -290,9 +308,9 @@ def apply(analysis: Analysis, store: Store, proposals: list[Proposal], engine_la
 
 
 def run_cycle(repo: Path, store: Store, engine_kind: str | None = None, mode: str | None = None,
-              progress: Callable[..., None] | None = None) -> dict[str, Any]:
+              progress: Callable[..., None] | None = None, force: bool = False) -> dict[str, Any]:
     analysis = analyze(repo, store)
-    proposals, log, label = propose(analysis, store, engine_kind, progress)
+    proposals, log, label = propose(analysis, store, engine_kind, progress, force)
     if label == "vscode":
         return {"handoff": True, "digest": str(paths.repo_work_dir(analysis.repo) / "digest.md"), "signals": len(analysis.signals)}
     if not analysis.signals:

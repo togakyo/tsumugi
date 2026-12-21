@@ -74,9 +74,14 @@ def generation_summary(data, cfg=None):
             parts.append(local(cfg, "{0} {1} 件", "{0} {1}").format(name, data[key]))
     if not any(data[k] for k in ("copilot", "openai", "heuristic")):
         parts.append(local(cfg, "新規提案なし", "No new proposals"))
+    if data.get("reused"):
+        parts.append(local(cfg, "うち前回の LLM 結果を再利用 {0} 件", "{0} reused from earlier LLM answers").format(data["reused"]))
     if data["quota"]:
         parts.append(local(cfg, "Copilot 月間利用枠超過でシグナル {quota} 件を規則ベースで処理",
                            "Copilot monthly quota exceeded, rules used for {quota} signal(s)").format(**data))
+    if data.get("limit"):
+        parts.append(local(cfg, "呼び出し上限でシグナル {0} 件を規則ベースで処理",
+                           "request limit reached, rules used for {0} signal(s)").format(data["limit"]))
     if data["errors"]:
         parts.append(local(cfg, "LLM エラーでシグナル {errors} 件を規則ベースで処理",
                            "LLM errors, rules used for {errors} signal(s)").format(**data))

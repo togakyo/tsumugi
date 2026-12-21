@@ -201,7 +201,7 @@ class Store:
 
     # ---- runs / meta --------------------------------------------------
 
-    _GENERATION = dict(copilot=0, openai=0, heuristic=0, quota=0, errors=0)
+    _GENERATION = dict(copilot=0, openai=0, heuristic=0, quota=0, errors=0, reused=0, limit=0)
 
     def record_generation(self, repo: str, log: list[dict[str, Any]]) -> None:
         """Keep one aggregate per project, independent of daemon run watermarks.
@@ -212,8 +212,12 @@ class Store:
         for entry in log:
             if entry.get("fallback_reason") == "copilot_monthly_quota":
                 summary["quota"] += 1
-            elif "llm_error" in entry:
-                summary["errors"] += 1
+            elif entry.get("fallback_reason") == "request_limit":
+                summary["limit"] += 1
+            elif "llm_error" in entry and entry.get("engine") == "heuristic":
+                summary["errors"] += 1  # an error answered from an earlier LLM result did not fall back
+            if "proposal" in entry and entry.get("cache") == "hit":
+                summary["reused"] += 1
             if "proposal" in entry:
                 engine = str(entry.get("engine") or "heuristic").split(":", 1)[0]
                 # make_engine builds only Copilot CLI and OpenAI-compatible engines.
@@ -249,6 +253,15 @@ class Store:
     def get_meta(self, key: str, default: str = "") -> str:
         row = self.conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
         return str(row[0]) if row else default
+
+    def meta_prefix(self, prefix: str) -> dict[str, str]:
+        rows = self.conn.execute("SELECT key, value FROM meta WHERE substr(key, 1, ?) = ?", (len(prefix), prefix))
+        return {str(k): str(v) for k, v in rows.fetchall()}
+
+    def delete_meta(self, keys: list[str]) -> None:
+        if keys:
+            self.conn.executemany("DELETE FROM meta WHERE key = ?", [(k,) for k in keys])
+            self.conn.commit()
 
     def set_meta(self, key: str, value: str) -> None:
         self.conn.execute(

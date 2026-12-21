@@ -3,11 +3,14 @@ from __future__ import annotations
 
 import json
 import re
+import time
+from collections import Counter
 from typing import Any
 
 from .language import local
 from .engines import CopilotQuotaError, EngineError, extract_json
 from .inventory import Inventory, summary_text
+from .llmcache import LLMCache, cache_key
 from .proposals import Proposal, from_dict, schema_json
 from .redact import Redactor
 from .signals import Signal
@@ -306,8 +309,7 @@ def _allowed(kind: str, cfg: dict[str, Any]) -> bool:
     }.get(kind, False)
 
 
-def llm_proposal(sig: Signal, engine: Any, cfg: dict[str, Any], inv: Inventory | None, redactor: Redactor,
-                 hint: str = "") -> Proposal:
+def ask_llm(sig: Signal, engine: Any, cfg: dict[str, Any], inv: Inventory | None, hint: str = "") -> dict[str, Any]:
     system, user = build_llm_prompt(sig, cfg, inv, hint)
     raw = engine.complete(system, user)
     data = extract_json(raw)
@@ -315,7 +317,12 @@ def llm_proposal(sig: Signal, engine: Any, cfg: dict[str, Any], inv: Inventory |
         data = data[0]
     if not isinstance(data, dict):
         raise EngineError(local(cfg, 'JSONを読めませんでした: {0}', 'Could not read JSON: {0}').format(short(raw, 120)))
-    proposal = from_dict(data, engine=engine.label, redactor=redactor)
+    return data
+
+
+def llm_result(data: dict[str, Any], sig: Signal, cfg: dict[str, Any], label: str, redactor: Redactor) -> Proposal:
+    """Turn an LLM answer, fresh or cached, into a proposal for this signal."""
+    proposal = from_dict(data, engine=label, redactor=redactor)
     if not _allowed(proposal.kind, cfg):
         raise EngineError(local(cfg, "kind '{0}' は設定で無効です", "Kind '{0}' is disabled in settings").format(proposal.kind))
     proposal.language = _lang(cfg)
@@ -326,41 +333,119 @@ def llm_proposal(sig: Signal, engine: Any, cfg: dict[str, Any], inv: Inventory |
     return proposal
 
 
+def llm_proposal(sig: Signal, engine: Any, cfg: dict[str, Any], inv: Inventory | None, redactor: Redactor,
+                 hint: str = "") -> Proposal:
+    return llm_result(ask_llm(sig, engine, cfg, inv, hint), sig, cfg, engine.label, redactor)
+
+
+def _reuse(data: dict[str, Any], sig: Signal, cfg: dict[str, Any], label: str, redactor: Redactor,
+           entry: dict[str, Any]) -> Proposal | None:
+    try:
+        proposal = llm_result(data, sig, cfg, label, redactor)
+    except (EngineError, ValueError):
+        entry["cache"] = "changed"  # e.g. its kind was disabled since; ask again
+        return None
+    entry["cache"] = "hit"
+    entry["engine"] = label
+    return proposal
+
+
+def _llm_key(sig: Signal, cfg: dict[str, Any], inv: Inventory | None, hint: str, label: str) -> str:
+    system = SYSTEM_EN if _lang(cfg) == "en" else SYSTEM_JA
+    harness = summary_text(inv, 1200, cfg) if inv is not None else ""
+    return cache_key(sig, cfg, harness, hint, system, schema_json(cfg), suggest_kind(sig, cfg), label)
+
+
+def _when(ts: float) -> str:
+    return time.strftime("%Y-%m-%d %H:%M", time.localtime(ts))
+
+
 def quota_warning(log, cfg=None):
     count = sum(entry.get("fallback_reason") == "copilot_monthly_quota" for entry in log)
     if not count:
         return ""
-    return local(
+    message = local(
         cfg,
         "Copilot の月間利用枠を超過しました。シグナル {0} 件を規則ベースで処理しました。GitHub で利用状況を確認してください。",
         "Copilot monthly quota exceeded. Used rules for {0} signal(s). Check your usage on GitHub.",
     ).format(count)
+    until = max((entry.get("retry_after") or 0 for entry in log), default=0)
+    if until:
+        message += local(cfg, "{0} まで Copilot への問い合わせを止めます（すぐに再試行するには --force）。",
+                         " Copilot requests are paused until {0} (use --force to retry now).").format(_when(until))
+    return message
+
+
+def cache_summary(log, cfg=None):
+    """One line on LLM use: requests sent and why each LLM-eligible signal was or was not sent."""
+    states = Counter(entry["cache"] for entry in log if entry.get("cache"))
+    calls = sum(bool(entry.get("called")) for entry in log)
+    limited = sum(entry.get("fallback_reason") == "request_limit" for entry in log)
+    if not states and not calls and not limited:
+        return ""
+    parts = [local(cfg, "LLM 呼び出し {0} 回", "LLM requests {0}").format(calls)]
+    for state, ja, en in (("hit", "再利用 {0} 件", "reused {0}"), ("changed", "内容が変化 {0} 件", "changed {0}"),
+                          ("new", "新規 {0} 件", "new {0}"), ("forced", "--force 指定 {0} 件", "forced {0}")):
+        if states[state]:
+            parts.append(local(cfg, ja, en).format(states[state]))
+    if limited:
+        parts.append(local(cfg, "呼び出し上限で規則ベース {0} 件", "rules after the request limit {0}").format(limited))
+    return " · ".join(parts)
 
 
 def distill(signals: list[Signal], cfg: dict[str, Any], inv: Inventory | None, engine: Any | None,
             rejected: set[str] | None = None, progress: Any = None,
-            hints: dict[str, str] | None = None) -> tuple[list[Proposal], list[dict[str, Any]]]:
+            hints: dict[str, str] | None = None, cache: LLMCache | None = None,
+            quota_paused: bool = False) -> tuple[list[Proposal], list[dict[str, Any]]]:
+    """cache reuses answers for unchanged signals; quota_paused skips requests after an earlier quota error.
+    engine.max_requests caps the requests sent in this call; the remaining signals use rules."""
     redactor = Redactor(cfg)
     proposals: list[Proposal] = []
     log: list[dict[str, Any]] = []
     seen: set[str] = set()
     hints = hints or {}
-    quota_exceeded = False
+    quota_exceeded = quota_paused
+    limit = int(cfg.get("engine", {}).get("max_requests", 0) or 0)
+    calls = 0
     for sig in sorted(signals, key=lambda s: s.id not in hints):
         proposal: Proposal | None = None
         entry: dict[str, Any] = {"signal": sig.id, "kind": sig.kind}
         if sig.id in hints:
             entry["observation"] = hints[sig.id]
         use_engine = engine is not None and not sig.data.get("report_only")
-        if use_engine and not quota_exceeded:
-            try:
-                proposal = llm_proposal(sig, engine, cfg, inv, redactor, hints.get(sig.id, ""))
-                entry["engine"] = engine.label
-            except (EngineError, ValueError) as exc:
-                entry["llm_error"] = str(exc)[:200]
-                quota_exceeded = isinstance(exc, CopilotQuotaError)
-        if use_engine and quota_exceeded:
-            entry["fallback_reason"] = "copilot_monthly_quota"
+        if use_engine:
+            hint = hints.get(sig.id, "")
+            key = _llm_key(sig, cfg, inv, hint, engine.label) if cache is not None else ""
+            state, cached = cache.lookup(sig.id, key) if cache is not None else ("off", None)
+            if state != "off":
+                entry["cache"] = state
+            if state == "hit":
+                proposal = _reuse(cached, sig, cfg, engine.label, redactor, entry)
+            reason = ""
+            if proposal is None and quota_exceeded:
+                reason = "copilot_monthly_quota"
+            elif proposal is None and limit and calls >= limit:
+                reason = "request_limit"
+            elif proposal is None:
+                calls += 1
+                entry["called"] = True
+                try:
+                    answer = ask_llm(sig, engine, cfg, inv, hint)
+                    proposal = llm_result(answer, sig, cfg, engine.label, redactor)
+                    entry["engine"] = engine.label
+                    if cache is not None:
+                        cache.save(sig.id, key, answer)
+                except (EngineError, ValueError) as exc:
+                    entry["llm_error"] = str(exc)[:200]
+                    if isinstance(exc, CopilotQuotaError):
+                        quota_exceeded = True
+                        entry["quota_hit"] = True
+                        reason = "copilot_monthly_quota"
+            if proposal is None and state == "forced" and cached is not None:
+                # --force could not get a fresh answer; an unchanged earlier one beats rules.
+                proposal = _reuse(cached, sig, cfg, engine.label, redactor, entry)
+            if proposal is None and reason:
+                entry["fallback_reason"] = reason
         if proposal is None:
             proposal = heuristic_proposal(sig, cfg)
             if not _allowed(proposal.kind, cfg):
