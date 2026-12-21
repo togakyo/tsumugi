@@ -14,6 +14,18 @@ async function api(path){
   if(project && path!=='projects') path+=(path.includes('?')?'&':'?')+'project='+encodeURIComponent(project);
   const r=await fetch('/api/'+path,{headers:{Authorization:'Bearer '+token},cache:'no-store'});const data=await r.json();if(!r.ok)throw Error(tr(data.error)||tr('データ取得失敗'));return data;}
 function metric(name,value){const card=el('div',undefined,'metric');card.append(el('span',name),el('strong',value));return card;}
+// Mirrors generation_summary in language.py: proposal counts by source, then signals that fell back to rules.
+function generationText(g){
+  const when=new Date(g.ts*1000).toLocaleString(english?'en-US':'ja-JP',{dateStyle:'short',timeStyle:'short'});
+  const parts=[tr('直近の提案生成')+' '+when];
+  for(const [key,name] of [['copilot','Copilot CLI'],['openai',tr('OpenAI 互換')],['heuristic',tr('規則ベース')]])
+    if(g[key])parts.push(english?`${name} ${g[key]}`:`${name} ${g[key]} 件`);
+  if(!g.copilot&&!g.openai&&!g.heuristic)parts.push(tr('新規提案なし'));
+  if(g.quota)parts.push(english?`Copilot monthly quota exceeded, rules used for ${g.quota} signal(s)`:`Copilot 月間利用枠超過でシグナル ${g.quota} 件を規則ベースで処理`);
+  if(g.errors)parts.push(english?`LLM errors, rules used for ${g.errors} signal(s)`:`LLM エラーでシグナル ${g.errors} 件を規則ベースで処理`);
+  return parts.join(' · ');
+}
+const fellBack=g=>Boolean(g&&(g.quota||g.errors));
 function overview(o){
   $('project-name').textContent=o.repo.split('/').pop();
   $('repo').textContent=o.repo;
@@ -26,6 +38,7 @@ function overview(o){
   const w=$('warnings');
   w.replaceChildren();
   w.append(el('p',tr(o.health)+' · '+tr(o.advice),o.health==='受信済み'?'muted':'warning'));
+  if(o.last_generation)w.append(el('p',generationText(o.last_generation),fellBack(o.last_generation)?'warning':'muted'));
   if(o.blocked)w.append(el('p',(english?`Rejected or restricted proposals · ${o.blocked}`:`${o.blocked}件の提案に却下または実行ポリシー上の制約があります。`),'warning'));
   if(o.incomplete.length)w.append(el('p',(english?`Incomplete deployments · ${o.incomplete.length}. Check history and files.`:`${o.incomplete.length}件の未完了適用台帳があります。履歴と実ファイルを確認してください。`),'warning'));
   const d=$('diagnostics-content');
@@ -89,6 +102,7 @@ function renderHome(){
       item.addEventListener('click',()=>openProject(p.key));
     }
     if(attention(p))item.append(el('small',tr(p.advice),'hint'));
+    if(p.last_generation)item.append(el('small',generationText(p.last_generation),fellBack(p.last_generation)?'hint warn':'hint'));
     list.append(item);
   }
   if(!list.childElementCount) list.append(el('p',projects.length?tr('要確認のプロジェクトはありません。'):tr('プロジェクトで tsumugi setup を実行し、画面を起動し直してください。'),'muted'));

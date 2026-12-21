@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .language import display, label, override, tr
+from .language import display, generation_summary, label, override, tr
 from . import __version__, hooks, paths
 from .config import DEFAULT_CONFIG_TOML, load_config, repo_config_path
 from .engines import make_engine
@@ -447,6 +447,8 @@ def cmd_status(args: argparse.Namespace) -> int:
             ).format(label(project['health']), project['repo'], project.get('pending', '—'), _fmt_time(project.get('last_event'))))
             if project['health'] != '受信済み':
                 print("  " + label(project["advice"]))
+            if project.get("last_generation"):
+                print("  " + generation_summary(project["last_generation"]))
         for row in data["recommended"] + data["review"]:
             print(f"{label(row['priority'])}  {row['name']}  {row['id']}  {row['title']}")
         return 0
@@ -472,6 +474,8 @@ def cmd_status(args: argparse.Namespace) -> int:
         ).format(store.count_events(r, 'prompt'), store.count_events(r, 'tool_post') + store.count_events(r, 'tool_fail'), store.count_events(r, 'permission'), _fmt_time(store.last_event_ts(r))))
         last = store.last_run(r)
         print(tr('  前回の提案サイクル: {0}', '  Last proposal cycle: {0}').format(_fmt_time(last['ts']) if last else tr('未実行', 'Never')))
+        if generation := store.last_generation(r):
+            print("  " + generation_summary(generation))
     print("hooks:")
     for location, installed, note in hooks.status(repo):
         print(f"  {'✔' if installed else '·'} {location}: {label(note)}")

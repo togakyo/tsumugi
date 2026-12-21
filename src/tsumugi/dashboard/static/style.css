@@ -23,6 +23,7 @@ header{box-shadow:0 1px 6px #102f2405}
 .warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--surface))}
 .reason{padding:10px 14px;border-radius:8px}
 .hint{color:var(--muted);font-size:13px}
+.hint.warn{color:var(--warn);background:none}
 .proposal .badge{margin-bottom:6px}
 #back{margin:0 0 18px}
 #repo{margin:4px 0 20px}

@@ -170,6 +170,7 @@ class ReadService:
                     hook_prompts=store.count_events(repo, 'prompt', source='hook'),
                     log_events=sum(store.count_events(repo, source=s) for s in EVENT_SOURCE.values()),
                     last_event=store.last_event_ts(repo), last_run=store.last_run(repo),
+                    last_generation=store.last_generation(repo),
                     lookback_days=cfg['analysis']['lookback_days'],
                     proposal_count=len(rows), pending=sum(r['review_status']=='pending' and not r['vetoed'] for r in rows),
                     accepted=sum(r['review_status']=='accepted' and not r['vetoed'] for r in rows),
@@ -216,7 +217,7 @@ class ProjectIndex:
                     examples.extend(summaries(service, key, store, cfg, snapshot['history']['deployments']))
                 overview = snapshot['overview']
                 project.update({k: overview[k] for k in ('health', 'advice', 'pending', 'proposal_count',
-                                                          'last_event', 'last_prompt', 'events')})
+                                                          'last_event', 'last_prompt', 'events', 'last_generation')})
                 project['available'] = True
                 for row in snapshot['proposals']:
                     if row['priority'] == '推奨':

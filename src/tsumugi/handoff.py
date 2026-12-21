@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from .language import label, local, tr
+from .language import generation_summary, label, local, tr
 from . import paths
 from .store import Store
 from .policy import repo_lock
@@ -72,8 +72,10 @@ def _sections(repo, snapshot, cfg, goal, decisions, results, steps):
                       cfg,
                       '- 適用履歴のうち適用済み {0} 件、未完了 {1} 件',
                       '- Deployments {0}, incomplete {1}',
-                  ).format(sum((d['status'] == 'applied' for d in snapshot['history']['deployments'])), len(overview['incomplete'])),
-                  "", local(cfg, '## 確認候補（最大5件）', '## Items to review (up to five)'), ""]
+                  ).format(sum((d['status'] == 'applied' for d in snapshot['history']['deployments'])), len(overview['incomplete']))]
+    if overview.get("last_generation"):
+        lines.append("- " + generation_summary(overview["last_generation"], cfg))
+    lines.extend(["", local(cfg, '## 確認候補（最大5件）', '## Items to review (up to five)'), ""])
     candidates = [r for r in snapshot["proposals"] if r["priority"] != "参考情報"]
     for row in candidates[:5]:
         lines.append(f"- {label(row['priority'], cfg)} · {clean(row['title'])} — `tsumugi show {row['id']}`")

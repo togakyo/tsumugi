@@ -91,6 +91,7 @@ def propose(analysis: Analysis, store: Store, engine_kind: str | None = None,
     save_proposals(analysis.repo, proposals, label)
     for p in proposals:
         sync(store, analysis.repo, p, analysis.cfg)
+    store.record_generation(repo, log)
     return proposals, log, label
 
 

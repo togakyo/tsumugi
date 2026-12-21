@@ -200,6 +200,33 @@ class Store:
         ).fetchall()]
 
     # ---- runs / meta --------------------------------------------------
+
+    _GENERATION = dict(copilot=0, openai=0, heuristic=0, quota=0, errors=0)
+
+    def record_generation(self, repo: str, log: list[dict[str, Any]]) -> None:
+        """Keep one aggregate per project, independent of daemon run watermarks.
+        A cycle that sent nothing (every signal suppressed) keeps the previous aggregate."""
+        if not log:
+            return
+        summary = dict(self._GENERATION, ts=time.time())
+        for entry in log:
+            if entry.get("fallback_reason") == "copilot_monthly_quota":
+                summary["quota"] += 1
+            elif "llm_error" in entry:
+                summary["errors"] += 1
+            if "proposal" in entry:
+                engine = str(entry.get("engine") or "heuristic").split(":", 1)[0]
+                # make_engine builds only Copilot CLI and OpenAI-compatible engines.
+                summary[{"copilot-cli": "copilot", "heuristic": "heuristic"}.get(engine, "openai")] += 1
+        self.set_meta("generation:" + repo, json.dumps(summary))
+
+    def last_generation(self, repo: str) -> dict[str, Any] | None:
+        try:
+            data = json.loads(self.get_meta("generation:" + repo) or "null")
+            return {**self._GENERATION, **data, "ts": float(data["ts"])} if isinstance(data, dict) else None
+        except (ValueError, TypeError, KeyError):
+            return None
+
     def record_run(self, repo: str, summary: dict[str, Any]) -> None:
         self.conn.execute(
             "INSERT INTO runs(repo, ts, summary) VALUES (?,?,?)",

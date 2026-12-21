@@ -117,6 +117,10 @@ const translations = {
   "改善未確認": "No clear improvement",
   "データ不足": "Insufficient data",
   "検証": "Verified",
+  "直近の提案生成": "Last proposal generation",
+  "OpenAI 互換": "OpenAI-compatible",
+  "規則ベース": "Rules",
+  "新規提案なし": "No new proposals",
   "HANDOFF.live.md を更新できませんでした。tsumugi handoff --auto で状態を確認してください。": "Could not update HANDOFF.live.md. Run tsumugi handoff --auto."
 };
 let english=document.documentElement.lang==='en';

@@ -59,3 +59,25 @@ _LABELS = {
 
 def label(value, cfg=None):
     return _LABELS.get(value, value) if english(cfg) else value
+
+
+def generation_summary(data, cfg=None):
+    """Show proposal counts separately from signal counts, which include skipped duplicates.
+    The dashboard mirrors this text in app.js (generationText)."""
+    import time
+
+    when = time.strftime("%Y-%m-%d %H:%M", time.localtime(data["ts"]))
+    parts = [local(cfg, "直近の提案生成", "Last proposal generation") + " " + when]
+    for key, name in (("copilot", "Copilot CLI"), ("openai", local(cfg, "OpenAI 互換", "OpenAI-compatible")),
+                      ("heuristic", local(cfg, "規則ベース", "Rules"))):
+        if data[key]:
+            parts.append(local(cfg, "{0} {1} 件", "{0} {1}").format(name, data[key]))
+    if not any(data[k] for k in ("copilot", "openai", "heuristic")):
+        parts.append(local(cfg, "新規提案なし", "No new proposals"))
+    if data["quota"]:
+        parts.append(local(cfg, "Copilot 月間利用枠超過でシグナル {quota} 件を規則ベースで処理",
+                           "Copilot monthly quota exceeded, rules used for {quota} signal(s)").format(**data))
+    if data["errors"]:
+        parts.append(local(cfg, "LLM エラーでシグナル {errors} 件を規則ベースで処理",
+                           "LLM errors, rules used for {errors} signal(s)").format(**data))
+    return " · ".join(parts)
