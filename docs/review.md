@@ -1,0 +1,50 @@
+# Reviewing proposals and the dashboard
+
+[← tsumugi](../README.md) · **English** | [日本語](review.ja.md)
+
+## Reviewing and applying proposals
+
+`tsumugi run` and the daemon save drafts to `.tsumugi/out/run-*/` every time (earlier drafts are kept). Files appear in your repository only when you explicitly apply an approved revision.
+
+```bash
+tsumugi list [--json]
+tsumugi show <ID> [--json]
+# Pass the revision shown by `show` to detect content that changed in between.
+tsumugi accept <ID> --revision <SHA256>
+tsumugi apply --id <ID> --mode write
+tsumugi history
+tsumugi undo <deployment-ID>
+tsumugi revoke <ID> --revision <SHA256>
+tsumugi reject <ID>
+```
+
+- **Priority.** Each proposal gets a priority (Recommended, Review, For reference) and a reason. Recommended means pending, low risk, target file not yet created, at least 3 occurrences of the related signal across at least 2 sessions, and confidence of 0.5 or more at generation. Hooks, workflows, high-risk proposals, proposals that change existing files and proposals that may duplicate or contradict existing rules go to Review. Observation-only items and rejected, applied or restricted proposals are For reference. Occurrences use the largest count among related signals, never a sum. Confidence is not a measured effect.
+- **Approval and deployment are separate.** `accept` and `reject` record the review state per repository; approval does not authorize execution. `write` and `pr` require approval of the current revision. A change in content, target or output (other than the generation date) requires approval again. The CLI has no bypass option.
+- **Safe writes.** `write` never overwrites a different existing file, and a batch containing pending, rejected or executable proposals, or a conflict with an existing file, is aborted as a whole. `--mode pr --id <ID>` creates a local branch and pushes or opens a PR only with an explicit `--publish`; it stops if the base already has a file with the same name. `write` and `pr` require `--id` (repeatable) or `--all`.
+- **Hooks and workflows stay drafts.** Commands that do not exactly match `[policy] allowed_commands`, or that contain shell syntax, are kept as proposals and no file is generated. Generating executable files for `ci_style = actions/both` is suspended pending a safety review. GH-AW output also needs manual review.
+- **Undo.** `undo` removes only files created by `write` that are unchanged and untracked by Git. Identical pre-existing files, edited or tracked files, deployments by older versions and PRs or branches are out of scope; any conflict rejects the whole undo. A forced kill or OS failure is not fully transactional: check `writing`, `undoing` and `failed` entries in `history` and recover manually (`doctor` and the dashboard warn about them).
+- **Revoke.** `revoke` returns the current revision to `pending` only if it is approved. Deployed files are not touched; use `undo` to remove them.
+- **Reject.** `reject` rejects a proposal and stops proposing its signal. There is no way to lift a rejection or suppression yet.
+- **Existing rules.** Proposal details and `show` list possible duplicates or contradictions with AGENTS.md, CLAUDE.md, Copilot instructions, Claude rules and skills. Lines are compared after removing bullets, punctuation and explicit positive or negative wording. Such proposals go to Review; existing rules are never changed.
+- **Effect estimates.** `tsumugi effects` and the history view compare the post-edit verification rate and tool failure rate, with counts, over equal windows before and after the latest local deployment (up to 14 days each, bounded by the previous deployment). Sessions spanning the deployment and records without IDs are excluded. These are estimates affected by the work itself and by collection; causation is not determined.
+
+When there are no signals, `run` and `distill` keep the saved proposals. Proposals not derived from signals (such as an initial design) and approved proposals not yet applied carry over to the next cycle; only rejected proposals and outdated signal-derived ones are replaced.
+
+## Local web dashboard
+
+```bash
+tsumugi dashboard                         # starts on a free port on 127.0.0.1 and opens a browser
+tsumugi dashboard --no-open --port 8765   # open the URL yourself
+tsumugi dashboard --all-projects          # choose from all registered projects
+tsumugi dashboard --allow-write           # enable actions for the current project
+```
+
+Open the `http://127.0.0.1:<port>/#<token>` URL printed in the terminal in a browser on the same machine. Do not share the token. Stop with Ctrl+C. SSH port forwarding and public exposure are not supported.
+
+- Shows saved event counts, the last record and analysis, the latest proposal generation by source, review status, proposals held back by the execution policy and incomplete deployment journals. Event counts are all-time database totals, not counts within the analysis window.
+- Search proposals by title or ID, filter by priority, type and status, and see evidence, revisions, diffs of the files to be generated and conflicts with existing files. Existing files over 512 KB, or targets that are not regular files, are treated as conflicts without a diff.
+- Collection status is Active (input recorded within seven days), No recent activity, Unconfirmed (no input ever recorded) or Needs attention (configuration warnings or incomplete deployments). The time of the last input is shown so that a quiet project is not mistaken for a broken one.
+- Review the deployment and review history, hook configuration and handoff commands. **Refresh** reloads saved data; it does not analyze or ingest logs.
+- **Read-only by default.** With an explicit `--allow-write` you can, after a confirmation dialog, approve instructions, skills and prompts, revoke approval, create new files from the approved revision and undo deployments from the history. Hooks and CI stay drafts. Combined with `--all-projects`, every registered project can be changed.
+- With `--all-projects`, only projects registered at startup can be chosen. Values sent by the client are never treated as paths, and proposals or IDs from other projects never mix.
+- Every start generates a random token required as a Bearer header. The server binds to 127.0.0.1 only and checks Host and Origin, sends a CSP, `no-store` and frame denial, and serves a fixed set of static files. Actions additionally require the same origin, a CSRF token and explicit confirmation. The token lives only in the page's memory (it is removed from the URL fragment), so use the in-page **Refresh** instead of reloading; for a reload or another tab, open the original URL from the terminal again. This is not complete protection against malicious processes or browser extensions on the same machine.

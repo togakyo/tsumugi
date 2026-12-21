@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tsumugi"
 version = "0.3.0"
-description = "GitHub Copilotとのやり取りを常駐で集め、指示ファイル・スキル・CIワークフローとハーネス設計レポートを提案するツール"
+description = "Collects your conversations with coding agents locally and drafts instruction files, skills, hooks, CI workflows and a harness design report for review"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
