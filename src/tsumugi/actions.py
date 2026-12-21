@@ -41,4 +41,6 @@ def perform(service, action, pid, revision):
         if skipped or not created:
             raise ValueError('write conflict')
         store.upsert_proposal(p.fingerprint(), p.id, str(repo), p.kind, p.title, 'applied')
+        from .recurrence import remember
+        remember(store, repo, op, [p])
         return {'deployment': op}

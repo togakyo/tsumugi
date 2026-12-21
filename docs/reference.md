@@ -18,7 +18,7 @@
 | `tsumugi list [--json]` / `show <ID> [--json]` | List proposals / show evidence, diffs and revision |
 | `tsumugi accept <ID> [--revision …]` / `revoke <ID> [--revision …]` / `reject <ID>` | Approve / revoke approval / reject (its signal is not proposed again) |
 | `tsumugi history` / `undo <deployment-ID>` | Review and deployment history / remove files a deployment created |
-| `tsumugi effects [--json]` | Verification and failure rates before and after the latest deployment |
+| `tsumugi effects [--json]` | Verification and failure rates around the latest deployment, and recurrence per deployed proposal |
 | `tsumugi dashboard [--all-projects] [--allow-write] [--port N] [--no-open]` | Local web dashboard |
 | `tsumugi examples [--from KEY --id ID [--add TOKEN]] [--json]` | List, preview or import deployments from other projects |
 | `tsumugi handoff [--goal …] [--decision …] [--result …] [--next …] [--stdout \| --auto \| --stop-auto]` | Create or keep updating a handoff file |

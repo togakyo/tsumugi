@@ -18,7 +18,7 @@
 | `tsumugi list [--json]` / `show <ID> [--json]` | 提案の一覧 / 根拠・差分・リビジョン |
 | `tsumugi accept <ID> [--revision …]` / `revoke <ID> [--revision …]` / `reject <ID>` | 承認 / 承認取消 / 却下（同じシグナルは次回から出ない） |
 | `tsumugi history` / `undo <適用ID>` | レビューと適用の履歴 / 作成したファイルの取消 |
-| `tsumugi effects [--json]` | 直近の適用前後の検証率・失敗率 |
+| `tsumugi effects [--json]` | 直近の適用前後の検証率・失敗率と、適用した提案ごとの再発 |
 | `tsumugi dashboard [--all-projects] [--allow-write] [--port N] [--no-open]` | ローカル Web ダッシュボード |
 | `tsumugi examples [--from KEY --id ID [--add TOKEN]] [--json]` | 他のプロジェクトの適用例の一覧・プレビュー・取り込み |
 | `tsumugi handoff [--goal …] [--decision …] [--result …] [--next …] [--stdout \| --auto \| --stop-auto]` | 引き継ぎファイルの作成・自動更新 |

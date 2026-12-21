@@ -209,15 +209,42 @@ function actionButton(action,title,id,revision,description){
 function rate(count,total){
   return total ? Math.round(100*count/total)+(english?'% (':'%（')+count+'/'+total+(english?')':'）') : tr('記録なし');
 }
+const verdicts={improving:['✓ 改善傾向','✓ Improving'],not_improving:['△ 改善未確認','△ No clear improvement'],
+  insufficient:['データ不足','Insufficient data'],unmeasured:['個別測定なし','Not measured']};
+const metrics={correction:['同じ指摘','Same correction'],review_feedback:['同じレビュー指摘','Same review comment'],
+  recurring_prompt:['同じ依頼','Same request'],tool_failure:['失敗','Failures'],permission_friction:['承認要求','Approval requests'],
+  verification_gap:['検証なしの編集セッション','Edited sessions without verification']};
+const units={prompts:['プロンプト','prompts'],reviews:['レビューコメント','review comments'],runs:['実行','runs'],
+  tool_calls:['ツール呼び出し','tool calls'],edited_sessions:['編集セッション','edited sessions']};
+const pick=pair=>pair?(english?pair[1]:pair[0]):'';
+// Mirrors recurrence.describe: the signal behind each deployed proposal, before and after.
+function recurrenceItem(r){
+  const item=el('div',undefined,'entry recurrence');
+  item.append(el('strong',`${pick(verdicts[r.verdict])} · ${r.title||r.proposal}`),el('p',`${r.proposal} · ${time(r.ts)}`,'muted'));
+  if(r.before){
+    const u=pick(units[r.before.unit]),a=r.before,b=r.after,days=r.seconds/86400;
+    item.append(el('p',`${pick(metrics[r.signal])} ${a.count}/${a.base} ${u} → ${b.count}/${b.base} ${u}`),
+      el('small',english?`${days>=1?days.toFixed(0):days.toFixed(1)} days each side · sessions ${a.sessions} → ${b.sessions}`
+        :`前後各 ${days>=1?days.toFixed(0):days.toFixed(1)} 日 · セッション ${a.sessions} → ${b.sessions}`,'muted'));
+  }
+  if(r.verdict==='not_improving')item.append(el('p',english?'Consider revising its wording or scope.':'指示の内容や適用範囲の見直しを検討してください。','warning'));
+  return item;
+}
 async function showEffects(parent){
   const panel=el('section',undefined,'panel');
   parent.append(panel);
   try{
-    const data=await api('effects');
-    if(!data){panel.remove();return;}
-    panel.append(el('h3',tr('直近の適用前後 · 各 ')+Math.ceil(data.seconds/3600)+tr(' 時間以内')));
-    for(const [name,item] of [[tr('適用前'),data.before],[tr('適用後'),data.after]]){
-      panel.append(el('p',name+tr('　編集後の検証率 ')+rate(item.verified,item.edited)+tr('　ツール失敗率 ')+rate(item.failures,item.calls)));
+    const [data,items]=await Promise.all([api('effects'),api('recurrence')]);
+    if(!data&&!items.length){panel.remove();return;}
+    if(data){
+      panel.append(el('h3',tr('直近の適用前後 · 各 ')+Math.ceil(data.seconds/3600)+tr(' 時間以内')));
+      for(const [name,item] of [[tr('適用前'),data.before],[tr('適用後'),data.after]]){
+        panel.append(el('p',name+tr('　編集後の検証率 ')+rate(item.verified,item.edited)+tr('　ツール失敗率 ')+rate(item.failures,item.calls)));
+      }
+    }
+    if(items.length){
+      panel.append(el('h3',english?'Recurrence per proposal':'提案ごとの再発'));
+      for(const r of items)panel.append(recurrenceItem(r));
     }
     panel.append(el('small',tr('適用時点をまたぐセッションを除いた参考値です。作業内容の違いによっても変動します。'),'muted'));
   }catch{panel.textContent=tr('前後の比較を取得できませんでした。');}

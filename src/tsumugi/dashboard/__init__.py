@@ -94,6 +94,8 @@ def create_server(repo, port=0, *, all_projects=False, allow_write=False):
                     data = service.list()
                 elif parsed.path == '/api/effects' and not args:
                     data = service.effects()
+                elif parsed.path == '/api/recurrence' and not args:
+                    data = service.recurrence()
                 elif parsed.path == '/api/history' and not args:
                     data = service.history()
                 elif parsed.path == '/api/proposal':

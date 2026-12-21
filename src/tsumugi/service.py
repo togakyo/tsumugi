@@ -155,6 +155,12 @@ class ReadService:
         with self.snapshot() as (store, cfg):
             return insights.measurements(store, self.repo, cfg, history(store, self.repo)['deployments'])
 
+    def recurrence(self):
+        """Per deployed proposal: how often its signal occurred before and after (aggregates only)."""
+        from .recurrence import measure
+        with self.snapshot() as (store, cfg):
+            return measure(store, self.repo, cfg)
+
     def history(self):
         with self.snapshot() as (store, _):
             return history(store, self.repo)

@@ -47,6 +47,9 @@ def analyze(repo: Path, store: Store, cfg: dict[str, Any] | None = None) -> Anal
     work = paths.repo_work_dir(repo)
     from .learning import hints_for, observations
     hints = hints_for(signals, observations(repo, store, cfg), cfg)
+    from .recurrence import fill_missing
+    # Deployments made before bases were recorded: use the analysis their proposals came from, before it is replaced.
+    fill_missing(store, repo, cfg)
     (work / "signals.json").write_text(
         json.dumps({"generated": time.time(), "stats": stats, "signals": [s.to_dict() for s in signals]}, ensure_ascii=False, indent=2),
         encoding="utf-8",
@@ -274,6 +277,9 @@ def apply(analysis: Analysis, store: Store, proposals: list[Proposal], engine_la
         owners = {rel: (p.fingerprint(), state_for(store, repo, p, cfg)["revision"]) for p in selected for rel in by_proposal[p.fingerprint()]}
         written, skipped, op, created = write_batch(store, repo, files, owners)
         completed = set(written)
+        if created:
+            from .recurrence import remember
+            remember(store, repo, op, [p for p in selected if by_proposal[p.fingerprint()]])
         result.update(written=written, skipped=skipped, deployment_id=op, created=created)
     elif mode == "pr":
         if not files:

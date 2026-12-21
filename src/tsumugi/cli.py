@@ -675,14 +675,19 @@ def cmd_config_check(args: argparse.Namespace) -> int:
 
 
 def cmd_effects(args):
+    from .recurrence import describe
     from .service import ReadService
-    data = ReadService(_repo(args)).effects()
+    service = ReadService(_repo(args))
+    data, items = service.effects(), service.recurrence()
     if args.json:
-        print(json.dumps(data, ensure_ascii=False))
-    elif not data:
+        print(json.dumps(dict(data or {}, proposals=items), ensure_ascii=False))
+        return 0
+    if not data and not items:
         print(tr('比較できる直近のローカル適用はありません。', 'No recent local deployment to compare.'))
-    else:
+        return 0
+    if data:
         print(tr('適用 {0} 前後各 {1} 秒（参考値）', 'Deployment {0} · {1} seconds on each side (descriptive only)').format(data['deployment'], data['seconds']))
+
         def rate(count, total):
             return f"{count / total:.0%}（{count}/{total}）" if total else tr('記録なし', 'No records')
 
@@ -692,6 +697,14 @@ def cmd_effects(args):
                 '{0} 編集後の検証率 {1}、ツール失敗率 {2}',
                 '{0} verification after edits {1}, tool failure rate {2}',
             ).format(title, rate(item['verified'], item['edited']), rate(item['failures'], item['calls'])))
+    if items:
+        print(tr('提案ごとの再発（直近90日の適用。参考値で、因果関係は判定しません）',
+                 'Recurrence per proposal (deployments in the last 90 days; descriptive, causation not determined)'))
+        for item in items:
+            lines = describe(item)
+            print("  " + lines[0])
+            for line in lines[1:]:
+                print("    " + line)
     return 0
 
 
