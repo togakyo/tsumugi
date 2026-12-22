@@ -11,7 +11,7 @@ header{box-shadow:0 1px 6px #102f2405}
 .heading h1,#project-name{font-size:26px;letter-spacing:-.025em}
 .check{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
 .check input{width:17px;height:17px;accent-color:var(--accent)}
-.columns{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;margin-top:24px;align-items:start}
+.columns{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;margin:24px 0 18px;align-items:start}
 .panel{background:var(--surface);padding:22px;border:1px solid var(--border);border-radius:14px;min-width:0}
 .panel h2{font-size:17px;margin:0 0 12px}
 .row{display:grid;text-align:left;width:100%;padding:18px 8px;gap:6px;border:none;border-top:1px solid var(--border);border-radius:0;overflow-wrap:anywhere}

@@ -138,10 +138,10 @@ def cleanup_detail(action: dict[str, Any], cfg=None) -> str:
 
 def recent_text(action: dict[str, Any], cfg=None) -> str:
     recent = action["recent_sessions"]
-    head = (local(cfg, "直近7日間 {0} セッション", "{0} session(s) in the last 7 days").format(recent) if recent
-            else local(cfg, "直近7日間は記録なし", "none in the last 7 days"))
-    return head + local(cfg, " · 関連記録 最大 {0} 件 · {1} セッション", " · up to {0} records · {1} session(s)").format(
-        action["occurrences"], action["session_count"])
+    tail = (local(cfg, "（うち直近7日間 {0}）", " ({0} in the last 7 days)").format(recent) if recent
+            else local(cfg, "（直近7日間は記録なし）", " (none in the last 7 days)"))
+    return local(cfg, "関連記録 最大 {0} 件 · {1} セッション", "Up to {0} records · {1} session(s)").format(
+        action["occurrences"], action["session_count"]) + tail
 
 
 def describe(today: dict[str, Any], cfg=None) -> list[str]:

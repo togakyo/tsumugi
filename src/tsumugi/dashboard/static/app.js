@@ -327,9 +327,9 @@ const pct=(count,total)=>total?Math.round(100*count/total)+'%':'—';
 const topics={conflict:['矛盾する可能性のある指示を確認する','Check rules that may contradict each other'],
   duplicate:['重複している指示を整理する','Merge duplicated rules'],stale:['古い参照やコマンドを直す','Fix outdated references and commands']};
 function recentText(x){
-  const head=x.recent_sessions?(english?`${x.recent_sessions} session(s) in the last 7 days`:`直近7日間 ${x.recent_sessions} セッション`)
-    :(english?'none in the last 7 days':'直近7日間は記録なし');
-  return head+' · '+evidence(x);
+  const recent=x.recent_sessions?(english?` (${x.recent_sessions} in the last 7 days)`:`（うち直近7日間 ${x.recent_sessions}）`)
+    :(english?' (none in the last 7 days)':'（直近7日間は記録なし）');
+  return evidence(x)+recent;
 }
 function cleanupText(x){
   const parts=[];

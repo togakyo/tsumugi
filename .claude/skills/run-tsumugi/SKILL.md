@@ -127,6 +127,10 @@ make test PY=python3.12      # Ran 222 tests ... OK (about 20-30 s; prints a lot
   The driver accepts dialogs; `dialogs dismiss` first to check that cancelling changes nothing.
 - **A hidden tab reads as empty.** The project page opens on the Today tab, and switching language keeps
   the current tab. Before `wait-text` on another tab's content, `click-text nav>button <tab name>`.
+- **`open` on the page you are already on does not reload it.** The URL differs only after `#`, so the page
+  keeps its current tab (e.g. the one a Review button switched to). Go back with `click-text nav>button 今日の改善`.
+- **The language choice is per dashboard.** It is kept per origin, and each `dashboard.sh start` gets a new
+  port, so a second dashboard opens in Japanese even after `select #language en` on the first.
 - **A fresh sandbox has no deployments**, so Today shows no "recent results" or upkeep slot. Accept and
   apply a proposal, move its `deployments.ts` back about 10 days, and add events on both sides to see them.
 - **`#message` keeps the previous action's "完了".** After an action, wait for its own title, e.g.
