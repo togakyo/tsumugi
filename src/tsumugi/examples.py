@@ -92,16 +92,31 @@ def trend(m, cfg=None):
     return label + ' · ' + ' / '.join(counts)
 
 
-def summaries(service, key, store, cfg, deployments):
+def recurrence_trend(item, cfg=None):
+    from .recurrence import METRICS, UNITS, VERDICTS
+    a, b = item['before'], item['after']
+    unit = local(cfg, *UNITS[a['unit']])
+    return (f"{local(cfg, *VERDICTS[item['verdict']])[2:]} · {local(cfg, *METRICS[item['signal']])} "
+            f"{a['count']}/{a['base']} {unit} → {b['count']}/{b['base']} {unit}")
+
+
+def summaries(service, key, store, cfg, deployments, recurrence=()):
+    """Prefer the proposal's own signal before and after deployment (the same figures as 'recent
+    results'); fall back to overall rates around the latest deployment."""
+    measured = {r['proposal']: r for r in recurrence if r['proposal'] and 'before' in r}
     rows = []
     for p, copy, op, owner in candidates(service, store, cfg, deployments):
         pid = p.id
-        measurement = None
-        if op is deployments[0] and all(e['proposal'] == owner for e in op['manifest'].values()):
-            measurement = insights.measurements(store, service.repo, cfg, deployments)
-        rows.append(dict(project=key, name=service.repo.name, id=pid, title=copy.title,
-                         kind=copy.kind, trend=trend(measurement),
-                         preview=f'tsumugi examples --from {key} --id {pid}'))
+        row = dict(project=key, name=service.repo.name, id=pid, title=copy.title, kind=copy.kind,
+                   preview=f'tsumugi examples --from {key} --id {pid}')
+        if own := measured.get(pid):
+            row.update(trend=recurrence_trend(own, cfg), recurrence={k: own[k] for k in ('verdict', 'signal', 'before', 'after')})
+        else:
+            measurement = None
+            if op is deployments[0] and all(e['proposal'] == owner for e in op['manifest'].values()):
+                measurement = insights.measurements(store, service.repo, cfg, deployments)
+            row['trend'] = trend(measurement)
+        rows.append(row)
     return rows
 
 

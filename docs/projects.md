@@ -7,7 +7,7 @@ tsumugi dashboard --all-projects
 tsumugi status --all-projects [--json]
 ```
 
-The overview reads saved data only and never ingests. A broken project does not hide the others. It shows up to five Recommended proposals and up to five pending Review proposals with related sessions.
+The overview reads saved data only and never ingests. A broken project does not hide the others. The dashboard lists up to five actions across projects (see [Today's improvements](review.md#todays-improvements)); `status --all-projects` lists up to five Recommended proposals and up to five pending Review proposals with related sessions.
 
 ## Reusing a deployment in another project
 
@@ -15,7 +15,7 @@ The overview reads saved data only and never ingests. A broken project does not 
 2. In the **destination** registered repository, run the listed `tsumugi examples --from <source key> --id <proposal ID>`. Check the text, scope, target and possible duplicates or contradictions with existing rules. Project-specific names or commands may remain.
 3. Only if you want it, run the command ending in `--add` from the preview. It adds a pending, medium-risk proposal to the destination's `.tsumugi/proposals.json`. The original evidence, approval and conversation history are not copied. Adjust it, then approve and apply it as usual.
 
-Listed are low-risk instructions, skills and prompts in the current proposals whose approved revision is deployed and whose output files still match. For the latest single deployment, the verification rate is compared when there are at least three editing sessions on each side, and the failure rate when there are at least ten tool calls on each side. "Improving" is shown when at least one comparable metric improved and none got worse. Causation is not determined.
+Listed are low-risk instructions, skills and prompts in the current proposals whose approved revision is deployed and whose output files still match. When the signal behind a proposal was recorded at deployment, its trend is that signal's recurrence, the same figures as in the history view and Recent results. Otherwise, for the latest single deployment, the verification rate is compared when there are at least three editing sessions on each side, and the failure rate when there are at least ten tool calls on each side. "Improving" is shown when at least one comparable metric improved and none got worse. Causation is not determined.
 
 ## Feeding improvement trends into new proposals
 

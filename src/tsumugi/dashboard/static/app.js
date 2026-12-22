@@ -79,12 +79,13 @@ function evidence(p){
   return p.occurrences ? tr('関連記録 最大')+p.occurrences+tr('件 · ')+p.session_count+tr('セッション') : tr('関連記録の件数は不明');
 }
 function renderHome(){
-  const {projects, recommended, review}=indexData;
+  const {projects}=indexData;
   const examples=$('examples');
   examples.replaceChildren();
   for(const row of indexData.examples){
     const item=el('div',undefined,'row');
-    item.append(el('small',row.name,'muted'),el('strong',row.title),el('small',trendLabel(row.trend),'hint'),el('code',row.preview));
+    const trend=row.recurrence?pick(verdicts[row.recurrence.verdict]).replace(/^[✓△] /,'')+' · '+change(row.recurrence):trendLabel(row.trend);
+    item.append(el('small',row.name,'muted'),el('strong',row.title),el('small',trend,'hint'),el('code',row.preview));
     examples.append(item);
   }
   if(!examples.childElementCount)examples.append(el('p',tr('共有できる適用例はありません。'),'muted'));
@@ -93,9 +94,8 @@ function renderHome(){
   const sum=key=>projects.reduce((n,p)=>n+(p[key]||0),0);
   $('totals').replaceChildren(metric(tr('登録プロジェクト'),projects.length),metric(tr('要確認'),count),
     metric(tr('未承認の提案'),sum('pending')),metric(tr('保存イベント'),sum('events')));
-  const list=$('projects'), picks=$('picks');
+  const list=$('projects');
   list.replaceChildren();
-  picks.replaceChildren();
   for(const p of projects){
     if($('needs-review').checked&&!attention(p))continue;
     const item=el(p.available?'button':'div',undefined,'row');
@@ -111,15 +111,7 @@ function renderHome(){
     list.append(item);
   }
   if(!list.childElementCount) list.append(el('p',projects.length?tr('要確認のプロジェクトはありません。'):tr('プロジェクトで tsumugi setup を実行し、画面を起動し直してください。'),'muted'));
-  $('review-heading').hidden=!review.length;
-  $('review-list').replaceChildren();
-  for(const p of [...recommended,...review]){
-    const item=el('button',undefined,'row');
-    item.append(el('small',p.name,'muted'),el('strong',p.title),el('small',evidence(p),'hint'));
-    item.addEventListener('click',()=>openProject(p.project,p.id));
-    (p.priority==='推奨'?picks:$('review-list')).append(item);
-  }
-  if(!recommended.length) picks.append(el('p',tr('現在、推奨に該当する提案はありません。'),'muted'));
+  if(indexData.today)renderToday($('home-today'),indexData.today,true);
 }
 function tab(name){
   for(const button of document.querySelectorAll('[data-tab]')){
@@ -128,10 +120,11 @@ function tab(name){
     $(button.dataset.tab).hidden=!active;
   }
 }
-function openProject(key,id=''){
+function openProject(key,id='',view=''){
   project=key; chosen=id; rows=[];
   for(const name of ['query','priority','kind','state'])$(name).value='';
-  tab('proposals');
+  $('today-content').replaceChildren();
+  tab(view||(id?'proposals':'today'));
   refresh();
   window.scrollTo(0,0);
 }
@@ -168,6 +161,7 @@ async function refresh(){
     if([...$('kind').options].some(x=>x.value===k))$('kind').value=k;
     renderList();
     showHistory(h);
+    showToday();
     $('project').hidden=false;
     message('');
     if(chosen&&rows.some(p=>p.id===chosen))show(chosen);
@@ -326,4 +320,73 @@ async function showAudit(parent){
 function writeLabels(){
   document.querySelector('header .pill').textContent=tr('操作可能 · Local');
   document.querySelector('footer').textContent=tr('保存済みデータを表示中。承認と適用は別の操作です。Hook・CI は下書きのみです。');
+}
+
+// Mirrors today.describe: the last seven days, a few next actions and recent results.
+const pct=(count,total)=>total?Math.round(100*count/total)+'%':'—';
+const topics={conflict:['矛盾する可能性のある指示を確認する','Check rules that may contradict each other'],
+  duplicate:['重複している指示を整理する','Merge duplicated rules'],stale:['古い参照やコマンドを直す','Fix outdated references and commands']};
+function recentText(x){
+  const head=x.recent_sessions?(english?`${x.recent_sessions} session(s) in the last 7 days`:`直近7日間 ${x.recent_sessions} セッション`)
+    :(english?'none in the last 7 days':'直近7日間は記録なし');
+  return head+' · '+evidence(x);
+}
+function cleanupText(x){
+  const parts=[];
+  if(x.conflicts)parts.push(english?`${x.conflicts} possible contradiction(s)`:`矛盾候補 ${x.conflicts}`);
+  if(x.duplicates)parts.push((english?`${x.duplicates} duplicate(s)`:`重複 ${x.duplicates}`)+(x.savings?(english?` (saves about ${x.savings.toLocaleString()} tokens)`:`（約 ${x.savings.toLocaleString()} トークン削減見込み）`):''));
+  if(x.stale)parts.push(english?`${x.stale} outdated reference(s)`:`古い参照 ${x.stale}`);
+  return parts.join(' · ');
+}
+const change=r=>{const u=pick(units[r.before.unit]);return `${pick(metrics[r.signal])} ${r.before.count}/${r.before.base} ${u} → ${r.after.count}/${r.after.base} ${u}`;};
+function todayMetric(name,value,note){const card=metric(name,value);card.append(el('small',note,'hint'));return card;}
+function goTo(x,home){
+  const view=x.kind==='proposal'?'proposals':x.kind==='revise'?'history':'diagnostics';
+  if(home){openProject(x.project,x.kind==='proposal'?x.id:'',view);return;}
+  tab(view);
+  if(x.kind==='proposal'){for(const name of ['query','priority','kind','state'])$(name).value='';show(x.id);}
+}
+function renderToday(box,t,home){
+  const a=t.activity,c=a.current,p=a.previous,prev=english?'previous 7 days ':'その前の7日間 ';
+  const head=el('div',undefined,'line');
+  head.append(el('h2',english?"Today's improvements":'今日の改善'),el('span',english?`Last ${t.days} days`:`直近${t.days}日間`,'badge'));
+  const numbers=el('div',undefined,'metrics today-metrics');
+  numbers.append(todayMetric(english?'Collected':'収集',a.events.toLocaleString(),english?`events · ${a.sessions} sessions`:`件 · ${a.sessions} セッション`),
+    todayMetric(english?'Verified after edits':'編集後の検証率',pct(c.verified,c.edited),`${c.verified}/${c.edited} · ${prev}${pct(p.verified,p.edited)}`),
+    todayMetric(english?'Tool failure rate':'ツール失敗率',pct(c.failures,c.calls),`${c.failures}/${c.calls} · ${prev}${pct(p.failures,p.calls)}`));
+  box.replaceChildren(head,numbers);
+  const list=el('ol',undefined,'today');
+  t.actions.forEach((x,n)=>{
+    const item=el('li',undefined,'entry'),text=el('div');
+    if(home)text.append(el('small',x.name,'muted'));
+    if(x.kind==='proposal'){
+      const line=el('div',undefined,'line');
+      line.append(el('strong',`${n+1}. ${x.title}`),el('span',tr(x.priority),x.priority==='推奨'?'badge good':'badge'));
+      text.append(line,el('small',recentText(x),'hint'),el('small',tr(x.reason),'hint'));
+    }else if(x.kind==='revise'){
+      text.append(el('strong',`${n+1}. `+(english?'Revisit a deployed proposal with no clear effect: ':'効果が見えない指示を見直す: ')+x.title),el('small',change(x),'hint'));
+    }else{
+      text.append(el('strong',`${n+1}. ${pick(topics[x.topic])}`),el('small',cleanupText(x),'hint'));
+    }
+    const button=el('button',english?'Review':'確認する');
+    button.addEventListener('click',()=>goTo(x,home));
+    item.append(text,button);
+    list.append(item);
+  });
+  if(t.actions.length)box.append(list);
+  else box.append(el('p',english?'Nothing needs your attention right now.':'今すぐ確認したい提案や整理はありません。','muted'));
+  if(t.more)box.append(el('p',english?`and ${t.more} more`:`ほか ${t.more} 件`,'muted'));
+  if(t.deployed){
+    box.append(el('h3',english?'Recent results':'最近の改善成果'));
+    for(const r of t.results)box.append(el('p',`✓ ${home?r.name+' · ':''}${r.title||r.proposal} · ${change(r)}`,'result'));
+    if(!t.results.length)box.append(el('p',english?`None of the ${t.deployed} deployment(s) shows a clear improvement yet.`:`適用 ${t.deployed} 件のうち、改善傾向を確認できたものはまだありません。`,'muted'));
+  }
+  box.append(el('small',(english?'Saved data only.':'保存済みデータに基づきます。')+(!t.deployed?'':english?' Results compare equal periods before and after deployment; they are descriptive and do not establish causes.'
+    :'改善成果は適用前後の同じ長さの期間を比べた参考値で、原因は断定できません。'),'muted'));
+}
+async function showToday(){
+  const box=$('today-content'),g=generation;
+  if(!box.childElementCount)box.append(el('p',tr('読み込み中…'),'muted'));
+  try{const t=await api('today');if(g===generation)renderToday(box,t,false);}
+  catch(e){if(g===generation)box.replaceChildren(el('p',(english?"Could not load today's improvements · ":'今日の改善を取得できませんでした · ')+e.message,'warning'));}
 }

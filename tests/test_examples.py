@@ -119,3 +119,17 @@ class ExamplesTest(TsumugiTestCase):
         self.assertIn('改善未確認', trend(m))
         m['after'].update(edited=2, calls=9)
         self.assertIn('データ不足', trend(m))
+
+    def test_trend_prefers_the_proposals_own_recurrence(self):
+        from unittest.mock import patch
+        self.deploy()
+        side = lambda count: dict(count=count, base=10, unit='prompts', sessions=3)
+        own = dict(deployment='d', ts=0, seconds=0, proposal=self.p.id, title='', kind='instruction',
+                   signal='correction', verdict='improving', before=side(4), after=side(1))
+        with patch('tsumugi.recurrence.measure', return_value=[own]):
+            row, = self.cli()
+        self.assertEqual(row['trend'], '改善傾向 · 同じ指摘 4/10 プロンプト → 1/10 プロンプト')
+        self.assertEqual(row['recurrence']['verdict'], 'improving')
+        row, = self.cli()  # no signal basis recorded: overall rates around the deployment, as before
+        self.assertNotIn('recurrence', row)
+        self.assertTrue(row['trend'].startswith('データ不足 · 検証 0/0'))

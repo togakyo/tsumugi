@@ -30,11 +30,21 @@ header{box-shadow:0 1px 6px #102f2405}
 #totals .metric:nth-child(2) strong{color:var(--warn)}
 .metric strong{font-variant-numeric:tabular-nums;margin-top:6px}
 #message,.entry,#detail,#project-name,#history-content,#diagnostics-content{overflow-wrap:anywhere}
-#picks .row strong{color:var(--accent)}
-#review-heading{margin-top:24px}
+/* Today's improvements */
+.today-metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px}
+.today-metrics .metric{padding:12px 14px}
+.today-metrics .metric strong{font-size:24px}
+.metric small{display:block}
+.today{list-style:none;margin:0;padding:0}
+.today li{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.today li>div{display:grid;gap:3px;min-width:0}
+.today li>button{flex:none}
+.today strong{font-size:15px}
+.result{margin:4px 0;color:var(--accent)}
 @media(max-width:820px){
   .columns{grid-template-columns:1fr}
   .panel{padding:14px}
+  .today li{flex-wrap:wrap}
   .line{flex-wrap:wrap}
   .heading h1,#project-name{font-size:22px}
   header .muted,header .pill{display:none}

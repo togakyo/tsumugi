@@ -778,6 +778,17 @@ def cmd_audit(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_today(args: argparse.Namespace) -> int:
+    from .service import ReadService
+    from .today import describe
+    result = ReadService(_repo(args)).today()
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print("\n".join(describe(result)))
+    return 0
+
+
 def cmd_dashboard(args: argparse.Namespace) -> int:
     from .dashboard import serve
     if args.all_projects:
@@ -1048,6 +1059,9 @@ def build_parser() -> argparse.ArgumentParser:
     mode.add_argument("--auto", action="store_true", help=tr('HANDOFF.live.md の自動更新を開始・再開・手動更新', 'Start, resume or refresh HANDOFF.live.md'))
     mode.add_argument("--stop-auto", action="store_true", help=tr('メモを残したまま自動更新を停止', 'Stop automatic updates and keep notes'))
 
+    p = add("today", cmd_today, tr('今日の改善: 直近7日間の状況と、先に確認したい提案・整理・改善成果（保存済みデータのみ）',
+                                    "Today's improvements: last 7 days, what to review first, and recent results (saved data only)"))
+    p.add_argument("--json", action="store_true")
     p = add("audit", cmd_audit, tr('既存の指示・スキルの重複・矛盾・古い参照・長さを点検（変更はしない）',
                                     'Check existing rules and skills for duplicates, contradictions, stale references and length (read-only)'))
     p.add_argument("--json", action="store_true")

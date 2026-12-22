@@ -40,6 +40,7 @@ In your repository:
 tsumugi setup                 # choose Claude Code, Copilot or both; shows the changes first
 tsumugi doctor                # after working with your agent: are events arriving?
 tsumugi run                   # analyze and draft proposals
+tsumugi today                 # what to look at first: the last 7 days, up to three actions, recent results
 tsumugi dashboard             # review in the browser (read-only), or use tsumugi list / show
 tsumugi accept <ID> --revision <SHA256>
 tsumugi apply --id <ID> --mode write    # create the new files
@@ -61,7 +62,7 @@ To keep it running, see [Running in the background](docs/reference.md#running-in
 
 | Guide | Covers |
 |---|---|
-| [Reviewing proposals and the dashboard](docs/review.md) | Priorities, approval, apply, undo, reject, snooze, effect and recurrence, the web dashboard, rule health check |
+| [Reviewing proposals and the dashboard](docs/review.md) | Priorities, approval, apply, undo, reject, snooze, effect and recurrence, the web dashboard, today's improvements, rule health check |
 | [Collecting conversations](docs/collection.md) | `setup` and `init`, VS Code and Claude Code hooks, importing Claude Code and Codex logs, monorepos, checking events |
 | [LLM engines](docs/engines.md) | Rules, local LLMs, VS Code chat, Copilot CLI, external transmission, quota fallback |
 | [Multiple projects and handoffs](docs/projects.md) | All-projects view, reusing deployments, improvement trends, handoff files |

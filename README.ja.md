@@ -40,6 +40,7 @@ tsumugi demo                  # サンプルの会話で一連の流れを見る
 tsumugi setup                 # Claude Code・Copilot・両方から選ぶ。変更内容を先に表示
 tsumugi doctor                # エージェントで作業した後、記録が届いているか確認
 tsumugi run                   # 分析して提案の下書きを作る
+tsumugi today                 # 先に見るもの：直近7日間の状況、次の操作3件、改善成果
 tsumugi dashboard             # ブラウザで確認（閲覧専用）。tsumugi list / show でも可
 tsumugi accept <ID> --revision <SHA256>
 tsumugi apply --id <ID> --mode write    # 新規ファイルを作成
@@ -61,7 +62,7 @@ tsumugi audit                 # 既存の指示の重複・古い参照・長さ
 
 | ガイド | 内容 |
 |---|---|
-| [提案のレビューとダッシュボード](docs/review.ja.md) | 優先度、承認、適用・取消、却下・保留、効果と再発、Web ダッシュボード、ルールの健康診断 |
+| [提案のレビューとダッシュボード](docs/review.ja.md) | 優先度、承認、適用・取消、却下・保留、効果と再発、Web ダッシュボード、今日の改善、ルールの健康診断 |
 | [会話の収集](docs/collection.ja.md) | `setup` と `init`、VS Code・Claude Code の hooks、Claude Code・Codex の会話記録の取り込み、モノレポ、受信の確認 |
 | [LLM エンジン](docs/engines.ja.md) | 規則ベース、ローカルLLM、VS Code のチャット、Copilot CLI、外部送信、利用枠超過時の切り替え |
 | [複数プロジェクトと引き継ぎ](docs/projects.ja.md) | 全プロジェクト一覧、適用例の再利用、改善傾向、引き継ぎファイル |

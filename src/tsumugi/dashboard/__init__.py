@@ -100,6 +100,8 @@ def create_server(repo, port=0, *, all_projects=False, allow_write=False):
                     data = service.decisions()
                 elif parsed.path == '/api/audit' and not args:
                     data = service.audit()
+                elif parsed.path == '/api/today' and not args:
+                    data = service.today()
                 elif parsed.path == '/api/history' and not args:
                     data = service.history()
                 elif parsed.path == '/api/proposal':

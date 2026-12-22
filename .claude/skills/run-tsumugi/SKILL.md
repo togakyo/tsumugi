@@ -74,8 +74,9 @@ first failed command and prints what the element showed instead.
 | `shot <name>` / `errors` | screenshot; print console errors (fails if any) |
 | `dialogs accept\|dismiss` | how to answer `confirm()`/`alert()` (default accept); each dialog is printed |
 
-Useful selectors: `#projects`, `#projects>button.row` (project rows), `#picks`, `#review-list` (home);
-`#summary`, `#warnings`, `#metrics`, `#list`, `#detail`, `[data-tab=history]` (project page).
+Useful selectors: `#projects`, `#projects>button.row` (project rows), `#home-today`, `#home-today>ol>li>button`
+(today's improvements and their Review buttons) (home); `#summary`, `#warnings`, `#metrics`, `#today-content`
+(the default tab), `#list`, `#detail`, `[data-tab=history]`, `nav>button` (project page).
 
 ## Run (agent path): CLI
 
@@ -85,6 +86,7 @@ With `env.sh` sourced, from the repo root:
 $PY -m tsumugi status --repo "$SB/web-console"
 $PY -m tsumugi status --lang en --all-projects
 $PY -m tsumugi status --all-projects --json
+$PY -m tsumugi today --repo "$SB/media-player"                           # what the dashboard opens on
 $PY -m tsumugi handoff --lang en --repo "$SB/web-console" --stdout
 rm -f "$SB/bin/count"; $PY -m tsumugi distill --repo "$SB/web-console"     # rerun with the fake Copilot CLI
 $PY -m tsumugi distill --engine heuristic --repo "$SB/media-player"        # rules only
@@ -110,7 +112,7 @@ print(ReadService(Path('$SB/web-console')).overview()['health'])"
 ## Test
 
 ```bash
-make test PY=python3.12      # Ran 183 tests ... OK (about 20-30 s; prints a lot of CLI output)
+make test PY=python3.12      # Ran 222 tests ... OK (about 20-30 s; prints a lot of CLI output)
 ```
 
 ## Gotchas
@@ -123,6 +125,10 @@ make test PY=python3.12      # Ran 183 tests ... OK (about 20-30 s; prints a lot
   *visible* text — `wait-text` does — never sleep and read.
 - **Write actions need `--allow-write` and answer a `confirm()`.** Start with `dashboard.sh start w --repo "$SB/media-player" --allow-write`.
   The driver accepts dialogs; `dialogs dismiss` first to check that cancelling changes nothing.
+- **A hidden tab reads as empty.** The project page opens on the Today tab, and switching language keeps
+  the current tab. Before `wait-text` on another tab's content, `click-text nav>button <tab name>`.
+- **A fresh sandbox has no deployments**, so Today shows no "recent results" or upkeep slot. Accept and
+  apply a proposal, move its `deployments.ts` back about 10 days, and add events on both sides to see them.
 - **`#message` keeps the previous action's "完了".** After an action, wait for its own title, e.g.
   `wait-text #message 却下・保留を取り消す · 完了`, not just `完了`, or you read the screen before the refresh.
 - **Selectors for `wait-text`/`click-text`/`select` must not contain spaces** (the text follows the

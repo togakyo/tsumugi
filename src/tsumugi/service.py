@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from .agentlogs import EVENT_SOURCE
-from . import decisions, paths, hooks, insights
+from . import decisions, paths, hooks, insights, today as daily
 from .config import load_config
 from .lifecycle import state_for, history
 from .pipeline import load_proposals, rejected_signals
@@ -36,7 +36,7 @@ def _signals(repo):
     return {s['id']: s for s in data['signals'] if isinstance(s, dict) and isinstance(s.get('id'), str)}
 
 
-def _priority(row, signals, evidence):
+def _priority(row, signals, evidence, recent=frozenset()):
     matched = [signals[k] for k in set(evidence) if k in signals]
     # Different signals can describe the same events. Use the largest count, not a sum.
     count = max((s['count'] for s in matched if type(s.get('count')) is int), default=0)
@@ -63,12 +63,14 @@ def _priority(row, signals, evidence):
         level, reason = '推奨', '複数のセッションで繰り返し発生し、リスクが低い'
     else:
         level, reason = '要検討', '頻度または確信度の根拠が限られる'
-    return dict(priority=level, reason=reason, occurrences=count, session_count=len(sessions))
+    return dict(priority=level, reason=reason, occurrences=count, session_count=len(sessions),
+                recent_sessions=len(sessions & recent))
 
 
 def priority_key(row):
-    return (('推奨', '要検討', '参考情報').index(row['priority']), -row['session_count'],
-            -row['occurrences'], -row['confidence'], row['id'])
+    # Within a priority, signals seen in sessions from the last seven days come first.
+    return (('推奨', '要検討', '参考情報').index(row['priority']), -row.get('recent_sessions', 0),
+            -row['session_count'], -row['occurrences'], -row['confidence'], row['id'])
 
 
 def diagnose(o):
@@ -111,7 +113,7 @@ class ReadService:
             raise ValueError('duplicate proposal IDs')
         return proposals
 
-    def _row(self, store, cfg, p, vetoes, signals, rules, snoozed=({}, {})):
+    def _row(self, store, cfg, p, vetoes, signals, rules, snoozed=({}, {}), recent=frozenset()):
         state = state_for(store, self.repo, p, cfg)
         issue = executable_draft_issue(p, cfg)
         vetoed = state.get('review_status') == 'rejected' or bool(vetoes.intersection(p.evidence))
@@ -125,14 +127,15 @@ class ReadService:
         by_fp, by_signal = snoozed
         row['snoozed_until'] = None if vetoed else max(
             [by_fp.get(p.fingerprint(), 0)] + [by_signal.get(sid, 0) for sid in p.evidence]) or None
-        return {**row, **_priority(row, signals, p.evidence)}
+        return {**row, **_priority(row, signals, p.evidence, recent)}
 
     def _rows(self, store, cfg):
         vetoes = rejected_signals(store, self.repo)
         signals = _signals(self.repo)
         rules = insights.rule_index(self.repo)
         snoozed = decisions.snoozes(store, self.repo)
-        return sorted((self._row(store, cfg, p, vetoes, signals, rules, snoozed) for p in self._proposals(cfg)),
+        recent = daily.recent_sessions(store, self.repo)
+        return sorted((self._row(store, cfg, p, vetoes, signals, rules, snoozed, recent) for p in self._proposals(cfg)),
                       key=priority_key)
 
     def list(self):
@@ -145,7 +148,8 @@ class ReadService:
             if p is None:
                 raise UnknownProposal(f'unknown proposal: {pid}')
             row = self._row(store, cfg, p, rejected_signals(store, self.repo), _signals(self.repo),
-                            insights.rule_index(self.repo), decisions.snoozes(store, self.repo))
+                            insights.rule_index(self.repo), decisions.snoozes(store, self.repo),
+                            daily.recent_sessions(store, self.repo))
             diffs, conflicts = {}, []
             for rel, content in ({} if row['policy_issue'] else render(p, cfg)).items():
                 target = safe_target(self.repo, rel)
@@ -168,6 +172,23 @@ class ReadService:
         from .audit import run
         with self.snapshot():
             return run(self.repo)
+
+    def today(self):
+        """Today's improvements: seven-day activity, a few next actions and recent results."""
+        with self.snapshot() as (store, cfg):
+            return self.today_locked(store, cfg, self._rows(store, cfg))
+
+    def today_locked(self, store, cfg, rows, now=None, recurrence=None):
+        from .audit import run
+        from .recurrence import measure
+        now = time.time() if now is None else now
+        if recurrence is None:
+            recurrence = measure(store, self.repo, cfg, now)
+        try:
+            audit = run(self.repo)
+        except (OSError, ValueError):
+            audit = None  # unreadable rule files must not hide the rest
+        return daily.build(rows, daily.activity(store, self.repo, cfg, now), recurrence, audit)
 
     def decisions(self):
         """Rejections with their reasons and active snoozes, including proposals no longer listed."""
@@ -233,14 +254,22 @@ class ProjectIndex:
 
     def overview(self):
         from .examples import summaries
-        projects, picks, review, examples = [], [], [], []
+        from .recurrence import measure
+        projects, picks, review, examples, todays = [], [], [], [], []
         for key, repo in self.roots.items():
             project = dict(key=key, name=repo.name, repo=str(repo))
             try:
                 service = self.service(key)
                 with service.snapshot() as (store, cfg):
                     snapshot = service.dashboard_locked(store, cfg)
-                    examples.extend(summaries(service, key, store, cfg, snapshot['history']['deployments']))
+                    recurrence = ()
+                    try:
+                        recurrence = measure(store, repo, cfg)
+                        todays.append((key, repo.name, service.today_locked(store, cfg, snapshot['proposals'],
+                                                                            recurrence=recurrence)))
+                    except (ValueError, OSError, RuntimeError, sqlite3.Error, TypeError, KeyError):
+                        pass  # the project stays listed; only its actions and per-proposal trends are missing
+                    examples.extend(summaries(service, key, store, cfg, snapshot['history']['deployments'], recurrence))
                 overview = snapshot['overview']
                 project.update({k: overview[k] for k in ('health', 'advice', 'pending', 'proposal_count',
                                                           'last_event', 'last_prompt', 'events', 'last_generation')})
@@ -255,4 +284,4 @@ class ProjectIndex:
             projects.append(project)
         projects.sort(key=lambda p: (p['health'] == '受信済み', p['name']))
         return dict(projects=projects, examples=examples, recommended=sorted(picks, key=priority_key)[:5],
-                    review=sorted(review, key=priority_key)[:5])
+                    review=sorted(review, key=priority_key)[:5], today=daily.merge(todays))

@@ -44,13 +44,28 @@ tsumugi dashboard --allow-write           # enable actions for the current proje
 
 Open the `http://127.0.0.1:<port>/#<token>` URL printed in the terminal in a browser on the same machine. Do not share the token. Stop with Ctrl+C. SSH port forwarding and public exposure are not supported.
 
-- Shows saved event counts, the last record and analysis, the latest proposal generation by source, review status, proposals held back by the execution policy and incomplete deployment journals. Event counts are all-time database totals, not counts within the analysis window.
+- Opens on [Today's improvements](#todays-improvements). Shows saved event counts, the last record and analysis, the latest proposal generation by source, review status, proposals held back by the execution policy and incomplete deployment journals. Event counts are all-time database totals, not counts within the analysis window.
 - Search proposals by title or ID, filter by priority, type and status, and see evidence, revisions, diffs of the files to be generated and conflicts with existing files. Existing files over 512 KB, or targets that are not regular files, are treated as conflicts without a diff.
 - Collection status is Active (input recorded within seven days), No recent activity, Unconfirmed (no input ever recorded) or Needs attention (configuration warnings or incomplete deployments). The time of the last input is shown so that a quiet project is not mistaken for a broken one.
 - Review the deployment and review history, hook configuration and handoff commands. **Refresh** reloads saved data; it does not analyze or ingest logs.
 - **Read-only by default.** With an explicit `--allow-write` you can, after a confirmation dialog, approve instructions, skills and prompts, revoke approval, create new files from the approved revision and undo deployments from the history. Any proposal, including hooks, CI and findings, can be snoozed for 14 days or rejected with a reason, and the history tab lists rejected and snoozed proposals with a button to restore them. Hooks and CI stay drafts. Combined with `--all-projects`, every registered project can be changed.
 - With `--all-projects`, only projects registered at startup can be chosen. Values sent by the client are never treated as paths, and proposals or IDs from other projects never mix.
 - Every start generates a random token required as a Bearer header. The server binds to 127.0.0.1 only and checks Host and Origin, sends a CSP, `no-store` and frame denial, and serves a fixed set of static files. Actions additionally require the same origin, a CSRF token and explicit confirmation. The token lives only in the page's memory (it is removed from the URL fragment), so use the in-page **Refresh** instead of reloading; for a reload or another tab, open the original URL from the terminal again. This is not complete protection against malicious processes or browser extensions on the same machine.
+
+## Today's improvements
+
+```bash
+tsumugi today          # or --json
+```
+
+The dashboard opens on this view. It reads saved data only: no ingestion, analysis or LLM requests.
+
+- **The last seven days**: saved events and sessions, the verification rate after edits and the tool failure rate, next to the seven days before.
+- **Up to three actions.** Open proposals (Recommended, or Review with related sessions) in priority order. Within a priority, proposals whose signal appears in sessions with records in the last seven days come first; the proposal list uses the same order. One slot is kept for upkeep: a deployed proposal with "△ No clear improvement", or rule files with possible contradictions, duplicates read by the same agent, deleted or moved references, or outdated commands. Long files and scopes for files yet to be created stay under Diagnostics. **Review** opens the proposal, the history or Diagnostics.
+- **Recent results**: deployed proposals whose signal at least halved ("✓ Improving" in [recurrence](#reviewing-and-applying-proposals)). Descriptive; causes are not determined.
+- With `--all-projects`, the home page lists up to five actions across projects, every project's first action before any project's second.
+
+The order is a fixed rule, not a prediction: the likely benefit of a proposal is not estimated.
 
 ## Rule health check
 
