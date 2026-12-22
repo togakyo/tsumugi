@@ -92,6 +92,9 @@ $PY -m tsumugi status --all-projects --json
 $PY -m tsumugi today --repo "$SB/media-player"                           # what the dashboard opens on
 $PY -m tsumugi common                                                     # rules/proposals both sample repos share
 $PY -m tsumugi agents --all-projects                                       # per-agent rates (Copilot only until claude-sessions.py)
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_common_mistakes","arguments":{"project":"web-console"}}}' \
+  | $PY -m tsumugi mcp                                                      # read-only MCP server: one JSON-RPC response per line
 $PY -m tsumugi handoff --lang en --repo "$SB/web-console" --stdout      # includes "Recent work" from the sample sessions
 rm -f "$SB/bin/count"; $PY -m tsumugi distill --repo "$SB/web-console"     # rerun with the fake Copilot CLI
 $PY -m tsumugi distill --engine heuristic --repo "$SB/media-player"        # rules only
@@ -134,10 +137,12 @@ print(ReadService(Path('$SB/web-console')).overview()['health'])"
 ## Test
 
 ```bash
-make test PY=python3.12      # Ran 248 tests ... OK (about 20-30 s; prints a lot of CLI output)
+make test PY=python3.12      # Ran 252 tests ... OK (about 20-30 s; prints a lot of CLI output)
 ```
 
 ## Gotchas
+
+- **`tsumugi mcp` owns stdout.** Anything else printed there breaks the protocol; debug output goes to stderr.
 
 - **The dashboard URL is a secret.** `http://127.0.0.1:PORT/#TOKEN` — the token is the bearer for `/api/*`.
   `dashboard.sh` keeps it in `$SB/dash-<name>.log`, `browser.mjs open` masks it. Don't echo the log.

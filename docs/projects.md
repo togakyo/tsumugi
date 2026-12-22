@@ -72,3 +72,26 @@ Tell the next agent: "Read `.tsumugi/HANDOFF.live.md` before you start."
 - Git state, event and prompt counts, collection status, proposal and deployment status, recent work and items to review are updated after CLI analysis, generation, review, deployment and undo, after successful dashboard actions, and on each daemon cycle. Nothing is written when nothing changed.
 - `tsumugi handoff --auto` updates immediately; `tsumugi handoff --stop-auto` stops updates and keeps the file.
 - If the generated part was modified, tsumugi warns instead of overwriting. Save what you need elsewhere, then run `--auto` again. A failed update never reverses an approval or deployment.
+
+## Letting agents ask tsumugi (MCP)
+
+`tsumugi mcp` is a read-only MCP server over stdio. Agents can consult it while they work instead of reading files you point them to. Print the settings for your agents with:
+
+```bash
+tsumugi mcp --show-config   # claude mcp add …, a [mcp_servers.tsumugi] table for Codex, an entry for Copilot CLI
+```
+
+It uses the Python running the command (and `PYTHONPATH` when tsumugi runs from a source tree). tsumugi does not edit the agents' settings files.
+
+| Tool | Returns |
+|---|---|
+| `get_project_context` | Collection status, proposal counts, the last seven days of edits, checks and tool failures, which agents tsumugi's outputs reach |
+| `get_handoff` | Your handwritten notes in `HANDOFF.live.md`, and the recent work from the handoff |
+| `get_verification_status` | Builds and tests that passed in this project, the last check after editing, commands whose last run failed |
+| `get_common_mistakes` | Commands that keep failing and what worked instead, commands that keep waiting for approval, sessions that ended without a check |
+| `get_approved_rules` | Instructions and skills you approved, with their text and target files |
+
+- Only counts, rates, command names, the files the agent edited, your own handoff notes and approved proposals are returned. Prompts, answers, error output, session IDs and pending proposals are not: nobody has reviewed those.
+- Nothing is written, ingested or analyzed. Every tool is marked read-only.
+- The project is the registered project containing the folder the agent started the server in. When the agent works from a parent folder, tools take `project`, a registered project's folder name; a path is never accepted.
+- Both MCP revisions are supported: 2026-07-28 (`server/discover`) and the earlier `initialize` handshake (2025-11-25, 2025-06-18, 2025-03-26).

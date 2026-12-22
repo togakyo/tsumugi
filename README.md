@@ -50,6 +50,7 @@ tsumugi undo <deployment-ID>            # take them back
 tsumugi audit                 # check your existing rules for duplicates, stale references and length
 tsumugi common                # rules and proposals your projects share, for your user-level instructions
 tsumugi agents                # how work with Claude Code, Codex and Copilot differs, with counts
+tsumugi mcp --show-config     # let agents ask tsumugi while they work (read-only MCP server)
 ```
 
 To keep it running, see [Running in the background](docs/reference.md#running-in-the-background).
@@ -69,7 +70,7 @@ To keep it running, see [Running in the background](docs/reference.md#running-in
 | [Reviewing proposals and the dashboard](docs/review.md) | Priorities, pre-evaluation, approval, apply, undo, reject, snooze, effect and recurrence, the web dashboard, today's improvements, rule health check, tendencies by agent |
 | [Collecting conversations](docs/collection.md) | `setup` and `init`, VS Code and Claude Code hooks, importing Claude Code and Codex logs, monorepos, checking events |
 | [LLM engines](docs/engines.md) | Rules, local LLMs, VS Code chat, Copilot CLI, external transmission, quota fallback |
-| [Multiple projects and handoffs](docs/projects.md) | All-projects view, guidance shared across projects, reusing deployments, improvement trends, handoff files |
+| [Multiple projects and handoffs](docs/projects.md) | All-projects view, guidance shared across projects, reusing deployments, improvement trends, handoff files, the MCP server |
 | [Reference](docs/reference.md) | Commands, language, configuration, background service, signals, data handling, CI, limitations |
 | [Design](docs/DESIGN.md) · [Roadmap](docs/ROADMAP.md) | Design notes and plans (Japanese) |
 

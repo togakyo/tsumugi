@@ -828,6 +828,27 @@ def cmd_agents(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mcp(args: argparse.Namespace) -> int:
+    from .mcp import client_config, serve
+    if not args.show_config:
+        # stdout belongs to the protocol: nothing else may be printed from here on.
+        return serve(Path(args.repo) if args.repo else Path.cwd())
+    c = client_config()
+    env_flags = "".join(f" --env {k}={shlex.quote(v)}" for k, v in c["env"].items())
+    toml_env = ("env = { " + ", ".join(f'{k} = {json.dumps(v)}' for k, v in c["env"].items()) + " }\n") if c["env"] else ""
+    copilot = {"type": "local", "command": c["command"], "args": c["args"], **({"env": c["env"]} if c["env"] else {}), "tools": ["*"]}
+    print(tr('tsumugi の MCP サーバー（読み取り専用）を登録する設定です。どのプロジェクトか分からないときは、ツールに project（登録名）を渡します。',
+             "Settings to register tsumugi's read-only MCP server. When it cannot tell the project, tools take project (a registered name)."))
+    print("\n" + tr('Claude Code（全プロジェクト）:', 'Claude Code (all projects):'))
+    print(f"  claude mcp add --scope user{env_flags} tsumugi -- {shlex.quote(c['command'])} {' '.join(c['args'])}")
+    print("\n" + tr('Codex（~/.codex/config.toml に追記）:', 'Codex (add to ~/.codex/config.toml):'))
+    print(f"[mcp_servers.tsumugi]\ncommand = {json.dumps(c['command'])}\nargs = {json.dumps(c['args'])}\n{toml_env}", end="")
+    print("\n" + tr('Copilot CLI（~/.copilot/mcp-config.json の mcpServers に追加）:', 'Copilot CLI (add under mcpServers in ~/.copilot/mcp-config.json):'))
+    print(json.dumps({"tsumugi": copilot}, ensure_ascii=False, indent=2))
+    print("\n" + tr('tsumugi はこれらのファイルを書き換えません。', 'tsumugi does not edit these files.'))
+    return 0
+
+
 def cmd_common(args: argparse.Namespace) -> int:
     from .common import describe
     from .service import ProjectIndex
@@ -1119,6 +1140,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("audit", cmd_audit, tr('既存の指示・スキルの重複・矛盾・古い参照・長さを点検（変更はしない）',
                                     'Check existing rules and skills for duplicates, contradictions, stale references and length (read-only)'))
     p.add_argument("--json", action="store_true")
+    p = add("mcp", cmd_mcp, tr('読み取り専用の MCP サーバーを stdio で起動（エージェントが作業中に参照）',
+                                'Run a read-only MCP server over stdio for agents to consult while they work'))
+    p.add_argument("--show-config", action="store_true", help=tr('Claude Code・Codex・Copilot CLI への登録設定を表示', 'Print settings to register it in Claude Code, Codex and Copilot CLI'))
     p = add("agents", cmd_agents, tr('エージェント別の傾向（検証率・失敗率・同じ指摘の繰り返しなど、件数つき）',
                                       'Tendencies by agent: verification, failures, repeated corrections, with counts'))
     p.add_argument("--days", type=int, help=tr('集計する日数（既定は分析期間）', 'Days to include (default: the analysis window)'))

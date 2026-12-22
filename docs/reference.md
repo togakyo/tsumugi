@@ -25,6 +25,7 @@
 | `tsumugi effects [--json]` | Verification and failure rates around the latest deployment, and recurrence per deployed proposal |
 | `tsumugi dashboard [--all-projects] [--allow-write] [--port N] [--no-open]` | Local web dashboard |
 | `tsumugi agents [--days N] [--all-projects] [--json]` | Tendencies by agent: verification after editing, tool failures, repeated corrections and approve-or-continue prompts, with counts (read-only) |
+| `tsumugi mcp [--show-config]` | Read-only MCP server over stdio for agents; `--show-config` prints settings for Claude Code, Codex and Copilot CLI |
 | `tsumugi common [--json]` | Rules and proposals that several registered projects share, and where each agent's user-level instructions live (read-only) |
 | `tsumugi examples [--from KEY --id ID [--add TOKEN]] [--json]` | List, preview or import deployments from other projects |
 | `tsumugi handoff [--goal …] [--decision …] [--result …] [--next …] [--stdout \| --auto \| --stop-auto]` | Create or keep updating a handoff file |

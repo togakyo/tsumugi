@@ -25,6 +25,7 @@
 | `tsumugi effects [--json]` | 直近の適用前後の検証率・失敗率と、適用した提案ごとの再発 |
 | `tsumugi dashboard [--all-projects] [--allow-write] [--port N] [--no-open]` | ローカル Web ダッシュボード |
 | `tsumugi agents [--days N] [--all-projects] [--json]` | エージェント別の傾向：編集後の検証率・ツール失敗率・同じ指摘の繰り返し・確認や継続だけの入力（件数つき、変更はしない） |
+| `tsumugi mcp [--show-config]` | エージェント向けの読み取り専用 MCP サーバー（stdio）。`--show-config` で Claude Code・Codex・Copilot CLI への登録設定を表示 |
 | `tsumugi common [--json]` | 複数の登録プロジェクトに共通する指示・提案と、各エージェントのユーザー共通の指示ファイルの場所（変更はしない） |
 | `tsumugi examples [--from KEY --id ID [--add TOKEN]] [--json]` | 他のプロジェクトの適用例の一覧・プレビュー・取り込み |
 | `tsumugi handoff [--goal …] [--decision …] [--result …] [--next …] [--stdout \| --auto \| --stop-auto]` | 引き継ぎファイルの作成・自動更新 |
