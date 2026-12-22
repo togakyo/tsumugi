@@ -28,7 +28,7 @@ def tokens(text: str) -> int:
     return math.ceil(ascii_chars / 4) + len(text) - ascii_chars
 
 
-def _readers(path: str) -> set[str]:
+def readers(path: str) -> set[str]:
     """Which agents load a file. Repeating a rule for agents that never read each other's files can be deliberate."""
     if path in ("CLAUDE.md", ".claude/CLAUDE.md") or path.startswith(".claude/"):
         return {"claude"}
@@ -256,9 +256,9 @@ def run(repo: Path) -> dict[str, Any]:
         where = [f"{h['path']}:{h['line']}" for h in hits]
         seen, extra, shared = set(), 0, False
         for h in hits:  # a copy costs context only if an agent that read an earlier one reads it too
-            if seen & _readers(h["path"]):
+            if seen & readers(h["path"]):
                 shared, extra = True, extra + tokens(h["text"])
-            seen |= _readers(h["path"])
+            seen |= readers(h["path"])
         cross = not shared
         if {h["negative"] for h in hits} == {True, False}:
             findings.append(dict(kind="conflict", rule=hits[0]["text"], places=where, cross_agent=cross))

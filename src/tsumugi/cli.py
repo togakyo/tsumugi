@@ -789,6 +789,17 @@ def cmd_today(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_common(args: argparse.Namespace) -> int:
+    from .common import describe
+    from .service import ProjectIndex
+    result = ProjectIndex().common()
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print("\n".join(describe(result)))
+    return 0
+
+
 def cmd_dashboard(args: argparse.Namespace) -> int:
     from .dashboard import serve
     if args.all_projects:
@@ -1061,6 +1072,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = add("today", cmd_today, tr('今日の改善: 直近7日間の状況と、先に確認したい提案・整理・改善成果（保存済みデータのみ）',
                                     "Today's improvements: last 7 days, what to review first, and recent results (saved data only)"))
+    p.add_argument("--json", action="store_true")
+    p = add("common", cmd_common, tr('複数の登録プロジェクトに共通する指示・提案と、ユーザー共通の指示ファイルの場所を表示（変更はしない）',
+                                      'Show guidance shared by several registered projects and where user-level instructions live (read-only)'),
+            repo=False)
     p.add_argument("--json", action="store_true")
     p = add("audit", cmd_audit, tr('既存の指示・スキルの重複・矛盾・古い参照・長さを点検（変更はしない）',
                                     'Check existing rules and skills for duplicates, contradictions, stale references and length (read-only)'))

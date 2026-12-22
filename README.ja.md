@@ -46,6 +46,7 @@ tsumugi accept <ID> --revision <SHA256>
 tsumugi apply --id <ID> --mode write    # 新規ファイルを作成
 tsumugi undo <適用ID>                    # 作成したファイルを取り消す
 tsumugi audit                 # 既存の指示の重複・古い参照・長さを点検
+tsumugi common                # 複数のプロジェクトに共通する指示・提案（ユーザー共通の指示の候補）
 ```
 
 常駐させる方法は[常駐させる](docs/reference.ja.md#常駐させる)を参照してください。
@@ -65,7 +66,7 @@ tsumugi audit                 # 既存の指示の重複・古い参照・長さ
 | [提案のレビューとダッシュボード](docs/review.ja.md) | 優先度、承認、適用・取消、却下・保留、効果と再発、Web ダッシュボード、今日の改善、ルールの健康診断 |
 | [会話の収集](docs/collection.ja.md) | `setup` と `init`、VS Code・Claude Code の hooks、Claude Code・Codex の会話記録の取り込み、モノレポ、受信の確認 |
 | [LLM エンジン](docs/engines.ja.md) | 規則ベース、ローカルLLM、VS Code のチャット、Copilot CLI、外部送信、利用枠超過時の切り替え |
-| [複数プロジェクトと引き継ぎ](docs/projects.ja.md) | 全プロジェクト一覧、適用例の再利用、改善傾向、引き継ぎファイル |
+| [複数プロジェクトと引き継ぎ](docs/projects.ja.md) | 全プロジェクト一覧、プロジェクト共通の指示、適用例の再利用、改善傾向、引き継ぎファイル |
 | [リファレンス](docs/reference.ja.md) | コマンド、表示言語、設定、常駐、シグナル、データの扱い、CI、既知の制約 |
 | [設計](docs/DESIGN.md)・[ロードマップ](docs/ROADMAP.md) | 設計メモと計画 |
 

@@ -75,7 +75,7 @@ first failed command and prints what the element showed instead.
 | `dialogs accept\|dismiss` | how to answer `confirm()`/`alert()` (default accept); each dialog is printed |
 
 Useful selectors: `#projects`, `#projects>button.row` (project rows), `#home-today`, `#home-today>ol>li>button`
-(today's improvements and their Review buttons) (home); `#summary`, `#warnings`, `#metrics`, `#today-content`
+(today's improvements and their Review buttons), `#home-common` (guidance shared across projects) (home); `#summary`, `#warnings`, `#metrics`, `#today-content`
 (the default tab), `#list`, `#detail`, `[data-tab=history]`, `nav>button` (project page).
 
 ## Run (agent path): CLI
@@ -87,6 +87,7 @@ $PY -m tsumugi status --repo "$SB/web-console"
 $PY -m tsumugi status --lang en --all-projects
 $PY -m tsumugi status --all-projects --json
 $PY -m tsumugi today --repo "$SB/media-player"                           # what the dashboard opens on
+$PY -m tsumugi common                                                     # rules/proposals both sample repos share
 $PY -m tsumugi handoff --lang en --repo "$SB/web-console" --stdout
 rm -f "$SB/bin/count"; $PY -m tsumugi distill --repo "$SB/web-console"     # rerun with the fake Copilot CLI
 $PY -m tsumugi distill --engine heuristic --repo "$SB/media-player"        # rules only
@@ -112,7 +113,7 @@ print(ReadService(Path('$SB/web-console')).overview()['health'])"
 ## Test
 
 ```bash
-make test PY=python3.12      # Ran 222 tests ... OK (about 20-30 s; prints a lot of CLI output)
+make test PY=python3.12      # Ran 228 tests ... OK (about 20-30 s; prints a lot of CLI output)
 ```
 
 ## Gotchas
@@ -133,6 +134,9 @@ make test PY=python3.12      # Ran 222 tests ... OK (about 20-30 s; prints a lot
   port, so a second dashboard opens in Japanese even after `select #language en` on the first.
 - **A fresh sandbox has no deployments**, so Today shows no "recent results" or upkeep slot. Accept and
   apply a proposal, move its `deployments.ts` back about 10 days, and add events on both sides to see them.
+- **`common` reads the sandbox's agent homes.** User-level files come from `$CLAUDE_CONFIG_DIR`, `$CODEX_HOME` and
+  `$COPILOT_HOME` (all inside `$SB` after `. "$SB/env.sh"`). Write e.g. `$SB/copilot/copilot-instructions.md` to see
+  the "already at user level" items; without `env.sh` it would read your real `~/.claude/CLAUDE.md`.
 - **`#message` keeps the previous action's "完了".** After an action, wait for its own title, e.g.
   `wait-text #message 却下・保留を取り消す · 完了`, not just `完了`, or you read the screen before the refresh.
 - **Selectors for `wait-text`/`click-text`/`select` must not contain spaces** (the text follows the

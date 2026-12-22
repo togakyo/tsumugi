@@ -252,10 +252,29 @@ class ProjectIndex:
             raise ValueError('Project unavailable')
         return ReadService(repo)
 
+    def _shared(self, key, service, store, cfg, rows):
+        from . import common
+        return dict(key=key, name=service.repo.name, repo=str(service.repo),
+                    **common.gather(service.repo, cfg, service._proposals(cfg), rows, _signals(service.repo)))
+
+    def common(self):
+        """Guidance that several registered projects share (read-only)."""
+        from . import common
+        shared = []
+        for key in self.roots:
+            try:
+                service = self.service(key)
+                with service.snapshot() as (store, cfg):
+                    shared.append(self._shared(key, service, store, cfg, service._rows(store, cfg)))
+            except (ValueError, OSError, RuntimeError, sqlite3.Error, TypeError, KeyError):
+                continue  # an unreadable project only drops out of the comparison
+        return common.merge(shared, len(self.roots))
+
     def overview(self):
+        from . import common
         from .examples import summaries
         from .recurrence import measure
-        projects, picks, review, examples, todays = [], [], [], [], []
+        projects, picks, review, examples, todays, shared = [], [], [], [], [], []
         for key, repo in self.roots.items():
             project = dict(key=key, name=repo.name, repo=str(repo))
             try:
@@ -270,6 +289,10 @@ class ProjectIndex:
                     except (ValueError, OSError, RuntimeError, sqlite3.Error, TypeError, KeyError):
                         pass  # the project stays listed; only its actions and per-proposal trends are missing
                     examples.extend(summaries(service, key, store, cfg, snapshot['history']['deployments'], recurrence))
+                    try:
+                        shared.append(self._shared(key, service, store, cfg, snapshot['proposals']))
+                    except (ValueError, OSError, RuntimeError, TypeError, KeyError):
+                        pass  # the project stays listed; it only drops out of the comparison
                 overview = snapshot['overview']
                 project.update({k: overview[k] for k in ('health', 'advice', 'pending', 'proposal_count',
                                                           'last_event', 'last_prompt', 'events', 'last_generation')})
@@ -284,4 +307,5 @@ class ProjectIndex:
             projects.append(project)
         projects.sort(key=lambda p: (p['health'] == '受信済み', p['name']))
         return dict(projects=projects, examples=examples, recommended=sorted(picks, key=priority_key)[:5],
-                    review=sorted(review, key=priority_key)[:5], today=daily.merge(todays))
+                    review=sorted(review, key=priority_key)[:5], today=daily.merge(todays),
+                    common=common.merge(shared, len(self.roots)))

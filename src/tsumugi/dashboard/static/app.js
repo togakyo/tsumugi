@@ -112,6 +112,8 @@ function renderHome(){
   }
   if(!list.childElementCount) list.append(el('p',projects.length?tr('要確認のプロジェクトはありません。'):tr('プロジェクトで tsumugi setup を実行し、画面を起動し直してください。'),'muted'));
   if(indexData.today)renderToday($('home-today'),indexData.today,true);
+  $('home-common').hidden=!indexData.common;
+  if(indexData.common)renderCommon($('home-common'),indexData.common);
 }
 function tab(name){
   for(const button of document.querySelectorAll('[data-tab]')){
@@ -383,6 +385,49 @@ function renderToday(box,t,home){
   }
   box.append(el('small',(english?'Saved data only.':'保存済みデータに基づきます。')+(!t.deployed?'':english?' Results compare equal periods before and after deployment; they are descriptive and do not establish causes.'
     :'改善成果は適用前後の同じ長さの期間を比べた参考値で、原因は断定できません。'),'muted'));
+}
+// Mirrors common.describe: guidance several projects share, for each agent's user-level instructions.
+function placeText(p){
+  const parts=[];
+  if(p.proposal)parts.push((english?'proposal ':'提案 ')+p.proposal.id+(english?', ':'・')+label(p.proposal.status));
+  parts.push(...p.rules.slice(0,3));
+  if(p.rules.length>3)parts.push('…');
+  return p.name+(english?` (${parts.join(', ')})`:`（${parts.join(', ')}）`);
+}
+function renderCommon(box,c){
+  const head=el('div',undefined,'line');
+  head.append(el('h2',english?'Shared across projects':'プロジェクト共通の候補'),el('span',english?`${c.projects} registered`:`登録 ${c.projects}`,'badge'));
+  box.replaceChildren(head);
+  if(c.projects<2){
+    box.append(el('p',english?'Register two or more projects to see guidance they share.':'登録プロジェクトが2件以上になると、共通する指示や提案を表示します。','muted'));
+    return;
+  }
+  const list=el('ol',undefined,'common');
+  for(const x of c.candidates.slice(0,5)){
+    const item=el('li',undefined,'entry'),lines=el('ul',undefined,'lines');
+    if(x.lines.join('\n')!==x.title)for(const line of x.lines.slice(0,3))lines.append(el('li',line));
+    item.append(el('strong',x.title),...(lines.childElementCount?[lines]:[]),el('small',(english?`${x.count} of ${c.projects} projects: `:`${x.count}/${c.projects} プロジェクト: `)+x.places.map(placeText).join(', '),'hint'));
+    if(x.notes.includes('varies'))item.append(el('small',english?`The wording differs between projects (shown: ${x.source}).`
+      :`文面はプロジェクトごとに異なります（上は ${x.source} の文面）。`,'hint warn'));
+    if(x.commands.length)item.append(el('small',(english?'Quotes build or test commands: ':'ビルド・テストのコマンドを含みます: ')+x.commands.join(', ')
+      +(english?'. Word it so that it fits every project.':'。どのプロジェクトにも当てはまる書き方にしてください。'),'hint warn'));
+    if(x.promoted.length){
+      item.append(el('small',(english?'✓ Already in user-level instructions: ':'✓ ユーザー共通の指示に記載済み: ')+x.promoted.map(p=>p.label+' '+p.path).join(', '),'hint'));
+      if(x.redundant.length)item.append(el('small',(english?'Duplicates you can remove: ':'削除できる重複: ')+x.redundant.map(r=>r.name+' '+r.place).join(', '),'hint'));
+      if(x.covered.length)item.append(el('small',(english?'Proposals you can reject as already covered: ':'「既存の指示で対応済み」で却下できる提案: ')+x.covered.map(r=>r.name+' '+r.id).join(', '),'hint'));
+    }
+    list.append(item);
+  }
+  box.append(list.childElementCount?list:el('p',english?'No guidance is shared by several projects.':'複数のプロジェクトに共通する指示や提案はありません。','muted'));
+  const more=c.candidates.length-5,rest=[];
+  if(more>0)rest.push(english?`${more} more`:`ほか ${more} 件`);
+  if(c.excluded.length)rest.push(english?`${c.excluded.length} left out as project-specific`:`プロジェクト固有のため除外 ${c.excluded.length} 件`);
+  if(rest.length)box.append(el('p',rest.join(' · ')+(english?' · run tsumugi common for details':'（詳細は tsumugi common）'),'muted'));
+  box.append(el('h3',english?'User-level instruction files (loaded in every project)':'ユーザー共通の指示ファイル（すべてのプロジェクトで読み込まれます）'));
+  const where=el('div',undefined,'destinations');
+  for(const d of c.destinations)where.append(el('small',d.label+' · '+d.paths.join(' · '),'hint path'));
+  box.append(where,el('small',english?'tsumugi never edits these files or project rule files. Review the text and add it by hand.'
+    :'tsumugi はこれらのファイルもプロジェクトのルールファイルも変更しません。内容を確認して手で追加してください。','muted'));
 }
 async function showToday(){
   const box=$('today-content'),g=generation;

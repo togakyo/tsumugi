@@ -7,7 +7,28 @@ tsumugi dashboard --all-projects
 tsumugi status --all-projects [--json]
 ```
 
-The overview reads saved data only and never ingests. A broken project does not hide the others. The dashboard lists up to five actions across projects (see [Today's improvements](review.md#todays-improvements)); `status --all-projects` lists up to five Recommended proposals and up to five pending Review proposals with related sessions.
+The overview reads saved data only and never ingests. A broken project does not hide the others. The dashboard lists up to five actions across projects (see [Today's improvements](review.md#todays-improvements)); Guidance that several projects share is listed in [its own section](#guidance-shared-across-projects). `status --all-projects` lists up to five Recommended proposals and up to five pending Review proposals with related sessions.
+
+## Guidance shared across projects
+
+```bash
+tsumugi common [--json]
+```
+
+Lists rules and proposals that two or more registered projects have in common, as candidates for each agent's user-level instructions, which apply to every project. The dashboard shows the first five under the Collection panel. Nothing is written: tsumugi never edits these files or project rule files.
+
+| User-level file | Agent |
+|---|---|
+| `~/.claude/CLAUDE.md`, `~/.claude/rules/*.md` | Claude Code |
+| `~/.codex/AGENTS.md` (`AGENTS.override.md` instead when it has content) | Codex |
+| `~/.copilot/copilot-instructions.md`, `~/.copilot/instructions/**/*.instructions.md` | Copilot CLI |
+
+- **Compared**: lines of the always-loaded rule files (the same lines the [rule health check](review.md#rule-health-check) reads) and live instruction proposals. A proposal is matched across projects by the signal behind it; a rule line by its text. A proposal and rule lines with the same text are one item. Rejected and snoozed proposals do not count.
+- **Left out as project-specific** (counted; `--json` gives the reason): guidance for some files only (`applyTo`/`paths`, or a proposal's scope); text that refers to files or folders in a project, its make targets or npm scripts, or the project's name; proposals from tool failures or a project's commands; projects that say the opposite.
+- **Kept with a note**: quoted build and test commands. The habit may be shared while the commands differ, so word it to fit every project before adding it.
+- **Already at user level**: an item found in a user-level file lists the copies the same agent reads in each project, which you can remove, and pending proposals you can reject with `tsumugi reject ID --reason covered`. Copies that only other agents read keep it a candidate for those agents. Once nothing is left in the projects, the item disappears.
+- Only the text is compared, so a reworded rule is a different rule. Review each candidate: it applies to every project once it is at user level.
+- `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `COPILOT_HOME` move the files above.
 
 ## Reusing a deployment in another project
 

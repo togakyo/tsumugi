@@ -24,6 +24,7 @@
 | `tsumugi audit [--json]` | Rule health check: duplicates, contradictions, deleted files, outdated commands, context cost (read-only) |
 | `tsumugi effects [--json]` | Verification and failure rates around the latest deployment, and recurrence per deployed proposal |
 | `tsumugi dashboard [--all-projects] [--allow-write] [--port N] [--no-open]` | Local web dashboard |
+| `tsumugi common [--json]` | Rules and proposals that several registered projects share, and where each agent's user-level instructions live (read-only) |
 | `tsumugi examples [--from KEY --id ID [--add TOKEN]] [--json]` | List, preview or import deployments from other projects |
 | `tsumugi handoff [--goal …] [--decision …] [--result …] [--next …] [--stdout \| --auto \| --stop-auto]` | Create or keep updating a handoff file |
 | `tsumugi import --claude-code --codex [--all-projects]` / `--copilot-sessions` / `FILE…` | Import session logs or exports |

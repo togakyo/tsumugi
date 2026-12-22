@@ -46,6 +46,7 @@ tsumugi accept <ID> --revision <SHA256>
 tsumugi apply --id <ID> --mode write    # create the new files
 tsumugi undo <deployment-ID>            # take them back
 tsumugi audit                 # check your existing rules for duplicates, stale references and length
+tsumugi common                # rules and proposals your projects share, for your user-level instructions
 ```
 
 To keep it running, see [Running in the background](docs/reference.md#running-in-the-background).
@@ -65,7 +66,7 @@ To keep it running, see [Running in the background](docs/reference.md#running-in
 | [Reviewing proposals and the dashboard](docs/review.md) | Priorities, approval, apply, undo, reject, snooze, effect and recurrence, the web dashboard, today's improvements, rule health check |
 | [Collecting conversations](docs/collection.md) | `setup` and `init`, VS Code and Claude Code hooks, importing Claude Code and Codex logs, monorepos, checking events |
 | [LLM engines](docs/engines.md) | Rules, local LLMs, VS Code chat, Copilot CLI, external transmission, quota fallback |
-| [Multiple projects and handoffs](docs/projects.md) | All-projects view, reusing deployments, improvement trends, handoff files |
+| [Multiple projects and handoffs](docs/projects.md) | All-projects view, guidance shared across projects, reusing deployments, improvement trends, handoff files |
 | [Reference](docs/reference.md) | Commands, language, configuration, background service, signals, data handling, CI, limitations |
 | [Design](docs/DESIGN.md) · [Roadmap](docs/ROADMAP.md) | Design notes and plans (Japanese) |
 
