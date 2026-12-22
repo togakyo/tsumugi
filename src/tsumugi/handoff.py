@@ -7,7 +7,6 @@ import tempfile
 import os
 from pathlib import Path
 import re
-import subprocess
 
 from .language import generation_summary, label, local, tr
 from . import paths
@@ -15,25 +14,15 @@ from .store import Store
 from .policy import repo_lock
 from .redact import Redactor
 from .service import ReadService
+from .worklog import git_state, lines as work_lines, recent
 
 
-def _git_summary(repo: Path, cfg) -> str:
-    def git(*args):
-        return subprocess.run(
-            ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", *args],
-            cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=8,
-        )
-
-    try:
-        head = git("rev-parse", "--short=12", "HEAD")
-        status = git("status", "--porcelain=v1", "-z", "--no-renames", "--", ".")
-    except (OSError, subprocess.TimeoutExpired):
+def _git_summary(state, cfg) -> str:
+    if state is None:
         return local(cfg, 'Git の状態を取得できませんでした。', 'Could not read Git status.')
-    if status.returncode:
-        return local(cfg, 'Git の状態を取得できませんでした。', 'Could not read Git status.')
-    commit = head.stdout.strip().decode("ascii", "replace") if not head.returncode else local(cfg, '未コミット', 'No commits')
-    records = [p[:2] for p in status.stdout.split(b"\0") if p]
-    untracked = records.count(b"??")
+    commit = state["head"] or local(cfg, '未コミット', 'No commits')
+    records = [code for code, _ in state["changes"]]
+    untracked = records.count("??")
     return (local(
         cfg,
         'HEAD {0} ／ 対象フォルダの変更 {1} 件 ／ 未追跡 {2} 件（ディレクトリ単位を含む）',
@@ -41,7 +30,7 @@ def _git_summary(repo: Path, cfg) -> str:
     ).format(commit, len(records) - untracked, untracked))
 
 
-def _sections(repo, snapshot, cfg, goal, decisions, results, steps):
+def _sections(repo, snapshot, cfg, goal, decisions, results, steps, store=None):
     if paths.git_root(repo) is None:
         raise ValueError(local(cfg, 'Git プロジェクトを指定してください。', 'Choose a Git project.'))
     overview = snapshot["overview"]
@@ -64,7 +53,8 @@ def _sections(repo, snapshot, cfg, goal, decisions, results, steps):
         lines.extend("- " + clean(item) for item in notes or [local(cfg, '未記入', 'Not specified')])
 
     notes = "\n".join(lines) + "\n"
-    lines = ["- " + _git_summary(repo, cfg),
+    git = git_state(repo)
+    lines = ["- " + _git_summary(git, cfg),
                   local(cfg, '- 記録 {0} 件 ／ 入力 {1} 件', '- Events {0} / Prompts {1}').format(overview['events'], overview['prompts']),
                   local(cfg, '- 収集は{0}。{1}', '- Collection · {0}. {1}').format(label(overview['health'], cfg), label(overview['advice'], cfg)),
                   local(cfg, '- 提案 {0} 件、未承認 {1} 件', '- Proposals {0}, pending {1}').format(overview['proposal_count'], overview['pending']),
@@ -75,6 +65,10 @@ def _sections(repo, snapshot, cfg, goal, decisions, results, steps):
                   ).format(sum((d['status'] == 'applied' for d in snapshot['history']['deployments'])), len(overview['incomplete']))]
     if overview.get("last_generation"):
         lines.append("- " + generation_summary(overview["last_generation"], cfg))
+    if store is not None:
+        # From saved metadata only: paths, command heads and counts, never the conversation.
+        lines.extend(["", local(cfg, '## 直近の作業（保存済みの記録から）', '## Recent work (from saved records)'), ""])
+        lines.extend("- " + clean(line[2:]) for line in work_lines(recent(store, repo, cfg), cfg))
     lines.extend(["", local(cfg, '## 確認候補（最大5件）', '## Items to review (up to five)'), ""])
     candidates = [r for r in snapshot["proposals"] if r["priority"] != "参考情報"]
     for row in candidates[:5]:
@@ -92,7 +86,7 @@ def _sections(repo, snapshot, cfg, goal, decisions, results, steps):
 def handoff(repo: Path, *, goal="", decisions=(), results=(), steps=(), preview=False):
     service = ReadService(repo)
     with service.snapshot() as (store, cfg):
-        notes, summary = _sections(repo, service.dashboard_locked(store, cfg), cfg, goal, decisions, results, steps)
+        notes, summary = _sections(repo, service.dashboard_locked(store, cfg), cfg, goal, decisions, results, steps, store)
         content = notes + local(cfg, '\n## 保存時の状態\n\n', '\n## Status at handoff\n\n') + summary
         if preview:
             return content
@@ -146,7 +140,7 @@ def live(repo: Path, *, enable=False, goal="", decisions=(), results=(), steps=(
                     'Existing notes are protected. Edit the top of HANDOFF.live.md directly.',
                 ))
         notes, summary = _sections(service.repo, service.dashboard_locked(store, cfg), cfg,
-                                   goal, decisions, results, steps)
+                                   goal, decisions, results, steps, store)
         body = summary.encode()
         if old is not None and generated.partition(b'\n\n')[2] == body:
             if enable:

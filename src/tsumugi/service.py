@@ -221,6 +221,12 @@ class ReadService:
             audit = None  # unreadable rule files must not hide the rest
         return daily.build(rows, daily.activity(store, self.repo, cfg, now), recurrence, audit)
 
+    def recent_work(self):
+        """What the last session did, as the handoff will show it (metadata only)."""
+        from .worklog import recent
+        with self.snapshot() as (store, cfg):
+            return recent(store, self.repo, cfg)
+
     def decisions(self):
         """Rejections with their reasons and active snoozes, including proposals no longer listed."""
         with self.snapshot() as (store, _):

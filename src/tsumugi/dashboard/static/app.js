@@ -167,6 +167,7 @@ async function refresh(){
     renderList();
     showHistory(h);
     showToday();
+    showWork();
     $('project').hidden=false;
     message('');
     if(chosen&&rows.some(p=>p.id===chosen))show(chosen);
@@ -488,6 +489,45 @@ function renderCommon(box,c){
   for(const d of c.destinations)where.append(el('small',d.label+' · '+d.paths.join(' · '),'hint path'));
   box.append(where,el('small',english?'tsumugi never edits these files or project rule files. Review the text and add it by hand.'
     :'tsumugi はこれらのファイルもプロジェクトのルールファイルも変更しません。内容を確認して手で追加してください。','muted'));
+}
+const workAgents={claude:'Claude Code',codex:'Codex',copilot:'Copilot'};
+// Mirrors worklog.lines: the recent-work section of the handoff, from saved metadata only.
+function recentWorkLines(w){
+  const out=[],pad=n=>String(n).padStart(2,'0'),hm=ts=>{const d=new Date(ts*1000);return pad(d.getHours())+':'+pad(d.getMinutes());},
+    day=ts=>{const d=new Date(ts*1000);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
+  const names=(items,more)=>items.map(x=>Array.isArray(x)?'`'+x[0]+'`'+x[1]:'`'+x+'`').join(', ')+(more?(english?` and ${more} more`:` ほか ${more} 件`):'');
+  const times=n=>n>1?(english?` (${n}×)`:`（${n}回）`):'';
+  const s=w.session;
+  if(s){
+    const span=`${day(s.start)} ${hm(s.start)}`+(english?'–':'〜')+(day(s.start)===day(s.end)?hm(s.end):`${day(s.end)} ${hm(s.end)}`);
+    const agent=workAgents[s.agent]||(english?'agent unknown':'エージェント不明');
+    out.push(english?`Last session: ${span} · ${agent} · ${s.prompts} prompt(s) · ${s.edits} edit(s)`:`最後のセッション: ${span} · ${agent} · 入力 ${s.prompts} 件 · 編集 ${s.edits} 回`);
+  }else out.push(english?`No work recorded in the last ${w.days} days.`:`直近${w.days}日間の作業記録はありません。`);
+  const today=Object.entries(w.today||{});
+  if(today.length)out.push((english?'Last 24 hours: ':'直近24時間: ')+today.map(([a,n])=>english?`${workAgents[a]||'unknown'} ${n} session(s)`:`${workAgents[a]||'不明'} ${n} セッション`).join(english?', ':'・'));
+  if(w.files&&w.files.length)out.push((english?'Files edited: ':'編集したファイル: ')+names(w.files.map(f=>[f.path,times(f.count)]),w.more_files));
+  const v=w.verification;
+  if(v){
+    const at=hm(v.ts);
+    out.push({passed:english?`Last check: ✓ passed \`${v.command}\` (${at})`:`最後の検証: ✓ 成功 \`${v.command}\`（${at}）`,
+      failed:english?`Last check: ✗ failed \`${v.command}\` (${at})`:`最後の検証: ✗ 失敗 \`${v.command}\`（${at}）`,
+      stale:english?`Last check: ⚠ files were edited after \`${v.command}\` (${at})`:`最後の検証: ⚠ \`${v.command}\`（${at}）の後に編集があります`,
+      missing:english?`Last check: ⚠ no test or build after the last edit (${at})`:`最後の検証: ⚠ 編集（${at}）の後にテストやビルドを実行していません`}[v.status]);
+  }
+  if(w.failing&&w.failing.length)out.push((english?'Commands that last failed: ':'失敗したまま終わったコマンド: ')+w.failing.map(f=>'`'+f.command+'`'+times(f.count)).join(', '));
+  return out;
+}
+async function showWork(){
+  const box=$('handoff-work'),g=generation;
+  try{
+    const w=await api('work');
+    if(g!==generation)return;
+    const list=el('ul',undefined,'work');
+    for(const line of recentWorkLines(w)){const li=el('li');line.split('`').forEach((part,i)=>li.append(i%2?el('code',part):part));list.append(li);}
+    box.replaceChildren(el('h2',english?'Recent work':'直近の作業'),
+      el('p',english?'From saved records: file names, command names, counts and times. The handoff includes this; prompts and answers are left out.'
+        :'保存済みの記録から、ファイル名・コマンド名・回数・時刻だけをまとめます。引き継ぎにもこの内容が入ります。会話の本文は入れません。','muted'),list);
+  }catch(e){if(g===generation)box.replaceChildren(el('p',(english?'Could not load recent work · ':'直近の作業を取得できませんでした · ')+e.message,'warning'));}
 }
 async function showToday(){
   const box=$('today-content'),g=generation;

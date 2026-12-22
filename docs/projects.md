@@ -55,6 +55,7 @@ tsumugi handoff --goal …   # saves to .tsumugi/HANDOFF.md (a timestamped name 
 
 - Goal, decisions, results and next steps contain only what you pass (nothing is inferred from conversations). Decisions and the like can be given several times. Text is masked and URLs are hidden.
 - Added automatically: the Git HEAD and the number of changes in the project folder (no file names), collection status, proposal counts, the latest proposal generation by source and up to five proposals to review.
+- **Recent work**, from the saved records of the last 14 days: the last session's time, agent and counts of prompts and edits, sessions per agent in the last 24 hours, the files the agent edited (up to 10, newest first), the last test or build (passed, failed, edited afterwards, or none after the last edit) and commands whose last run failed. Only paths, command names (masked, first line, up to 80 characters), counts and times are used: never prompts, answers, error output or session IDs. The dashboard's Handoff tab shows the same section.
 - An existing `HANDOFF.md` is never overwritten and symlinks are not followed. The file mode is 600 (owner only). Do not pass secrets as arguments, and review the content before sharing it.
 
 ## Keeping one handoff file for every agent
@@ -68,6 +69,6 @@ tsumugi handoff --auto --goal "Stabilize verification" --decision "Stay within t
 Tell the next agent: "Read `.tsumugi/HANDOFF.live.md` before you start."
 
 - You can edit the notes section at the top directly. Handwritten notes are not masked, so keep secrets out. Do not edit below the automatic-update marker.
-- Git state, event and prompt counts, collection status, proposal and deployment status and items to review are updated after CLI analysis, generation, review, deployment and undo, after successful dashboard actions, and on each daemon cycle. Nothing is written when nothing changed.
+- Git state, event and prompt counts, collection status, proposal and deployment status, recent work and items to review are updated after CLI analysis, generation, review, deployment and undo, after successful dashboard actions, and on each daemon cycle. Nothing is written when nothing changed.
 - `tsumugi handoff --auto` updates immediately; `tsumugi handoff --stop-auto` stops updates and keeps the file.
 - If the generated part was modified, tsumugi warns instead of overwriting. Save what you need elsewhere, then run `--auto` again. A failed update never reverses an approval or deployment.
