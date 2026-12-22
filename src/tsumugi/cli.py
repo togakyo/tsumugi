@@ -810,6 +810,24 @@ def cmd_today(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_agents(args: argparse.Namespace) -> int:
+    from .agentstats import describe
+    from .service import ProjectIndex, ReadService
+    if args.days is not None and not 1 <= args.days <= 3650:
+        raise ValueError(tr('--days は 1〜3650 で指定してください。', '--days must be between 1 and 3650.'))
+    if args.all_projects:
+        if args.repo:
+            raise ValueError(tr('--all-projects と --repo は同時に指定できません。', 'Use either --all-projects or --repo.'))
+        result = ProjectIndex().agents(args.days)
+    else:
+        result = ReadService(_repo(args)).agents(args.days)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print("\n".join(describe(result)))
+    return 0
+
+
 def cmd_common(args: argparse.Namespace) -> int:
     from .common import describe
     from .service import ProjectIndex
@@ -1100,6 +1118,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true")
     p = add("audit", cmd_audit, tr('既存の指示・スキルの重複・矛盾・古い参照・長さを点検（変更はしない）',
                                     'Check existing rules and skills for duplicates, contradictions, stale references and length (read-only)'))
+    p.add_argument("--json", action="store_true")
+    p = add("agents", cmd_agents, tr('エージェント別の傾向（検証率・失敗率・同じ指摘の繰り返しなど、件数つき）',
+                                      'Tendencies by agent: verification, failures, repeated corrections, with counts'))
+    p.add_argument("--days", type=int, help=tr('集計する日数（既定は分析期間）', 'Days to include (default: the analysis window)'))
+    p.add_argument("--all-projects", action="store_true", help=tr('登録した全プロジェクトの合計', 'Totals across registered projects'))
     p.add_argument("--json", action="store_true")
     p = add("effects", cmd_effects, tr('直近のローカル適用前後の検証・失敗件数を比較', 'Compare verification and failure counts before and after deployment'))
     p.add_argument("--json", action="store_true")

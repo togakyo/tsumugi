@@ -78,7 +78,7 @@ first failed command and prints what the element showed instead.
 Useful selectors: `#projects`, `#projects>button.row` (project rows), `#home-today`, `#home-today>ol>li>button`
 (today's improvements and their Review buttons), `#home-common` (guidance shared across projects) (home); `#summary`, `#warnings`, `#metrics`, `#today-content`
 (the default tab), `#list`, `#detail`, `#detail .evaluation` (pre-evaluation; class `low`/`check`/`ok`),
-`#detail>.actions>button` (approve), `[data-tab=history]`, `#handoff-work` (recent work in the handoff tab),
+`#detail>.actions>button` (approve), `[data-tab=history]`, `#handoff-work` (recent work in the handoff tab), `#diagnostics-content table.agents` (per-agent rates),
 `nav>button` (project page).
 
 ## Run (agent path): CLI
@@ -91,6 +91,7 @@ $PY -m tsumugi status --lang en --all-projects
 $PY -m tsumugi status --all-projects --json
 $PY -m tsumugi today --repo "$SB/media-player"                           # what the dashboard opens on
 $PY -m tsumugi common                                                     # rules/proposals both sample repos share
+$PY -m tsumugi agents --all-projects                                       # per-agent rates (Copilot only until claude-sessions.py)
 $PY -m tsumugi handoff --lang en --repo "$SB/web-console" --stdout      # includes "Recent work" from the sample sessions
 rm -f "$SB/bin/count"; $PY -m tsumugi distill --repo "$SB/web-console"     # rerun with the fake Copilot CLI
 $PY -m tsumugi distill --engine heuristic --repo "$SB/media-player"        # rules only
@@ -133,7 +134,7 @@ print(ReadService(Path('$SB/web-console')).overview()['health'])"
 ## Test
 
 ```bash
-make test PY=python3.12      # Ran 245 tests ... OK (about 20-30 s; prints a lot of CLI output)
+make test PY=python3.12      # Ran 248 tests ... OK (about 20-30 s; prints a lot of CLI output)
 ```
 
 ## Gotchas

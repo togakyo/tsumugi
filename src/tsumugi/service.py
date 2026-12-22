@@ -221,6 +221,12 @@ class ReadService:
             audit = None  # unreadable rule files must not hide the rest
         return daily.build(rows, daily.activity(store, self.repo, cfg, now), recurrence, audit)
 
+    def agents(self, days=None):
+        """Tendencies by agent over the analysis window (counts only)."""
+        from .agentstats import compare
+        with self.snapshot() as (store, cfg):
+            return compare(store, self.repo, cfg, days)
+
     def recent_work(self):
         """What the last session did, as the handoff will show it (metadata only)."""
         from .worklog import recent
@@ -306,6 +312,20 @@ class ProjectIndex:
             except (ValueError, OSError, RuntimeError, sqlite3.Error, TypeError, KeyError):
                 continue  # an unreadable project only drops out of the comparison
         return common.merge(shared, len(self.roots))
+
+    def agents(self, days=None):
+        """Tendencies by agent, counts added across registered projects."""
+        from .agentstats import counts, merge, reached
+        parts, window = [], days
+        for key in self.roots:
+            try:
+                service = self.service(key)
+                with service.snapshot() as (store, cfg):
+                    window = window or cfg['analysis']['lookback_days']
+                    parts.append((counts(store, service.repo, cfg, window), reached(cfg)))
+            except (ValueError, OSError, RuntimeError, sqlite3.Error, TypeError, KeyError):
+                continue  # an unreadable project only drops out of the totals
+        return merge(parts, window or 30)
 
     def overview(self):
         from . import common

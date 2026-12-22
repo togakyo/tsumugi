@@ -54,6 +54,7 @@ function overview(o){
     d.append(item);
   }
   d.append(el('p',tr('設定の確認だけでは Claude Code / Copilot からの受信は分かりません。受信件数も確認してください。'),'muted'));
+  showAgents(d);
   showAudit(d);
 }
 function renderList(){const q=$('query').value.toLowerCase(),k=$('kind').value,s=$('state').value;const shown=rows.filter(p=>(!$('priority').value||p.priority===$('priority').value)&&(!k||p.kind===k)&&(!s||p.review_status===s)&&`${p.title} ${p.id}`.toLowerCase().includes(q));$('count').textContent=(english?`${shown.length} / ${rows.length} proposals`:`${shown.length} / ${rows.length} 件`);$('list').replaceChildren();for(const p of shown){const b=el('button',undefined,'proposal');b.setAttribute('aria-current',String(p.id===chosen));b.append(el('span',tr(p.priority),p.priority==='推奨'?'badge good':'badge'),el('strong',p.title),el('small',`${p.kind} · risk ${p.risk} · ${label(p.review_status)} / ${label(p.deploy_status)}${p.policy_issue||p.vetoed?tr(' · 制約あり'):''}${p.snoozed_until?tr(' · 保留中'):''}${p.evaluation&&p.evaluation.verdict==='low'?(english?' · Possibly low effect':' · 効果が薄い可能性'):''}`));b.addEventListener('click',()=>show(p.id));$('list').append(b);}if(!shown.length)$('list').append(el('p',rows.length?tr('条件に一致する提案がありません。'):tr('提案がありません。tsumugi run を実行してください。'),'muted'));}
@@ -352,6 +353,38 @@ const auditTitles={conflict:['矛盾候補','Possible contradictions'],duplicate
   stale_command:['古いコマンドの参照','Outdated commands'],long:['常に読み込まれる長い指示','Long always-loaded guidance'],
   no_scope:['applyTo がない指示','Instructions without applyTo'],no_description:['description がないスキル','Skills without a description']};
 // Mirrors audit.describe. Read-only: tsumugi never edits rule files.
+const agentLabels={verification:['編集後の検証率','Verified after editing'],failures:['ツール失敗率','Tool failure rate'],
+  corrections:['同じ指摘の繰り返し','Repeated corrections'],followups:['確認・継続だけの入力','Approve-or-continue prompts']};
+const agentUnits={verification:['編集セッション','edited sessions'],failures:['回','calls'],corrections:['入力','prompts'],followups:['入力','prompts']};
+// Mirrors agentstats.rate_text and describe: every rate with its counts, small samples as insufficient data.
+function agentRate(r,metric){
+  const u=pick(agentUnits[metric]);
+  return r.enough?(english?`${Math.round(100*r.count/r.base)}% (${r.count}/${r.base} ${u})`:`${Math.round(100*r.count/r.base)}%（${r.count}/${r.base} ${u}）`)
+    :(english?`insufficient data (${r.count}/${r.base} ${u})`:`データ不足（${r.count}/${r.base} ${u}）`);
+}
+async function showAgents(parent){
+  const panel=el('section',undefined,'panel');
+  parent.append(panel);
+  try{
+    const a=await api('agents');
+    panel.append(el('h3',english?`Tendencies by agent (last ${a.days} days)`:`エージェント別の傾向（直近${a.days}日）`));
+    if(!a.agents.length){panel.append(el('p',english?'No work recorded in this period.':'この期間の作業記録はありません。','muted'));return;}
+    const table=el('table',undefined,'agents'),head=el('tr');
+    head.append(el('th',''));
+    for(const x of a.agents)head.append(el('th',workAgents[x.agent]||(english?'Unknown agent':'エージェント不明')));
+    table.append(head);
+    const row=(label,cells)=>{const tr=el('tr');tr.append(el('th',label));for(const c of cells)tr.append(el('td',c));table.append(tr);};
+    row(english?'Sessions · prompts':'セッション · 入力',a.agents.map(x=>english?`${x.sessions} · ${x.prompts}`:`${x.sessions} · ${x.prompts} 件`));
+    row(english?'Recorded from':'記録',a.agents.map(x=>Object.keys(x.sources).sort().map(k=>k==='hook'?'hooks':(english?'session logs':'会話記録')).join(english?', ':'・')));
+    for(const m of ['verification','failures','corrections','followups'])row(pick(agentLabels[m]),a.agents.map(x=>agentRate(x[m],m)));
+    row(english?"tsumugi's output":'tsumugi の出力',a.agents.map(x=>x.reached===null?'—':x.reached?(english?'reaches it':'届く'):(english?'does not reach it':'届かない')));
+    const wrap=el('div',undefined,'scroll');wrap.append(table);panel.append(wrap);
+    for(const x of a.agents)if(x.reached===0)panel.append(el('p',english?`To write proposals for ${workAgents[x.agent]} too, add "${x.agent}" to [outputs] agents in .tsumugi/config.toml.`
+      :`提案を ${workAgents[x.agent]} にも届けるには、.tsumugi/config.toml の [outputs] agents に "${x.agent}" を加えてください。`,'warning'));
+    panel.append(el('small',english?'Tasks and recording differ between agents: read these as tendencies, not a ranking. tsumugi agents --all-projects adds up all projects.'
+      :'作業内容や記録の方法が違うため、優劣ではなく傾向として見てください。全プロジェクトの合計は tsumugi agents --all-projects で確認できます。','muted'));
+  }catch{panel.replaceChildren(el('p',english?'Could not compare agents.':'エージェント別の傾向を取得できませんでした。','warning'));}
+}
 async function showAudit(parent){
   const panel=el('section',undefined,'panel');
   parent.append(panel);

@@ -86,6 +86,22 @@ The dashboard opens on this view. It reads saved data only: no ingestion, analys
 
 The order is a fixed rule, not a prediction: the likely benefit of a proposal is not estimated.
 
+## Tendencies by agent
+
+```bash
+tsumugi agents                 # this project, over the analysis window (30 days by default)
+tsumugi agents --all-projects  # counts added across registered projects; also --days N, --json
+```
+
+For each agent (Claude Code, Codex, Copilot; sessions whose agent the records do not show are listed as unknown): sessions and prompts, whether it was recorded by hooks or from its session logs, and four rates with their counts:
+
+- **Verified after editing**: edited sessions with a build or test after the last edit.
+- **Tool failure rate**: failed tool calls among all tool calls.
+- **Repeated corrections**: prompts that repeat something an earlier session was already told (the first time does not count), among prompts with a task.
+- **Approve-or-continue prompts**: prompts that only approve, nudge, ask to test or ask to commit.
+
+A rate with fewer than 3 edited sessions, 10 tool calls or 5 prompts shows as insufficient data. It also shows whether tsumugi's output reaches each agent under the current [`[outputs] agents`](#where-files-go), with the setting to add if not. Tasks and recording differ between agents, so these are tendencies, not a ranking. The Diagnostics tab of the dashboard shows the same table for the project.
+
 ## Rule health check
 
 ```bash
