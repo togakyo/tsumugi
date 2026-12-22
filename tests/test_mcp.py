@@ -126,7 +126,7 @@ class McpTest(TsumugiTestCase):
         with redirect_stdout(io.StringIO()) as shown:
             self.assertEqual(main(['mcp', '--show-config', '--lang', 'en']), 0)
         text = shown.getvalue()
-        self.assertIn('claude mcp add --scope user', text)
+        self.assertIn('claude mcp add tsumugi --scope user', text)  # the name before --env, which is variadic
         self.assertIn('[mcp_servers.tsumugi]', text)
         self.assertIn('"type": "local"', text)
         self.assertIn('-m tsumugi mcp', text)

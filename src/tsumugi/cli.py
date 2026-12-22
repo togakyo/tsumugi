@@ -840,7 +840,8 @@ def cmd_mcp(args: argparse.Namespace) -> int:
     print(tr('tsumugi の MCP サーバー（読み取り専用）を登録する設定です。どのプロジェクトか分からないときは、ツールに project（登録名）を渡します。',
              "Settings to register tsumugi's read-only MCP server. When it cannot tell the project, tools take project (a registered name)."))
     print("\n" + tr('Claude Code（全プロジェクト）:', 'Claude Code (all projects):'))
-    print(f"  claude mcp add --scope user{env_flags} tsumugi -- {shlex.quote(c['command'])} {' '.join(c['args'])}")
+    # The name goes first: --env takes any number of values and would swallow a name placed after it.
+    print(f"  claude mcp add tsumugi --scope user{env_flags} -- {shlex.quote(c['command'])} {' '.join(c['args'])}")
     print("\n" + tr('Codex（~/.codex/config.toml に追記）:', 'Codex (add to ~/.codex/config.toml):'))
     print(f"[mcp_servers.tsumugi]\ncommand = {json.dumps(c['command'])}\nargs = {json.dumps(c['args'])}\n{toml_env}", end="")
     print("\n" + tr('Copilot CLI（~/.copilot/mcp-config.json の mcpServers に追加）:', 'Copilot CLI (add under mcpServers in ~/.copilot/mcp-config.json):'))
