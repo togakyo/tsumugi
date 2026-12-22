@@ -99,6 +99,8 @@ const translations = {
   "対象ファイルが存在。差分を確認": "Target already exists. Review the diff.",
   "複数のセッションで繰り返し発生し、リスクが低い": "Repeated across sessions with low risk.",
   "頻度または確信度の根拠が限られる": "Limited evidence for frequency or confidence.",
+  "記録のあるエージェントは出力先を読まない": "The agents in the records do not read the output.",
+  "最近のセッションでは発生していない": "Not seen in recent sessions.",
   "未完了の適用があります。履歴と実ファイルを確認してください。": "Incomplete deployment. Check history and files.",
   "収集設定に警告があります。tsumugi doctor で確認してください。": "Collection configuration warning. Run tsumugi doctor.",
   "tsumugi setup で収集先を設定してください。": "Run tsumugi setup to register this project.",

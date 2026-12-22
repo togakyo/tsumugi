@@ -73,11 +73,12 @@ first failed command and prints what the element showed instead.
 | `eval <js>` | print a JS expression's value |
 | `shot <name>` / `errors` | screenshot; print console errors (fails if any) |
 | `viewport <W>x<H>` | resize the page (default 1400x1000); `viewport 760x1000` shows the one-column layout |
-| `dialogs accept\|dismiss` | how to answer `confirm()`/`alert()` (default accept); each dialog is printed |
+| `dialogs accept\|dismiss` | how to answer `confirm()`/`alert()` (default accept); each dialog is printed in full, lines joined by ` / ` |
 
 Useful selectors: `#projects`, `#projects>button.row` (project rows), `#home-today`, `#home-today>ol>li>button`
 (today's improvements and their Review buttons), `#home-common` (guidance shared across projects) (home); `#summary`, `#warnings`, `#metrics`, `#today-content`
-(the default tab), `#list`, `#detail`, `[data-tab=history]`, `nav>button` (project page).
+(the default tab), `#list`, `#detail`, `#detail .evaluation` (pre-evaluation; class `low`/`check`/`ok`),
+`#detail>.actions>button` (approve), `[data-tab=history]`, `nav>button` (project page).
 
 ## Run (agent path): CLI
 
@@ -92,6 +93,17 @@ $PY -m tsumugi common                                                     # rule
 $PY -m tsumugi handoff --lang en --repo "$SB/web-console" --stdout
 rm -f "$SB/bin/count"; $PY -m tsumugi distill --repo "$SB/web-console"     # rerun with the fake Copilot CLI
 $PY -m tsumugi distill --engine heuristic --repo "$SB/media-player"        # rules only
+$PY -m tsumugi show p-84a7e35c --repo "$SB/media-player"                 # pre-evaluation, evidence, diff
+```
+
+The sample sessions are all Copilot, so every pre-evaluation reaches its agents. To see
+"⚠ Only Copilot reads the output", add Claude Code logs (written under the sandbox's `$CLAUDE_CONFIG_DIR` only):
+
+```bash
+$PY .claude/skills/run-tsumugi/claude-sessions.py "$SB/media-player"      # 3 sessions with one correction
+$PY -m tsumugi import --claude-code --repo "$SB/media-player"
+$PY -m tsumugi distill --engine heuristic --repo "$SB/media-player"
+$PY -m tsumugi show p-b9edc035 --repo "$SB/media-player"                 # 要検討 · 記録のあるエージェントは出力先を読まない
 ```
 
 ## Direct invocation
@@ -114,7 +126,7 @@ print(ReadService(Path('$SB/web-console')).overview()['health'])"
 ## Test
 
 ```bash
-make test PY=python3.12      # Ran 228 tests ... OK (about 20-30 s; prints a lot of CLI output)
+make test PY=python3.12      # Ran 234 tests ... OK (about 20-30 s; prints a lot of CLI output)
 ```
 
 ## Gotchas

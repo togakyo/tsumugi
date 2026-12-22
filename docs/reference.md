@@ -15,7 +15,7 @@
 | `tsumugi distill [--engine …] [--force]` | Save proposals to `.tsumugi/proposals.json`; `--force` asks the LLM again instead of reusing answers |
 | `tsumugi apply [--mode stage\|write\|pr] [--id ID… / --all] [--publish] [--proposals FILE]` | Stage drafts, create new files or open a PR, and write the report |
 | `tsumugi report` | Rebuild the report only |
-| `tsumugi list [--json]` / `show <ID> [--json]` | List proposals / show evidence, diffs and revision |
+| `tsumugi list [--json]` / `show <ID> [--json]` | List proposals / show evidence, pre-evaluation, diffs and revision |
 | `tsumugi accept <ID> [--revision …]` / `revoke <ID> [--revision …]` | Approve / revoke approval |
 | `tsumugi reject <ID> [--reason covered\|unneeded\|false-signal\|poor]` | Reject; `poor` keeps the signal and asks for a different proposal |
 | `tsumugi snooze <ID> [--days N]` / `restore <ID>` / `list --rejected` | Snooze / undo a rejection or snooze / list rejected and snoozed proposals |

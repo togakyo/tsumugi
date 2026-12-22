@@ -63,7 +63,7 @@ tsumugi common                # 複数のプロジェクトに共通する指示
 
 | ガイド | 内容 |
 |---|---|
-| [提案のレビューとダッシュボード](docs/review.ja.md) | 優先度、承認、適用・取消、却下・保留、効果と再発、Web ダッシュボード、今日の改善、ルールの健康診断 |
+| [提案のレビューとダッシュボード](docs/review.ja.md) | 優先度、事前評価、承認、適用・取消、却下・保留、効果と再発、Web ダッシュボード、今日の改善、ルールの健康診断 |
 | [会話の収集](docs/collection.ja.md) | `setup` と `init`、VS Code・Claude Code の hooks、Claude Code・Codex の会話記録の取り込み、モノレポ、受信の確認 |
 | [LLM エンジン](docs/engines.ja.md) | 規則ベース、ローカルLLM、VS Code のチャット、Copilot CLI、外部送信、利用枠超過時の切り替え |
 | [複数プロジェクトと引き継ぎ](docs/projects.ja.md) | 全プロジェクト一覧、プロジェクト共通の指示、適用例の再利用、改善傾向、引き継ぎファイル |

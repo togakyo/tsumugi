@@ -372,7 +372,25 @@ def _mark(args: argparse.Namespace, status: str) -> int:
     sync(store, repo, matches[0], cfg)
     n = store.set_status_by_id(args.id, status, str(repo))
     print(f"{args.id}: {status}" if n else tr('{0} が見つかりません', 'Could not find {0}').format(args.id))
+    if n and status == "accepted":
+        _warn_low_effect(repo, store, cfg, matches[0].id)
     return 0 if n else 1
+
+
+def _warn_low_effect(repo: Path, store: Store, cfg: dict[str, Any], pid: str) -> None:
+    """Approval stays the user's call; only repeat what the pre-evaluation found. main() already holds the lock."""
+    from .evaluate import lines
+    from .service import ReadService
+    try:
+        row = next((r for r in ReadService(repo)._rows(store, cfg) if r['id'] == pid), None)
+    except (ValueError, OSError):
+        return
+    evaluation = row and row.get('evaluation')
+    if evaluation and evaluation['verdict'] == 'low':
+        for line in lines(dict(evaluation, checks=[c for c in evaluation['checks'] if c['level'] == 'low'])):
+            print(line)
+        print(tr('  詳しくは tsumugi show {0}。承認を取り消すには tsumugi revoke {0}',
+                 '  Details: tsumugi show {0}. To withdraw the approval, run tsumugi revoke {0}').format(pid))
 
 
 def _current(args: argparse.Namespace):
@@ -591,6 +609,9 @@ def cmd_show(args: argparse.Namespace) -> int:
             '{0} — {1}（最大 {2} 件、{3} セッション）',
             '{0} — {1} (up to {2} records, {3} sessions)',
         ).format(label(data['priority']), label(data['reason']), data['occurrences'], data['session_count']))
+        from .evaluate import lines
+        for line in lines(data['evaluation']):
+            print(line)
         print(tr(
             '{0} [{1}/{2}] {3}\n根拠: {4}\nシグナル: {5}\n状態: {6}/{7}\nリビジョン: {8}\n{9}',
             '{0} [{1}/{2}] {3}\nRationale: {4}\nSignals: {5}\nStatus: {6}/{7}\nRevision: {8}\n{9}',

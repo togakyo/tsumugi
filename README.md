@@ -63,7 +63,7 @@ To keep it running, see [Running in the background](docs/reference.md#running-in
 
 | Guide | Covers |
 |---|---|
-| [Reviewing proposals and the dashboard](docs/review.md) | Priorities, approval, apply, undo, reject, snooze, effect and recurrence, the web dashboard, today's improvements, rule health check |
+| [Reviewing proposals and the dashboard](docs/review.md) | Priorities, pre-evaluation, approval, apply, undo, reject, snooze, effect and recurrence, the web dashboard, today's improvements, rule health check |
 | [Collecting conversations](docs/collection.md) | `setup` and `init`, VS Code and Claude Code hooks, importing Claude Code and Codex logs, monorepos, checking events |
 | [LLM engines](docs/engines.md) | Rules, local LLMs, VS Code chat, Copilot CLI, external transmission, quota fallback |
 | [Multiple projects and handoffs](docs/projects.md) | All-projects view, guidance shared across projects, reusing deployments, improvement trends, handoff files |

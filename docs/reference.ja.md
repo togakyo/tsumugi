@@ -15,7 +15,7 @@
 | `tsumugi distill [--engine …] [--force]` | 提案を `.tsumugi/proposals.json` に保存。`--force` は前回の LLM の結果を再利用せずに問い合わせる |
 | `tsumugi apply [--mode stage\|write\|pr] [--id ID… / --all] [--publish] [--proposals FILE]` | 提案から下書き／新規ファイル／PR とレポートを作る |
 | `tsumugi report` | レポートだけ作り直す |
-| `tsumugi list [--json]` / `show <ID> [--json]` | 提案の一覧 / 根拠・差分・リビジョン |
+| `tsumugi list [--json]` / `show <ID> [--json]` | 提案の一覧 / 根拠・事前評価・差分・リビジョン |
 | `tsumugi accept <ID> [--revision …]` / `revoke <ID> [--revision …]` | 承認 / 承認取消 |
 | `tsumugi reject <ID> [--reason covered\|unneeded\|false-signal\|poor]` | 却下。`poor` はシグナルを残して別の提案を求める |
 | `tsumugi snooze <ID> [--days N]` / `restore <ID>` / `list --rejected` | 保留 / 却下・保留の取消 / 却下・保留中の一覧 |

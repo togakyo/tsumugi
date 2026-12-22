@@ -56,10 +56,11 @@ function overview(o){
   d.append(el('p',tr('設定の確認だけでは Claude Code / Copilot からの受信は分かりません。受信件数も確認してください。'),'muted'));
   showAudit(d);
 }
-function renderList(){const q=$('query').value.toLowerCase(),k=$('kind').value,s=$('state').value;const shown=rows.filter(p=>(!$('priority').value||p.priority===$('priority').value)&&(!k||p.kind===k)&&(!s||p.review_status===s)&&`${p.title} ${p.id}`.toLowerCase().includes(q));$('count').textContent=(english?`${shown.length} / ${rows.length} proposals`:`${shown.length} / ${rows.length} 件`);$('list').replaceChildren();for(const p of shown){const b=el('button',undefined,'proposal');b.setAttribute('aria-current',String(p.id===chosen));b.append(el('span',tr(p.priority),p.priority==='推奨'?'badge good':'badge'),el('strong',p.title),el('small',`${p.kind} · risk ${p.risk} · ${label(p.review_status)} / ${label(p.deploy_status)}${p.policy_issue||p.vetoed?tr(' · 制約あり'):''}${p.snoozed_until?tr(' · 保留中'):''}`));b.addEventListener('click',()=>show(p.id));$('list').append(b);}if(!shown.length)$('list').append(el('p',rows.length?tr('条件に一致する提案がありません。'):tr('提案がありません。tsumugi run を実行してください。'),'muted'));}
+function renderList(){const q=$('query').value.toLowerCase(),k=$('kind').value,s=$('state').value;const shown=rows.filter(p=>(!$('priority').value||p.priority===$('priority').value)&&(!k||p.kind===k)&&(!s||p.review_status===s)&&`${p.title} ${p.id}`.toLowerCase().includes(q));$('count').textContent=(english?`${shown.length} / ${rows.length} proposals`:`${shown.length} / ${rows.length} 件`);$('list').replaceChildren();for(const p of shown){const b=el('button',undefined,'proposal');b.setAttribute('aria-current',String(p.id===chosen));b.append(el('span',tr(p.priority),p.priority==='推奨'?'badge good':'badge'),el('strong',p.title),el('small',`${p.kind} · risk ${p.risk} · ${label(p.review_status)} / ${label(p.deploy_status)}${p.policy_issue||p.vetoed?tr(' · 制約あり'):''}${p.snoozed_until?tr(' · 保留中'):''}${p.evaluation&&p.evaluation.verdict==='low'?(english?' · Possibly low effect':' · 効果が薄い可能性'):''}`));b.addEventListener('click',()=>show(p.id));$('list').append(b);}if(!shown.length)$('list').append(el('p',rows.length?tr('条件に一致する提案がありません。'):tr('提案がありません。tsumugi run を実行してください。'),'muted'));}
 function section(parent,title,content){parent.append(el('h3',title),el('pre',content||tr('（なし）')));}
 async function show(id){chosen=id;renderList();const g=++detailGeneration;const d=$('detail');d.replaceChildren(el('p',tr('詳細を読み込み中…'),'muted'));try{const p=await api('proposal?id='+encodeURIComponent(id));if(g!==detailGeneration)return;d.replaceChildren(el('h2',p.title),el('p',`${p.id} · ${p.kind} · risk ${p.risk} · ${label(p.review_status)} / ${label(p.deploy_status)}`,'muted'));d.append(el('p',tr(p.priority)+' · '+tr(p.reason),'reason'),
   el('p',evidence(p)+tr(' ／ 確信度 ')+Math.round(p.confidence*100)+tr('%（提案生成時）'),'muted'));
+  if(p.evaluation)d.append(evaluationBox(p.evaluation));
   for(const hit of p.matches)d.append(el('p',tr(hit.kind)+' · '+hit.path+tr('（適用範囲を確認）'),'warning'));
   if(p.snoozed_until)d.append(el('p',english?`Snoozed until ${time(p.snoozed_until)}`:`${time(p.snoozed_until)} まで保留中`,'muted'));
   if(p.vetoed)d.append(el('p',tr('却下または関連シグナルの抑止対象です。'),'warning'));if(p.policy_issue)d.append(el('p',(english?`Generation blocked · ${p.policy_issue}`:`生成保留: ${p.policy_issue}`),'warning'));if(p.conflicts.length)d.append(el('p',(english?`Existing files will not be overwritten · ${p.conflicts.join(', ')}`:`既存ファイルとの競合: ${p.conflicts.join(', ')}。自動上書きは行いません。`),'warning'));section(d,tr('提案の根拠'),p.rationale);section(d,tr('提案内容'),p.content);section(d,tr('関連シグナル'),p.evidence.join('\n'));section(d,tr('リビジョン'),p.revision);if(!Object.keys(p.diffs).length)d.append(el('p',tr('生成ファイルなし、またはポリシーにより生成保留。'),'muted'));for(const [path,diff] of Object.entries(p.diffs)){d.append(el('h3',path));const pre=el('pre');for(const line of (diff||tr('差分なし')).split('\n'))pre.append(el('span',line+'\n',line.startsWith('+')?'diff-add':line.startsWith('-')?'diff-del':''));d.append(pre);}if(csrf && !p.vetoed && !p.policy_issue && ['instruction','skill','prompt'].includes(p.kind)){
@@ -67,7 +68,8 @@ async function show(id){chosen=id;renderList();const g=++detailGeneration;const 
     if(p.review_status==='accepted')actions.append(actionButton('revoke',tr('承認を取り消す'),p.id,p.revision,p.title));
     if(!p.existing && p.targets.length && p.deploy_status!=='applied'){
       const accepted=p.review_status==='accepted';
-      actions.append(actionButton(accepted?'apply':'accept',accepted?tr('新規ファイルを作成'):tr('この版を承認'),p.id,p.revision,[p.title,...p.targets].join('\n')));
+      const low=!accepted&&p.evaluation&&p.evaluation.verdict==='low'?[english?'Pre-evaluation: possibly low effect':'事前評価: 効果が薄い可能性があります']:[];
+      actions.append(actionButton(accepted?'apply':'accept',accepted?tr('新規ファイルを作成'):tr('この版を承認'),p.id,p.revision,[p.title,...p.targets,...low].join('\n')));
     }
     d.append(actions);
   }
@@ -253,6 +255,63 @@ const metrics={correction:['同じ指摘','Same correction'],review_feedback:['�
 const units={prompts:['プロンプト','prompts'],reviews:['レビューコメント','review comments'],runs:['実行','runs'],
   tool_calls:['ツール呼び出し','tool calls'],edited_sessions:['編集セッション','edited sessions']};
 const pick=pair=>pair?(english?pair[1]:pair[0]):'';
+const evalVerdicts={low:['⚠ 効果が薄い可能性','⚠ Possibly low effect'],check:['△ 確認が必要','△ Worth a closer look'],
+  ok:['✓ 目立った問題なし','✓ No concerns found']};
+const evalMarks={ok:'✓',info:'·',check:'△',low:'⚠'};
+const agentNames={claude:'Claude Code',codex:'Codex',copilot:'Copilot'};
+// Mirrors evaluate.lines: what the saved records say about a proposal before it is approved.
+function evaluationLines(e){
+  const sep=english?', ':'・',out=[];
+  const names=list=>list.map(a=>agentNames[a]).join(sep)||(english?'no agent':'どのエージェントも');
+  const agents=counts=>Object.entries(counts).map(([a,n])=>english?`${agentNames[a]} ${n} session(s)`:`${agentNames[a]} ${n} セッション`).join(sep);
+  for(const c of e.checks){
+    let text;
+    if(c.check==='reach'){
+      const seen=c.basis==='evidence'?(english?'evidence':'根拠'):(english?"this project's records":'このプロジェクトの記録');
+      if(!c.readers.length)text=english?`No agent reads the output (${seen}: ${agents(c.agents)}).`:`出力先を読み込むエージェントはありません（${seen}: ${agents(c.agents)}）。`;
+      else if(!c.missed.length)text=english?`The output is read by ${names(c.readers)} (${seen}: ${agents(c.agents)}).`:`出力先は ${names(c.readers)} が読みます（${seen}: ${agents(c.agents)}）。`;
+      else{
+        text=english?`Only ${names(c.readers)} reads the output. The ${seen} is ${agents(c.agents)}; it does not reach ${names(c.missed)}.`
+          :`出力先を読むのは ${names(c.readers)} だけです。${seen}は ${agents(c.agents)}で、${names(c.missed)} には届きません。`;
+        for(const [a,where] of Object.entries(c.where))text+=english?` ${agentNames[a]} reads ${where.join(' or ')}.`:`${agentNames[a]} は ${where.join('・')} から読み込みます。`;
+      }
+    }else if(c.check==='recent'){
+      const days=c.days?(english?`${c.days} days ago`:`${c.days} 日前`):(english?'within a day':'24時間以内');
+      text=c.level==='ok'?(english?`Last seen ${days}.`:`最後の発生は ${days}です。`)
+        :(english?`Not seen in the ${c.later} sessions since it last occurred (${days}). It may already be resolved.`
+          :`最後の発生（${days}）より後の ${c.later} セッションでは起きていません。すでに解消している可能性があります。`);
+    }else if(c.check==='covered'){
+      text=c.level==='low'?(english?`The agents that read the output already read the same guidance (${c.count} possible duplicate(s)).`:`出力先を読むエージェントは、同じ内容の指示をすでに読んでいます（重複候補 ${c.count} 件）。`)
+        :(english?`Similar guidance exists, read by other agents (${c.count} possible duplicate(s)).`:`同じ内容の指示がありますが、読むエージェントが異なります（重複候補 ${c.count} 件）。`);
+    }else if(c.check==='conflict'){
+      text=english?`Possibly contradicting guidance (${c.count}).`:`矛盾する可能性のある指示があります（${c.count} 件）。`;
+    }else if(c.check==='cost'){
+      text=c.total?(english?`Adds about ${c.tokens} tokens to every conversation (${names(c.agents)} already load about ${c.total}).`
+        :`毎回読み込まれる指示が約 ${c.tokens} トークン増えます（${names(c.agents)} が毎回読む指示は現在 約 ${c.total} トークン）。`)
+        :(english?`Adds about ${c.tokens} tokens to every conversation (nothing else is loaded every time for ${names(c.agents)}).`
+        :`毎回読み込まれる指示が約 ${c.tokens} トークン増えます（${names(c.agents)} が毎回読む指示は今はありません）。`);
+      if(c.level==='check')text+=english?` The total exceeds the ${c.limit}-token guideline.`:`合計が目安の ${c.limit} トークンを超えます。`;
+    }else if(c.check==='baseline'){
+      const basis=`${pick(metrics[c.signal])} ${c.count}/${c.base} ${pick(units[c.unit])} · ${english?`${c.sessions} session(s)`:`${c.sessions} セッション`}`;
+      text=c.sufficient?(english?`Its effect can be measured after applying. Baseline (last 14 days): ${basis}`:`適用後の効果を測定できます。比較の基準（直近14日）: ${basis}`)
+        :(english?`With the last 14 days (${basis}), the measurement after applying would show insufficient data.`:`直近14日の記録（${basis}）では、適用後の測定は「データ不足」になる見込みです。`);
+    }else if(c.check==='unmeasured'){
+      text=c.reason==='kind'?(english?'This kind of signal is not measured after applying.':'この種類のシグナルは、適用後の再発を測定しません。')
+        :(english?'Not derived from a signal, so it is not measured after applying.':'シグナル由来でないため、適用後の個別測定はありません。');
+    }else if(c.check==='previous'){
+      text=english?`An earlier proposal for the same signal (${c.proposal}, ${time(c.ts)}) showed no clear improvement. The same wording may not help.`
+        :`同じシグナルで以前に適用した提案（${c.proposal}、${time(c.ts)}）は改善未確認です。同じ書き方では効果が出ない可能性があります。`;
+    }else continue;
+    out.push([c.level,`${evalMarks[c.level]} ${text}`]);
+  }
+  return out;
+}
+function evaluationBox(e){
+  const box=el('div',undefined,'evaluation '+e.verdict);
+  box.append(el('strong',`${english?'Pre-evaluation':'事前評価'} · ${pick(evalVerdicts[e.verdict])}`));
+  for(const [level,text] of evaluationLines(e))box.append(el('p',text,level==='low'?'warning':level==='check'?'':'muted'));
+  return box;
+}
 // Mirrors recurrence.describe: the signal behind each deployed proposal, before and after.
 function recurrenceItem(r){
   const item=el('div',undefined,'entry recurrence');

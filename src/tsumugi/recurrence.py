@@ -175,7 +175,7 @@ def measure(store, repo, cfg, now: float | None = None) -> list[dict[str, Any]]:
         owners = sorted({entry["proposal"][0] for entry in op["manifest"].values() if entry.get("proposal")})
         for fp in owners:
             row = states.get(fp) or {}
-            item = dict(deployment=op["id"], ts=pivot, seconds=int(window), proposal=row.get("id", ""),
+            item = dict(deployment=op["id"], ts=pivot, seconds=int(window), proposal=row.get("id", ""), fingerprint=fp,
                         title=row.get("title", ""), kind=row.get("kind", ""), signal="", verdict="unmeasured")
             if isinstance(bases.get(fp), dict) and bases[fp].get("kind"):
                 b = bases[fp]

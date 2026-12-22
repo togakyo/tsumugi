@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from .agentlogs import EVENT_SOURCE
-from . import decisions, paths, hooks, insights, today as daily
+from . import decisions, evaluate, paths, hooks, insights, today as daily
 from .config import load_config
 from .lifecycle import state_for, history
 from .pipeline import load_proposals, rejected_signals
@@ -55,6 +55,10 @@ def _priority(row, signals, evidence, recent=frozenset()):
         level, reason = '要検討', '承認済み。適用状況を確認'
     elif row['risk'] != 'low' or row['kind'] in ('hook', 'workflow'):
         level, reason = '要検討', '影響範囲と権限を確認'
+    elif evaluate.flagged(row, 'reach'):
+        level, reason = '要検討', '記録のあるエージェントは出力先を読まない'
+    elif evaluate.flagged(row, 'recent'):
+        level, reason = '要検討', '最近のセッションでは発生していない'
     elif row['matches']:
         level, reason = '要検討', '既存ルールと照合し、適用範囲を確認'
     elif row['existing']:
@@ -113,7 +117,13 @@ class ReadService:
             raise ValueError('duplicate proposal IDs')
         return proposals
 
-    def _row(self, store, cfg, p, vetoes, signals, rules, snoozed=({}, {}), recent=frozenset()):
+    def _context(self, store, cfg):
+        """What every proposal's pre-evaluation shares: one pass over the saved sessions."""
+        now = time.time()
+        return dict(sessions=evaluate.sessions(store, self.repo), generated=evaluate.generated(self.repo), now=now,
+                    since=now - cfg['analysis']['lookback_days'] * 86400)
+
+    def _row(self, store, cfg, p, vetoes, signals, rules, snoozed=({}, {}), recent=frozenset(), context=None):
         state = state_for(store, self.repo, p, cfg)
         issue = executable_draft_issue(p, cfg)
         vetoed = state.get('review_status') == 'rejected' or bool(vetoes.intersection(p.evidence))
@@ -127,6 +137,7 @@ class ReadService:
         by_fp, by_signal = snoozed
         row['snoozed_until'] = None if vetoed else max(
             [by_fp.get(p.fingerprint(), 0)] + [by_signal.get(sid, 0) for sid in p.evidence]) or None
+        row['evaluation'] = evaluate.quick(p, row, signals, context)
         return {**row, **_priority(row, signals, p.evidence, recent)}
 
     def _rows(self, store, cfg):
@@ -135,8 +146,9 @@ class ReadService:
         rules = insights.rule_index(self.repo)
         snoozed = decisions.snoozes(store, self.repo)
         recent = daily.recent_sessions(store, self.repo)
-        return sorted((self._row(store, cfg, p, vetoes, signals, rules, snoozed, recent) for p in self._proposals(cfg)),
-                      key=priority_key)
+        context = self._context(store, cfg)
+        return sorted((self._row(store, cfg, p, vetoes, signals, rules, snoozed, recent, context)
+                       for p in self._proposals(cfg)), key=priority_key)
 
     def list(self):
         with self.snapshot() as (store, cfg):
@@ -147,9 +159,11 @@ class ReadService:
             p = next((p for p in self._proposals(cfg) if p.id == pid), None)
             if p is None:
                 raise UnknownProposal(f'unknown proposal: {pid}')
-            row = self._row(store, cfg, p, rejected_signals(store, self.repo), _signals(self.repo),
+            signals = _signals(self.repo)
+            row = self._row(store, cfg, p, rejected_signals(store, self.repo), signals,
                             insights.rule_index(self.repo), decisions.snoozes(store, self.repo),
-                            daily.recent_sessions(store, self.repo))
+                            daily.recent_sessions(store, self.repo), self._context(store, cfg))
+            row['evaluation'] = evaluate.full(store, self.repo, cfg, p, row, signals)
             diffs, conflicts = {}, []
             for rel, content in ({} if row['policy_issue'] else render(p, cfg)).items():
                 target = safe_target(self.repo, rel)

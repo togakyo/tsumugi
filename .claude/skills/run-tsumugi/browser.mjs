@@ -53,7 +53,7 @@ ws.addEventListener('message', ({ data }) => {
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map(a => a.value ?? a.description).join(' '));
   if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errors.push(m.params.entry.text);
   if (m.method === 'Page.javascriptDialogOpening') {  // the page is blocked until the dialog is answered
-    console.log(`dialog ${m.params.type} (${dialogAnswer ? 'accepted' : 'dismissed'}): ${m.params.message.split('\n')[0]}`);
+    console.log(`dialog ${m.params.type} (${dialogAnswer ? 'accepted' : 'dismissed'}): ${m.params.message.replace(/\n/g, ' / ')}`);
     ws.send(JSON.stringify({ id: ++id, method: 'Page.handleJavaScriptDialog', params: { accept: dialogAnswer } }));
   }
 });

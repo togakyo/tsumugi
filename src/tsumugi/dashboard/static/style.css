@@ -58,3 +58,9 @@ header{box-shadow:0 1px 6px #102f2405}
 }
 @media(max-width:540px){header{flex-wrap:wrap;gap:8px}.actions{gap:6px}header button,header select{padding:6px 8px}.metric span{overflow-wrap:anywhere}}
 .actions+.actions{margin-top:8px}
+/* Pre-evaluation in the proposal details */
+.evaluation{display:grid;gap:2px;margin:10px 0;padding:8px 12px;border-left:3px solid var(--border);background:var(--surface)}
+.evaluation.low{border-left-color:var(--warn)}
+.evaluation.ok{border-left-color:var(--accent)}
+.evaluation p{margin:0}
+.evaluation p.warning{border-left:0;padding:0;background:none}
