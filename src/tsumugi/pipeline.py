@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from . import inventory, paths
+from . import blocks, inventory, paths
 from .config import load_config
 from .language import english, local, tr
 from .distill import build_digest, distill
@@ -262,9 +262,16 @@ def apply(analysis: Analysis, store: Store, proposals: list[Proposal], engine_la
         rendered = render(p, cfg, date)
         for rel in rendered:
             safe_target(repo, rel)
-            if rel == report_rel or rel in files:
+            if rel == report_rel or (rel in files and not blocks.is_block(rel)):
                 raise ValueError(f"output path collision: {rel}")
-        files.update(rendered)
+        for rel, content in rendered.items():
+            if rel in files:  # several blocks for AGENTS.md
+                if mode == "write":
+                    raise ValueError(local(cfg, "{0} への追記は 1 回の適用につき 1 件です。--id で 1 件ずつ適用してください。",
+                                           "Only one proposal per run can be appended to {0}. Apply them one at a time with --id.").format(rel))
+                files[rel] += "\n" + content
+            else:
+                files[rel] = content
         by_proposal[p.fingerprint()] = set(rendered)
         selected.append(p)
     for p in selected:
@@ -302,7 +309,8 @@ def apply(analysis: Analysis, store: Store, proposals: list[Proposal], engine_la
         out_root.mkdir(parents=True, exist_ok=True)
         out = Path(tempfile.mkdtemp(prefix="run-", dir=out_root))
         for rel, content in {**files, report_rel: report}.items():
-            write_new(out, rel, content)
+            # A draft named AGENTS.md would replace the real one if copied over the project.
+            write_new(out, rel + ".tsumugi-append.md" if blocks.is_block(rel) else rel, content)
         completed = set(files)
         result["dir"] = str(out)
     status = {"stage": "staged", "write": "applied", "pr": "branch"}[mode]

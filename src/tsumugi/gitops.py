@@ -7,6 +7,7 @@ import subprocess
 import time
 import uuid
 
+from . import blocks
 from .paths import project_prefix
 from .policy import safe_target, write_new
 from pathlib import Path
@@ -37,6 +38,12 @@ def base_ref(repo: Path, configured: str = "") -> tuple[str, str]:
     return current, current
 
 
+def _blocks(content: str) -> list[str]:
+    """Several proposals' blocks joined by a blank line, split back into one block each."""
+    import re
+    return re.findall(r"<!-- tsumugi:begin [A-Za-z0-9_.-]+ -->\n.*?<!-- tsumugi:end [A-Za-z0-9_.-]+ -->\n", content, re.S)
+
+
 def open_proposal_pr(repo: Path, files: dict[str, str], title: str, body: str, base: str = "",
                      push: bool = False, draft: bool = True) -> dict[str, str]:
     repo = Path(repo)
@@ -53,8 +60,14 @@ def open_proposal_pr(repo: Path, files: dict[str, str], title: str, body: str, b
         # Check the entire path against the worktree, including the project directory
         # which may be a symlink on the base branch.
         targets = {f"{prefix}/{rel}" if prefix else rel: content for rel, content in files.items()}
-        for rel, content in targets.items():
-            if safe_target(wt, rel).exists() or not write_new(wt, rel, content):
+        for (own, content), rel in zip(files.items(), targets):
+            if blocks.is_block(own):  # appended to the base branch's AGENTS.md, like a local write
+                target = safe_target(wt, rel)
+                before = blocks.read(target)
+                if any(blocks.state(before, b) != "absent" for b in _blocks(content)):
+                    raise GitError(f"existing output in PR base: {rel}")
+                blocks.replace(target, before, blocks.appended(before, content))
+            elif safe_target(wt, rel).exists() or not write_new(wt, rel, content):
                 raise GitError(f"existing output in PR base: {rel}")
         git(["--literal-pathspecs", "add", "--", *targets], wt)
         ident = []

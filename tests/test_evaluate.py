@@ -83,7 +83,7 @@ class EvaluateTest(TsumugiTestCase):
         self.assertEqual(log['evaluation']['verdict'], 'low')
         self.assertEqual(self.check(log['evaluation'], 'reach'),
                          dict(check='reach', level='low', basis='evidence', readers=['copilot'], agents={'claude': 3},
-                              missed=['claude'], where={'claude': ['CLAUDE.md', '.claude/rules/']}))
+                              missed=['claude'], add=['claude']))
         self.assertEqual((log['priority'], log['reason']), ('要検討', '記録のあるエージェントは出力先を読まない'))
         push = rows[self.push.id]
         self.assertEqual((push['evaluation']['verdict'], push['priority']), ('ok', '推奨'))
@@ -100,7 +100,7 @@ class EvaluateTest(TsumugiTestCase):
             self.assertEqual(main(['show', self.log_rule.id, '--repo', str(self.repo)]), 0)
         self.assertIn('事前評価: △ 確認が必要', out.getvalue())
         self.assertIn('△ 出力先を読むのは Copilot だけです。根拠は Claude Code 2 セッション・Copilot 1 セッションで、'
-                      'Claude Code には届きません。Claude Code は CLAUDE.md・.claude/rules/ から読み込みます。', out.getvalue())
+                      'Claude Code には届きません。出力先は .tsumugi/config.toml の [outputs] agents で選べます（"claude" を追加）。', out.getvalue())
 
     def test_a_signal_that_stopped_occurring(self):
         self.store.conn.execute('DELETE FROM events')
@@ -122,7 +122,8 @@ class EvaluateTest(TsumugiTestCase):
         self.assertIn('✓ Last seen 19 days ago.', out.getvalue())
 
     def test_existing_copies_and_their_readers(self):
-        (self.repo / 'CLAUDE.md').write_text('- Do not run `git push`; ask a person.\n')
+        (self.repo / '.claude' / 'rules').mkdir(parents=True)
+        (self.repo / '.claude' / 'rules' / 'git.md').write_text('- Do not run `git push`; ask a person.\n')
         covered = self.check(self.rows()[self.push.id]['evaluation'], 'covered')
         self.assertEqual(covered, dict(check='covered', level='check', count=1))  # Claude Code's copy; Copilot never reads it
         (self.repo / '.github').mkdir()

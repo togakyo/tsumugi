@@ -6,13 +6,15 @@ tsumugi watches how you work with coding agents (Claude Code, GitHub Copilot, Co
 
 | When you keep… | tsumugi drafts |
 |---|---|
-| giving the same correction | an instruction file (`.github/instructions/*.instructions.md`) |
-| making the same request | a skill (`.github/skills/*/SKILL.md`) |
+| giving the same correction | an instruction file (`.github/instructions/`; for Claude Code `.claude/rules/`, for Codex a block in `AGENTS.md`) |
+| making the same request | a skill (`.github/skills/`; for Claude Code `.claude/skills/`, for Codex `.agents/skills/`) |
 | fixing the same failing command | a "use B instead of A" instruction |
 | asking for the formatter | a hook |
 | watching the agent run builds and tests by hand | a CI workflow |
 
 Permission waits, missed verification, context pressure and leaked secrets become findings in the harness design report.
+
+Choose which agents instruction files and skills are written for with `[outputs] agents` (default `["copilot"]`; see [Where files go](docs/review.md#where-files-go)).
 
 ```mermaid
 flowchart LR

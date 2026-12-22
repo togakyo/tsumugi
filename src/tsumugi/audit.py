@@ -29,13 +29,19 @@ def tokens(text: str) -> int:
 
 
 def readers(path: str) -> set[str]:
-    """Which agents load a file. Repeating a rule for agents that never read each other's files can be deliberate."""
-    if path in ("CLAUDE.md", ".claude/CLAUDE.md") or path.startswith(".claude/"):
+    """Which agents load a file. Repeating a rule for agents that never read each other's files can be deliberate.
+    Copilot CLI also reads CLAUDE.md, AGENTS.md, .claude/skills and .agents/skills; Codex reads AGENTS.md and
+    .agents/skills; Claude Code reads CLAUDE.md and everything under .claude/."""
+    if path in ("CLAUDE.md", ".claude/CLAUDE.md") or path.startswith(".claude/skills/"):
+        return {"claude", "copilot"}
+    if path.startswith(".claude/"):
         return {"claude"}
-    if path.startswith(".github/"):
+    if path.startswith(".github/") or path == "GEMINI.md":
         return {"copilot"}
     if path == "AGENTS.md":
         return {"copilot", "codex"}
+    if path.startswith(".agents/skills/"):
+        return {"codex", "copilot"}
     return {path}
 
 

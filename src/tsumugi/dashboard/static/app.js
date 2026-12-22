@@ -69,13 +69,14 @@ async function show(id){chosen=id;renderList();const g=++detailGeneration;const 
     if(!p.existing && p.targets.length && p.deploy_status!=='applied'){
       const accepted=p.review_status==='accepted';
       const low=!accepted&&p.evaluation&&p.evaluation.verdict==='low'?[english?'Pre-evaluation: possibly low effect':'事前評価: 効果が薄い可能性があります']:[];
-      actions.append(actionButton(accepted?'apply':'accept',accepted?tr('新規ファイルを作成'):tr('この版を承認'),p.id,p.revision,[p.title,...p.targets,...low].join('\n')));
+      const write=p.targets.includes('AGENTS.md')?(english?'Write to the project':'プロジェクトに書き出す'):tr('新規ファイルを作成');
+      actions.append(actionButton(accepted?'apply':'accept',accepted?write:tr('この版を承認'),p.id,p.revision,[p.title,...p.targets.map(t=>t==='AGENTS.md'?t+(english?' (appended at the end)':'（末尾に追記）'):t),...low].join('\n')));
     }
     d.append(actions);
   }
   if(csrf)decisionActions(d,p);
   const cmds=[`tsumugi show ${p.id}`];if(!p.vetoed&&!p.policy_issue&&!p.conflicts.length&&Object.keys(p.diffs).length&&!['hook','workflow'].includes(p.kind)){if(p.review_status!=='accepted')cmds.push(`tsumugi accept ${p.id} --revision ${p.revision}`);cmds.push(`tsumugi apply --id ${p.id} --mode write`);}if(p.review_status==='pending'&&!p.vetoed&&!p.snoozed_until)cmds.push(`tsumugi snooze ${p.id} --days 14`,`tsumugi reject ${p.id} --reason covered|unneeded|false-signal|poor`);if(p.review_status==='rejected'||p.snoozed_until)cmds.push(`tsumugi restore ${p.id}`);d.append(el('h3',tr('CLIで確認・操作')),el('pre',cmds.join('\n')));d.append(el('p',tr('CLIは対象リポジトリ内で実行してください。承認・適用時も安全性チェックが必要です。Hook/CIは直接適用できません。'),'muted'));}catch(e){if(g===detailGeneration)d.replaceChildren(el('p',e.message,'warning'));}}
-function showHistory(h){const d=$('history-content');d.replaceChildren(el('h2',tr('ローカル適用')));if(h.deployments.length)showEffects(d);if(!h.deployments.length)d.append(el('p',tr('適用履歴なし'),'muted'));for(const x of h.deployments){const item=el('div',undefined,'entry');item.append(el('strong',`${label(x.status)} · ${time(x.ts)}`),el('p',x.id,'muted'),el('pre',Object.keys(x.manifest).join('\n')||tr('対象ファイルなし')));if(x.status==='applied')item.append(el('p',(english?`Undo with tsumugi undo ${x.id}`:`取消コマンド: tsumugi undo ${x.id}`)));if(csrf && x.status==='applied')item.append(actionButton('undo',tr('適用を取り消す'),x.id,'',tr('今回作成した未追跡ファイルを削除します。\n')+Object.keys(x.manifest).join('\n')));
+function showHistory(h){const d=$('history-content');d.replaceChildren(el('h2',tr('ローカル適用')));if(h.deployments.length)showEffects(d);if(!h.deployments.length)d.append(el('p',tr('適用履歴なし'),'muted'));for(const x of h.deployments){const item=el('div',undefined,'entry');item.append(el('strong',`${label(x.status)} · ${time(x.ts)}`),el('p',x.id,'muted'),el('pre',Object.keys(x.manifest).join('\n')||tr('対象ファイルなし')));if(x.status==='applied')item.append(el('p',(english?`Undo with tsumugi undo ${x.id}`:`取消コマンド: tsumugi undo ${x.id}`)));if(csrf && x.status==='applied')item.append(actionButton('undo',tr('適用を取り消す'),x.id,'',tr('今回作成した未追跡ファイルを削除します。\n')+Object.entries(x.manifest).map(([rel,e])=>e.block?rel+(english?' (only the appended block)':'（追記したブロックだけ）'):rel).join('\n')));
 d.append(item);}showDecisions(d);d.append(el('h2',tr('レビュー履歴')));if(!h.reviews.length)d.append(el('p',tr('レビュー履歴なし'),'muted'));for(const r of h.reviews){const item=el('div',undefined,'entry');item.append(el('strong',`${label(r.action)} · ${r.proposal_id}`),el('p',`${time(r.ts)} · ${r.revision}`,'muted'));d.append(item);}}
 function evidence(p){
   return p.occurrences ? tr('関連記録 最大')+p.occurrences+tr('件 · ')+p.session_count+tr('セッション') : tr('関連記録の件数は不明');
@@ -273,7 +274,7 @@ function evaluationLines(e){
       else{
         text=english?`Only ${names(c.readers)} reads the output. The ${seen} is ${agents(c.agents)}; it does not reach ${names(c.missed)}.`
           :`出力先を読むのは ${names(c.readers)} だけです。${seen}は ${agents(c.agents)}で、${names(c.missed)} には届きません。`;
-        for(const [a,where] of Object.entries(c.where))text+=english?` ${agentNames[a]} reads ${where.join(' or ')}.`:`${agentNames[a]} は ${where.join('・')} から読み込みます。`;
+        if(c.add.length){const add=c.add.map(a=>`"${a}"`).join(', ');text+=english?` Choose them with [outputs] agents in .tsumugi/config.toml (add ${add}).`:`出力先は .tsumugi/config.toml の [outputs] agents で選べます（${add} を追加）。`;}
       }
     }else if(c.check==='recent'){
       const days=c.days?(english?`${c.days} days ago`:`${c.days} 日前`):(english?'within a day':'24時間以内');

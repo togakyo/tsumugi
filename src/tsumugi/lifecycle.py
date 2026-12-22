@@ -6,6 +6,7 @@ import json
 import time
 import uuid
 
+from . import blocks
 from .policy import safe_target
 from .render import render
 
@@ -45,23 +46,38 @@ def digest(data):
 
 
 def write_batch(store, repo, files, owners):
-    """Preflight conflicts; journal only newly created files, compensate on errors."""
+    """Preflight conflicts; journal only newly created files and appended blocks, compensate on errors."""
     pending = {}
+    appends = {}  # AGENTS.md: the bytes before, so the block alone can be taken out again
     skipped = []
     for rel, content in files.items():
         target = safe_target(repo, rel)
-        if target.exists():
+        if blocks.is_block(rel):
+            try:
+                old = blocks.read(target)
+            except ValueError:
+                skipped.append(rel)
+                continue
+            found = blocks.state(old, content)
+            if found == 'stale':
+                skipped.append(rel)  # another version of this proposal is there: a person decides
+            elif found == 'absent':
+                appends[rel] = old
+        elif target.exists():
             if not target.is_file() or target.read_bytes() != content.encode('utf-8'):
                 skipped.append(rel)
         else:
             pending[rel] = content
     if skipped:
         return [], skipped, '', []
-    if not pending:
+    if not pending and not appends:
         return list(files), [], '', []
     op = uuid.uuid4().hex
     created = []
     manifest = {rel: {'sha256': digest(content.encode('utf-8')), 'proposal': owners[rel]} for rel, content in pending.items()}
+    for rel, old in appends.items():
+        manifest[rel] = {'sha256': digest(files[rel].encode('utf-8')), 'proposal': owners[rel], 'block': blocks.owner(files[rel]),
+                         'separator': blocks.separator(old or b'').decode(), 'created': old is None}
     with store.conn:
         store.conn.execute('INSERT INTO deployments VALUES (?,?,?,?,?)', (op,str(repo),time.time(),'writing',json.dumps(manifest)))
     try:
@@ -72,6 +88,9 @@ def write_batch(store, repo, files, owners):
             with target.open('x', encoding='utf-8', newline='') as fh:
                 created.append(rel)
                 fh.write(content)
+        for rel, old in appends.items():
+            blocks.replace(safe_target(repo, rel), old, blocks.appended(old, files[rel]))
+            created.append(rel)
         with store.conn:
             store.conn.execute("UPDATE deployments SET status='applied' WHERE id=?",(op,))
     except Exception:
@@ -80,7 +99,10 @@ def write_batch(store, repo, files, owners):
         for rel in created:
             try:
                 target = safe_target(repo, rel)
-                if target.is_file() and digest(target.read_bytes()) == manifest[rel]['sha256']:
+                if manifest[rel].get('block'):
+                    if not _take_out(target, manifest[rel]):
+                        remaining[rel] = manifest[rel]
+                elif target.is_file() and digest(target.read_bytes()) == manifest[rel]['sha256']:
                     target.unlink()
                 elif target.exists():
                     remaining[rel] = manifest[rel]
@@ -90,6 +112,39 @@ def write_batch(store, repo, files, owners):
             store.conn.execute('UPDATE deployments SET status=?,manifest=? WHERE id=?',('failed' if remaining else 'rolled_back',json.dumps(remaining),op))
         raise
     return list(files), [], op, created
+
+
+def block_intact(target, info):
+    """The appended block is still in the file exactly as written."""
+    data = blocks.read(target)
+    where = data is not None and blocks.span(data, info['block'])
+    return bool(where) and digest(data[where[0]:where[1]]) == info['sha256']
+
+
+def _take_out(target, info):
+    """Remove only the block (and the blank line before it); delete the file if tsumugi created it."""
+    data = blocks.read(target)
+    if data is None or not block_intact(target, info):
+        return False
+    rest = blocks.removed(data, info['block'], info.get('separator', '').encode())
+    if rest is None:
+        return False
+    if info.get('created') and not rest.strip():
+        target.unlink()
+    else:
+        blocks.replace(target, data, rest)
+    return True
+
+
+def _committed_block(repo, rel, info):
+    """A block already staged or committed belongs to Git history: undo leaves it to the user."""
+    import subprocess
+    begin = blocks.markers(info['block'])[0]
+    for ref in (':', 'HEAD:'):
+        proc = subprocess.run(['git', 'show', f'{ref}./{rel}'], cwd=repo, capture_output=True)
+        if proc.returncode == 0 and begin in proc.stdout:
+            return True
+    return False
 
 
 def history(store, repo):
@@ -105,11 +160,18 @@ def undo(store, repo, op):
     # Refuse the entire rollback if any generated file was changed or removed.
     for rel, info in manifest.items():
         target = safe_target(repo, rel)
-        if not target.is_file() or digest(target.read_bytes()) != info['sha256']:
+        if info.get('block'):
+            if not block_intact(target, info):
+                raise ValueError(f'rollback conflict: {rel}')
+        elif not target.is_file() or digest(target.read_bytes()) != info['sha256']:
             raise ValueError(f'rollback conflict: {rel}')
     # Refuse committed/staged files: do not undo version-controlled changes.
     import subprocess
-    for rel in manifest:
+    for rel, info in manifest.items():
+        if info.get('block'):
+            if _committed_block(repo, rel, info):
+                raise ValueError(f'rollback conflict: the tsumugi block in {rel} is staged or committed; use git')
+            continue  # the rest of the file is the user's; only the uncommitted block goes
         proc = subprocess.run(['git','ls-files','--error-unmatch','--',rel],cwd=repo,capture_output=True)
         if proc.returncode == 0:
             raise ValueError(f'rollback conflict: tracked file {rel}; use git')
@@ -117,9 +179,13 @@ def undo(store, repo, op):
             raise ValueError('cannot verify git index')
     with store.conn:
         store.conn.execute("UPDATE deployments SET status='undoing' WHERE id=?",(op,))
-    for rel in manifest:
+    for rel, info in manifest.items():
         target = safe_target(repo, rel)
-        if not target.is_file() or digest(target.read_bytes()) != manifest[rel]['sha256']:
+        if info.get('block'):
+            if not _take_out(target, info):
+                raise ValueError(f'rollback interrupted: {rel}; inspect history')
+            continue
+        if not target.is_file() or digest(target.read_bytes()) != info['sha256']:
             raise ValueError(f'rollback interrupted: {rel}; inspect history')
         target.unlink()
     with store.conn:

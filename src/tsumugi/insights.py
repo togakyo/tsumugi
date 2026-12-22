@@ -44,7 +44,8 @@ def rule_index(repo):
     index = defaultdict(list)
     files = [repo / p for p in ('AGENTS.md', 'CLAUDE.md', '.github/copilot-instructions.md')]
     for directory, pattern in (('.github/instructions', '**/*.instructions.md'), ('.claude/rules', '**/*.md'),
-                               ('.github/skills', '*/SKILL.md'), ('.claude/skills', '*/SKILL.md')):
+                               ('.github/skills', '*/SKILL.md'), ('.claude/skills', '*/SKILL.md'),
+                               ('.agents/skills', '*/SKILL.md')):
         try:
             files.extend(safe_target(repo, directory).glob(pattern))
         except ValueError:

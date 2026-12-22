@@ -125,6 +125,9 @@ capture は日付ごとの JSONL に `flock` をかけて追記するだけに�
 |---|---|---|
 | instruction | `.github/instructions/<slug>.instructions.md` | `applyTo` と `description` の frontmatter、由来コメント |
 | skill | `.github/skills/<slug>/SKILL.md` | `name` と `description` |
+| instruction（Claude Code） | `.claude/rules/<slug>.md` | `[outputs] agents` に `claude` があるとき。対象を絞るときだけ `paths` の frontmatter（YAML のリスト） |
+| instruction（Codex） | `AGENTS.md` への追記 | `agents` に `codex` があるとき。`<!-- tsumugi:begin <ID> -->`〜`end` で囲み、対象のファイルを本文に書く。取消は変更・ステージ・コミットされていないブロックだけを取り除く。Copilot も AGENTS.md を読むので `.github/instructions` には書かない |
+| skill（Claude Code / Codex） | `.claude/skills/<slug>/SKILL.md` / `.agents/skills/<slug>/SKILL.md` | Copilot もこの2か所を読むので、どちらかがあれば `.github/skills` には書かない |
 | prompt | `.github/prompts/<slug>.prompt.md` | `description` と `agent: agent` |
 | hook | `.github/hooks/tsumugi-<slug>.json` | `version: 1`。matcher は JS の正規表現（インラインフラグなし） |
 | hook（Claude Code） | `.claude/hooks/tsumugi-<slug>.hook.md` | `hook_style = "claude-code"` か `"both"` のとき。`.claude/settings.json` に手でマージする JSON の断片と手順を書いた Markdown で、設定ファイルそのものは書き換えない。イベント名は Claude Code の名前に変換し（`agentStop` → `Stop` など）、`errorOccurred` は対応するイベントがないので作らない |

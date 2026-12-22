@@ -17,9 +17,10 @@ FILES = {
     'CLAUDE.md': '# Claude\n\n- 必ずテストを実行する\n- git push する\n',
     '.github/copilot-instructions.md': '# Copilot\n\n- 必ずテストを実行する\n' + LONG,
     '.github/instructions/legacy.instructions.md': '---\napplyTo: "legacy/**"\n---\n- 古いコードは触らない\n',
-    '.github/instructions/python.instructions.md': '---\napplyTo: "src/**/*.py"\n---\n- 型ヒントを付ける\n',
+    '.github/instructions/python.instructions.md': '---\napplyTo: "src/**/*.py"\n---\n- Always add type hints\n',
     '.github/instructions/misc.instructions.md': '- その他の注意\n',
     '.claude/skills/foo/SKILL.md': '---\nname: foo\n---\n# Foo\n',
+    '.claude/rules/style.md': '- Do not add type hints\n',  # Claude Code only; Copilot never reads it
     '.github/skills/tsumugi-distill/SKILL.md': '---\nname: tsumugi-distill\n---\n- 必ずテストを実行する\n',
     'Makefile': 'test:\n\tpython -m unittest\nbuild:\n\techo build\n',
     'package.json': '{"scripts": {"test": "jest"}}\n',
@@ -41,12 +42,14 @@ class AuditTest(TsumugiTestCase):
     def test_finds_each_kind_without_the_usual_false_alarms(self):
         result = run(self.repo)
         found = self.kinds(result)
-        conflict, = found['conflict']
-        self.assertEqual((conflict['places'], conflict['cross_agent']), (['AGENTS.md:4', 'CLAUDE.md:4'], True))
+        # Copilot CLI reads AGENTS.md and CLAUDE.md, so it sees both sides; nobody reads both of the second pair.
+        self.assertEqual([(c['places'], c['cross_agent']) for c in found['conflict']],
+                         [(['AGENTS.md:4', 'CLAUDE.md:4'], False),
+                          (['.github/instructions/python.instructions.md:4', '.claude/rules/style.md:1'], True)])
         duplicate, = found['duplicate']
         self.assertEqual(duplicate['places'], ['AGENTS.md:3', 'CLAUDE.md:3', '.github/copilot-instructions.md:3'])
-        self.assertFalse(duplicate['cross_agent'])  # Copilot reads both AGENTS.md and its own file
-        self.assertEqual(result['savings'], tokens('必ずテストを実行する'))  # only the copy Copilot reads twice
+        self.assertFalse(duplicate['cross_agent'])  # Copilot reads all three
+        self.assertEqual(result['savings'], 2 * tokens('必ずテストを実行する'))  # the copies Copilot reads again
         self.assertEqual([f['ref'] for f in found['dead_path']], ['docs/design.md'])
         self.assertEqual([f['pattern'] for f in found['dead_scope']], ['legacy/**'])
         self.assertEqual([f['command'] for f in found['stale_command']], ['make check', 'npm run lint'])
@@ -54,7 +57,7 @@ class AuditTest(TsumugiTestCase):
         self.assertEqual([f['places'] for f in found['no_scope']], [['.github/instructions/misc.instructions.md']])
         self.assertEqual([f['places'] for f in found['no_description']], [['.claude/skills/foo/SKILL.md']])
         self.assertNotIn('.github/skills/tsumugi-distill/SKILL.md', [f['path'] for f in result['files']])
-        self.assertEqual(sorted(result['always']), ['.github/copilot-instructions.md', 'AGENTS.md', 'CLAUDE.md'])
+        self.assertEqual(sorted(result['always']), ['.claude/rules/style.md', '.github/copilot-instructions.md', 'AGENTS.md', 'CLAUDE.md'])
         self.assertTrue(result['always_tokens'] > 2000)
 
     def test_deleted_and_moved_files_are_found_from_history(self):
@@ -91,7 +94,7 @@ class AuditTest(TsumugiTestCase):
         with redirect_stdout(io.StringIO()) as out:
             self.assertEqual(main(['audit', '--repo', str(self.repo)]), 0)
         text = out.getvalue()
-        for item in ('ルール健康診断', '矛盾候補 1 件', 'AGENTS.md:5 → docs/design.md', '`make check`',
+        for item in ('ルール健康診断', '矛盾候補 2 件', 'AGENTS.md:5 → docs/design.md', '`make check`',
                      '別のエージェント向けのファイル間', '約 ', 'tsumugi はルールファイルを変更しません'):
             self.assertIn(item, text)
         with redirect_stdout(io.StringIO()) as out:
@@ -99,7 +102,7 @@ class AuditTest(TsumugiTestCase):
         self.assertIn('Outdated commands 2', out.getvalue())
         with redirect_stdout(io.StringIO()) as out:
             main(['audit', '--json', '--repo', str(self.repo)])
-        self.assertEqual(len(json.loads(out.getvalue())['findings']), 9)
+        self.assertEqual(len(json.loads(out.getvalue())['findings']), 10)
         self.assertEqual(before, {rel: (self.repo / rel).read_bytes() for rel in FILES})
 
     def test_report_section_and_a_clean_repository(self):

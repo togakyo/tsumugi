@@ -36,6 +36,9 @@ def intact(repo, rel, entry, owner):
     if not entry or entry.get('proposal') != owner:
         return False
     target = safe_target(repo, rel)
+    if entry.get('block'):
+        from .lifecycle import block_intact
+        return block_intact(target, entry)
     return (target.is_file() and target.stat().st_size <= 512_000
             and digest(target.read_bytes()) == entry['sha256'])
 

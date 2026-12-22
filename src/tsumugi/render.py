@@ -1,4 +1,4 @@
-"""Render proposals into Copilot / Claude Code customization files and CI workflows."""
+"""Render proposals into Copilot / Claude Code / Codex customization files and CI workflows."""
 from __future__ import annotations
 
 import json
@@ -6,6 +6,7 @@ import re
 import time
 from typing import Any
 
+from . import blocks
 from .proposals import Proposal
 from .textutil import short
 
@@ -39,16 +40,38 @@ def _provenance(p: Proposal, date: str) -> str:
     return draft_text(p, '<!-- tsumugi {0}: {1} / engine={2} / evidence={3} / レビューしてからマージしてください -->', '<!-- tsumugi {0}: {1} / engine={2} / evidence={3} / Review before merging -->').format(date, p.id, p.engine, ev)
 
 
+GLOBAL = ("", "**", "**/*", "*")
+
+
+def _globs(p: Proposal) -> list[str]:
+    """applyTo patterns, or none when any of them covers every file."""
+    parts = [g.strip() for g in (p.apply_to or "").split(",")]
+    return [] if any(g in GLOBAL for g in parts) else parts
+
+
 def target_paths(p: Proposal, cfg: dict[str, Any]) -> list[str]:
     outputs = cfg.get('outputs', {})
     flag = {'instruction':'instructions','skill':'skills','prompt':'prompt_files','hook':'hooks','workflow':'workflows'}.get(p.kind)
     if flag and outputs.get(flag, True) is False:
         return []
     style = str(outputs.get("ci_style", "gh-aw"))
+    agents = outputs.get("agents", ["copilot"])
     if p.kind == "instruction":
-        return [f".github/instructions/{p.slug}.instructions.md"]
+        # Copilot also reads AGENTS.md, so with Codex a second Copilot copy would only duplicate it.
+        paths = [f".claude/rules/{p.slug}.md"] if "claude" in agents else []
+        if "codex" in agents:
+            paths.append("AGENTS.md")
+        elif "copilot" in agents:
+            paths.insert(0, f".github/instructions/{p.slug}.instructions.md")
+        return paths
     if p.kind == "skill":
-        return [f".github/skills/{p.slug}/SKILL.md"]
+        # Copilot also reads .claude/skills and .agents/skills.
+        paths = [f".claude/skills/{p.slug}/SKILL.md"] if "claude" in agents else []
+        if "codex" in agents:
+            paths.append(f".agents/skills/{p.slug}/SKILL.md")
+        if not paths and "copilot" in agents:
+            paths.append(f".github/skills/{p.slug}/SKILL.md")
+        return paths
     if p.kind == "prompt":
         return [f".github/prompts/{p.slug}.prompt.md"]
     if p.kind == "hook":
@@ -74,6 +97,20 @@ def render_instruction(p: Proposal, date: str) -> str:
         f"---\napplyTo: {_q(p.apply_to or '**')}\ndescription: {_q(p.title)}\n---\n"
         f"{_provenance(p, date)}\n\n{p.content.strip()}\n"
     )
+
+
+def render_claude_rule(p: Proposal, date: str) -> str:
+    """A Claude Code rule: without paths it loads in every session, like CLAUDE.md."""
+    globs = _globs(p)
+    head = "---\npaths:\n" + "".join(f"  - {_q(g)}\n" for g in globs) + "---\n" if globs else ""
+    return f"{head}{_provenance(p, date)}\n\n{p.content.strip()}\n"
+
+
+def render_agents_block(p: Proposal, date: str) -> str:
+    """Appended to AGENTS.md between markers; AGENTS.md has no applyTo, so a scope is written out."""
+    globs = _globs(p)
+    scope = draft_text(p, '対象のファイル: {0}', 'Applies to: {0}').format(", ".join(f"`{g}`" for g in globs)) if globs else ""
+    return blocks.wrap(p.id, "\n\n".join(x for x in (_provenance(p, date), scope, p.content.strip()) if x))
 
 
 def render_skill(p: Proposal, date: str) -> str:
@@ -244,7 +281,8 @@ def render(p: Proposal, cfg: dict[str, Any], date: str | None = None) -> dict[st
     files: dict[str, str] = {}
     for path in target_paths(p, cfg):
         if p.kind == "instruction":
-            files[path] = render_instruction(p, date)
+            files[path] = (render_agents_block(p, date) if blocks.is_block(path) else
+                           render_claude_rule(p, date) if path.startswith(".claude/rules/") else render_instruction(p, date))
         elif p.kind == "skill":
             files[path] = render_skill(p, date)
         elif p.kind == "prompt":

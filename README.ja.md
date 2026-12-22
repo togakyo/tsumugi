@@ -6,13 +6,15 @@ tsumugi は、Claude Code・GitHub Copilot・Codex とのやり取りを手元�
 
 | こんなとき | tsumugi が作る下書き |
 |---|---|
-| 同じ指摘を何度もしている | 指示ファイル（`.github/instructions/*.instructions.md`） |
-| 同じ依頼を何度もしている | スキル（`.github/skills/*/SKILL.md`） |
+| 同じ指摘を何度もしている | 指示ファイル（`.github/instructions/`。Claude Code 向けは `.claude/rules/`、Codex 向けは `AGENTS.md` への追記） |
+| 同じ依頼を何度もしている | スキル（`.github/skills/`。Claude Code 向けは `.claude/skills/`、Codex 向けは `.agents/skills/`） |
 | 同じコマンドが失敗して、別のコマンドで直している | 「AではなくBを使う」指示 |
 | フォーマッタをかけてと何度も言っている | hook |
 | エージェントが毎回ビルド・テストを手で回している | CI ワークフロー |
 
 承認待ち・検証漏れ・文脈の圧迫・秘密情報の混入は、ハーネス設計レポートの所見になります。
+
+指示ファイルとスキルをどのエージェント向けに書き出すかは `[outputs] agents` で選びます（既定は `["copilot"]`。[出力先](docs/review.ja.md#出力先)）。
 
 ```mermaid
 flowchart LR

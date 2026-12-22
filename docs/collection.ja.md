@@ -44,6 +44,7 @@ tsumugi doctor                               # 新しいセッションで入力
 Claude Code の hooks も、tsumugi の収集形式（PascalCase のイベント名、snake_case のペイロード）で取り込めます。`tsumugi init --claude`（登録済みなら `tsumugi hooks install --scope claude`）で、`.claude/settings.local.json` に記録用の hooks を入れます。tsumugi が足すのは `tsumugi capture` だけを実行する hooks のまとまりで、ほかの設定やあなたの hooks には触れません。入れ直すと新しいコマンドに置き換わり、`hooks uninstall --scope claude` で取り外せます。JSON が壊れているときは書き換えずに止まります。このファイルは `.git/info/exclude` に登録するので、git には入りません。
 
 - 棚卸しは `CLAUDE.md`・`AGENTS.md`、`.claude/rules/`（`paths:` を対象範囲として扱う）、`.claude/skills/`、`.claude/settings.json` の hooks も数えます。
+- 指示ファイルとスキルを Claude Code 向け（`.claude/rules/`・`.claude/skills/`）に書き出すには `[outputs] agents` に `"claude"` を、Codex 向け（`AGENTS.md`・`.agents/skills/`）には `"codex"` を加えます。[出力先](review.ja.md#出力先)を参照してください。
 - hook の提案を Claude Code 向けにするには、`.tsumugi/config.toml` で `[outputs] hook_style = "claude-code"`（両方なら `"both"`）にします。下書きは `.tsumugi/out/run-*/.claude/hooks/tsumugi-<slug>.hook.md` に出ます。中身は、`.claude/settings.json` に手でマージする JSON の断片と手順です。tsumugi が設定ファイルを書き換えることはありません。
 - リポジトリがホームディレクトリの下にあると、保存前のマスクでファイルのパスが `~/…` になります。編集履歴から対象範囲（`applyTo`）を推定するときは、この形も相対パスに直します。
 

@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from .agentlogs import EVENT_SOURCE
-from . import decisions, evaluate, paths, hooks, insights, today as daily
+from . import blocks, decisions, evaluate, paths, hooks, insights, today as daily
 from .config import load_config
 from .lifecycle import state_for, history
 from .pipeline import load_proposals, rejected_signals
@@ -69,6 +69,17 @@ def _priority(row, signals, evidence, recent=frozenset()):
         level, reason = '要検討', '頻度または確信度の根拠が限られる'
     return dict(priority=level, reason=reason, occurrences=count, session_count=len(sessions),
                 recent_sessions=len(sessions & recent))
+
+
+def _occupied(repo, rel, pid):
+    """A new file must not exist yet; for AGENTS.md, this proposal's block must not be there yet."""
+    target = safe_target(repo, rel)
+    if not blocks.is_block(rel):
+        return target.exists()
+    try:
+        return blocks.markers(pid)[0] in (blocks.read(target) or b'')
+    except (ValueError, OSError):
+        return True  # not a regular file, unreadable, or too large to append to
 
 
 def priority_key(row):
@@ -128,7 +139,7 @@ class ReadService:
         issue = executable_draft_issue(p, cfg)
         vetoed = state.get('review_status') == 'rejected' or bool(vetoes.intersection(p.evidence))
         targets = target_paths(p, cfg) if not issue else []
-        existing = any(safe_target(self.repo, rel).exists() for rel in targets)
+        existing = any(_occupied(self.repo, rel, p.id) for rel in targets)
         row = dict(id=p.id, kind=p.kind, title=p.title, risk=p.risk, confidence=p.confidence,
                     existing=existing, targets=targets, matches=insights.matches(p, rules),
                     review_status=state.get('review_status', 'pending'),
@@ -172,7 +183,13 @@ class ReadService:
                     diffs[rel] = 'Preview unavailable: not a regular file or larger than 512 KB.'
                     continue
                 old = target.read_text(encoding='utf-8', errors='replace') if target.is_file() else ''
-                if target.exists() and target.read_bytes() != content.encode('utf-8'):
+                if blocks.is_block(rel):
+                    # Appended to the existing file: the diff shows only the added block.
+                    before = target.read_bytes() if target.is_file() else None
+                    if blocks.state(before, content) == 'stale':
+                        conflicts.append(rel)
+                    content = blocks.appended(before, content).decode('utf-8', errors='replace')
+                elif target.exists() and target.read_bytes() != content.encode('utf-8'):
                     conflicts.append(rel)
                 diffs[rel] = ''.join(difflib.unified_diff(old.splitlines(True), content.splitlines(True), fromfile='a/'+rel, tofile='b/'+rel))
             return {**p.to_dict(), **row, 'diffs': diffs, 'conflicts': conflicts}

@@ -83,6 +83,7 @@ DEFAULTS: dict[str, Any] = {
         "hooks": True,
         "ci_style": "gh-aw",  # gh-aw | actions | both
         "hook_style": "copilot",  # copilot | claude-code | both
+        "agents": ["copilot"],  # who instructions and skills are written for: copilot, claude, codex
         "report_path": "docs/harness/HARNESS_REPORT.md",
         "pr_base": "",
         "pr_draft": True,
@@ -152,6 +153,7 @@ workflows = true
 hooks = true
 ci_style = "gh-aw"                        # gh-aw | actions | both
 hook_style = "copilot"                    # copilot | claude-code | both（claude-code は .claude/settings.json に手でマージする下書き）
+agents = ["copilot"]                      # 指示・スキルの出力先: copilot（.github/）, claude（.claude/rules・.claude/skills）, codex（AGENTS.md への追記・.agents/skills）
 report_path = "docs/harness/HARNESS_REPORT.md"
 pr_draft = true
 
@@ -241,6 +243,9 @@ def _validate(cfg: dict[str, Any]) -> None:
         if dim['id'] in seen:
             raise ValueError('duplicate dimension ID')
         seen.add(dim['id'])
+    agents = cfg['outputs']['agents']
+    if not agents or len(set(agents)) != len(agents) or any(a not in ('copilot', 'claude', 'codex') for a in agents):
+        raise ValueError('outputs.agents must list one or more of copilot, claude, codex without repeats')
     from .agentlogs import SOURCES
     for source in cfg['collect']['agent_logs']:
         if source not in SOURCES:

@@ -44,6 +44,7 @@ tsumugi doctor                                # after typing in a new session, c
 Claude Code hooks are captured in tsumugi's format too (PascalCase event names, snake_case payloads). `tsumugi init --claude` (or `tsumugi hooks install --scope claude` once registered) adds recording hooks to `.claude/settings.local.json`. tsumugi adds only a block of hooks that run `tsumugi capture`; your other settings and hooks are untouched. Reinstalling replaces the command, and `hooks uninstall --scope claude` removes it. If the JSON is broken it stops without rewriting. The file is added to `.git/info/exclude`, so it never enters git.
 
 - The inventory also counts `CLAUDE.md`, `AGENTS.md`, `.claude/rules/` (with `paths:` as the scope), `.claude/skills/` and hooks in `.claude/settings.json`.
+- To write instruction files and skills for Claude Code (`.claude/rules/`, `.claude/skills/`), add `"claude"` to `[outputs] agents`; for Codex (`AGENTS.md`, `.agents/skills/`), add `"codex"`. See [Where files go](review.md#where-files-go).
 - For hook proposals aimed at Claude Code, set `[outputs] hook_style = "claude-code"` (or `"both"`) in `.tsumugi/config.toml`. Drafts go to `.tsumugi/out/run-*/.claude/hooks/tsumugi-<slug>.hook.md`: a JSON fragment to merge into `.claude/settings.json` by hand, with steps. tsumugi never rewrites the settings file.
 - When the repository is under your home directory, masking turns file paths into `~/…` before saving. Scope inference (`applyTo`) from edit history converts these back to relative paths.
 

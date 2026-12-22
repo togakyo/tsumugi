@@ -104,7 +104,13 @@ $PY .claude/skills/run-tsumugi/claude-sessions.py "$SB/media-player"      # 3 se
 $PY -m tsumugi import --claude-code --repo "$SB/media-player"
 $PY -m tsumugi distill --engine heuristic --repo "$SB/media-player"
 $PY -m tsumugi show p-b9edc035 --repo "$SB/media-player"                 # 要検討 · 記録のあるエージェントは出力先を読まない
+printf '[outputs]\nagents = ["claude", "codex"]\n' > "$SB/media-player/.tsumugi/config.toml"
+$PY -m tsumugi show p-b9edc035 --repo "$SB/media-player"                 # now .claude/rules/… and an AGENTS.md block
 ```
+
+To try appending to `AGENTS.md`, commit one first (`git -C "$SB/media-player" add AGENTS.md && git … commit`), start
+the dashboard with `--allow-write`, approve and write the proposal, then undo it from the history tab
+(`click-text button 適用を取り消す`): `git -C "$SB/media-player" status --short` shows `AGENTS.md` unchanged again.
 
 ## Direct invocation
 
@@ -126,7 +132,7 @@ print(ReadService(Path('$SB/web-console')).overview()['health'])"
 ## Test
 
 ```bash
-make test PY=python3.12      # Ran 234 tests ... OK (about 20-30 s; prints a lot of CLI output)
+make test PY=python3.12      # Ran 242 tests ... OK (about 20-30 s; prints a lot of CLI output)
 ```
 
 ## Gotchas

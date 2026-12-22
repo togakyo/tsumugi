@@ -1,5 +1,5 @@
 """Explicit local dashboard actions using the CLI's revision and deployment journal."""
-from . import decisions
+from . import blocks, decisions
 from .lifecycle import sync, undo, write_batch
 from .render import render
 from .pipeline import rejected_signals
@@ -35,7 +35,7 @@ def perform(service, action, pid, revision):
         if not files or row['existing'] or row['deploy_status'] == 'applied':
             raise ValueError('no new target')
         for rel in files:
-            if rel == cfg['outputs']['report_path'] or safe_target(repo, rel).exists():
+            if rel == cfg['outputs']['report_path'] or (not blocks.is_block(rel) and safe_target(repo, rel).exists()):
                 raise ValueError('conflict')
         if action == 'accept':
             sync(store, repo, p, cfg)

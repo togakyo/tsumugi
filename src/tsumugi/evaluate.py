@@ -22,9 +22,7 @@ GLOBAL = ("", "**", "**/*", "*")
 AGENTS = {"claude": "Claude Code", "codex": "Codex", "copilot": "Copilot"}
 LEVELS = ("ok", "info", "check", "low")
 MARKS = {"ok": "✓", "info": "·", "check": "△", "low": "⚠"}
-# Where each agent reads guidance of this kind. tsumugi only names these files, it never writes them.
-WHERE = {"instruction": {"claude": ["CLAUDE.md", ".claude/rules/"], "codex": ["AGENTS.md"]},
-         "skill": {"claude": [".claude/skills/"], "codex": [".agents/skills/"]}}
+CHOSEN = ("instruction", "skill")  # kinds whose output agents are chosen with [outputs] agents
 
 
 def _agent(source: str, fmt: str, upper: int, lower: int, claude: int) -> str | None:
@@ -88,7 +86,7 @@ def _reach(p, targets, evidence, found, since) -> dict[str, Any] | None:
     level = "ok" if not missed else "low" if len(missed) == len(counts) else "check"
     return dict(check="reach", level=level, basis=basis, readers=sorted(readers),
                 agents=dict(sorted(counts.items(), key=lambda x: (-x[1], x[0]))), missed=missed,
-                where={a: WHERE[p.kind][a] for a in missed if a in WHERE.get(p.kind, {})})
+                add=missed if p.kind in CHOSEN else [])
 
 
 def _recent(p, signals, evidence, found, analyzed, now) -> dict[str, Any] | None:
@@ -245,9 +243,10 @@ def lines(evaluation: dict[str, Any] | None, cfg=None) -> list[str]:
                 text = local(cfg, "出力先を読むのは {0} だけです。{1}は {2}で、{3} には届きません。",
                              "Only {0} reads the output. The {1} is {2}; it does not reach {3}.").format(
                     _names(c["readers"], cfg), seen, _agents(c["agents"], cfg), _names(c["missed"], cfg))
-                for agent, where in c["where"].items():
-                    text += local(cfg, "{0} は {1} から読み込みます。", " {0} reads {1}.").format(
-                        AGENTS[agent], local(cfg, "・", " or ").join(where))
+                if c["add"]:
+                    text += local(cfg, "出力先は .tsumugi/config.toml の [outputs] agents で選べます（{0} を追加）。",
+                                  " Choose them with [outputs] agents in .tsumugi/config.toml (add {0}).").format(
+                        ", ".join(f'"{a}"' for a in c["add"]))
         elif kind == "recent":
             days = (local(cfg, "{0} 日前", "{0} days ago").format(c["days"]) if c["days"]
                     else local(cfg, "24時間以内", "within a day"))
