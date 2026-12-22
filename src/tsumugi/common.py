@@ -51,7 +51,7 @@ def _glob(base: Path, pattern: str) -> list[Path]:
         return []
 
 
-def _show(path: Path) -> str:
+def display(path: Path) -> str:
     try:
         return "~/" + path.relative_to(Path.home()).as_posix()
     except ValueError:
@@ -79,16 +79,16 @@ def user_rules() -> dict[str, set[tuple[str, str]]]:
     for agent, path in user_files():
         text = _read(path)
         for _, key, _, _ in rule_lines(text or ""):
-            index[key].add((agent, _show(path)))
+            index[key].add((agent, display(path)))
     return index
 
 
 def destinations() -> list[dict[str, Any]]:
     claude, copilot = claude_home(), paths.copilot_home()
-    return [dict(agent="claude", label=AGENTS["claude"], paths=[_show(claude / "CLAUDE.md"), _show(claude / "rules") + "/"]),
-            dict(agent="codex", label=AGENTS["codex"], paths=[_show(_codex_file())]),
+    return [dict(agent="claude", label=AGENTS["claude"], paths=[display(claude / "CLAUDE.md"), display(claude / "rules") + "/"]),
+            dict(agent="codex", label=AGENTS["codex"], paths=[display(_codex_file())]),
             dict(agent="copilot", label=AGENTS["copilot"],
-                 paths=[_show(copilot / "copilot-instructions.md"), _show(copilot / "instructions") + "/"])]
+                 paths=[display(copilot / "copilot-instructions.md"), display(copilot / "instructions") + "/"])]
 
 
 def _exists(repo: Path, ref: str) -> bool:

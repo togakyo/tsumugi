@@ -109,6 +109,11 @@ const commands = {
     writeFileSync(file, Buffer.from(r.data, 'base64'));
     console.log(`screenshot ${file}`);
   },
+  async viewport(size) {
+    const [width, height] = size.split('x').map(Number);
+    if (!(width > 0 && height > 0)) throw new Error('viewport <width>x<height>, e.g. viewport 760x1000');
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  },
   async dialogs(mode) {
     if (!['accept', 'dismiss'].includes(mode)) throw new Error('dialogs accept|dismiss');
     dialogAnswer = mode === 'accept';

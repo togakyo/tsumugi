@@ -72,6 +72,7 @@ first failed command and prints what the element showed instead.
 | `text <sel>` / `classes <sel>` | print visible text / class names of all matches |
 | `eval <js>` | print a JS expression's value |
 | `shot <name>` / `errors` | screenshot; print console errors (fails if any) |
+| `viewport <W>x<H>` | resize the page (default 1400x1000); `viewport 760x1000` shows the one-column layout |
 | `dialogs accept\|dismiss` | how to answer `confirm()`/`alert()` (default accept); each dialog is printed |
 
 Useful selectors: `#projects`, `#projects>button.row` (project rows), `#home-today`, `#home-today>ol>li>button`
@@ -139,6 +140,9 @@ make test PY=python3.12      # Ran 228 tests ... OK (about 20-30 s; prints a lot
   the "already at user level" items; without `env.sh` it would read your real `~/.claude/CLAUDE.md`.
 - **`#message` keeps the previous action's "完了".** After an action, wait for its own title, e.g.
   `wait-text #message 却下・保留を取り消す · 完了`, not just `完了`, or you read the screen before the refresh.
+- **Never put backticks or `$(…)` in the browser heredoc.** It is unquoted so that `$SB` expands, so the shell runs
+  them: ``click-text #home-today>ol>li `git push` `` ran a real `git push` before the driver saw the line. Match on
+  text without backticks (`click-text #home-today>ol>li git push`), or use a quoted `<<'EOF'` with literal paths.
 - **Selectors for `wait-text`/`click-text`/`select` must not contain spaces** (the text follows the
   selector). Use `>`: `#projects>button.row`. `text`/`classes` accept spaces.
 - **Identical session ids are dropped as duplicates across repos.** Feeding `tsumugi.demo.sample_payloads`

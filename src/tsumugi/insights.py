@@ -59,6 +59,15 @@ def rule_index(repo):
                 index[key].append((rel, negative))
         except (OSError, ValueError):
             continue
+    # User-level instructions apply to every project, so a proposal they already cover is not new either.
+    from .common import display, user_files  # imported here: common builds on this module
+    for _, path in user_files():
+        try:
+            if path.is_file() and path.stat().st_size <= 512_000:
+                for key, negative in _rules(path.read_text(encoding='utf-8', errors='replace')):
+                    index[key].append((display(path), negative))
+        except OSError:
+            continue
     return index
 
 

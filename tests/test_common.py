@@ -11,7 +11,7 @@ from tsumugi import common, paths
 from tsumugi.cli import main
 from tsumugi.pipeline import save_proposals
 from tsumugi.proposals import Proposal
-from tsumugi.service import ProjectIndex
+from tsumugi.service import ProjectIndex, ReadService
 
 SIGNALS = {'s-push': 'permission_friction', 's-gap': 'verification_gap', 's-log': 'correction',
            's-fail': 'tool_failure', 's-mine': 'correction', 's-unneeded': 'correction'}
@@ -76,13 +76,20 @@ class CommonTest(TsumugiTestCase):
         self.assertEqual([d['agent'] for d in result['destinations']], ['claude', 'codex', 'copilot'])
         self.assertTrue(result['destinations'][0]['paths'][0].endswith('claude/CLAUDE.md'))
 
+    def push_row(self):
+        return next(r for r in ReadService(self.repo).list() if r['id'] == self.ids['No push'])
+
     def test_user_level_rules_turn_into_cleanup(self):
+        self.assertEqual((self.push_row()['priority'], self.push_row()['matches']), ('推奨', []))
         claude = Path(os.environ['CLAUDE_CONFIG_DIR'])
         claude.mkdir(parents=True)
         (claude / 'CLAUDE.md').write_text('- Answer in Japanese.\n')
         copilot = Path(os.environ['COPILOT_HOME'])
         (copilot / 'instructions').mkdir(parents=True)
         (copilot / 'instructions' / 'git.instructions.md').write_text('---\napplyTo: "**"\n---\n- Do not run `git push`; ask a person.\n')
+        # A proposal user-level instructions already cover is no longer recommended as new (as on Today's list).
+        row = self.push_row()
+        self.assertEqual((row['priority'], [Path(m['path']).name for m in row['matches']]), ('要検討', ['git.instructions.md']))
         found = self.by_title(ProjectIndex().common())
         answer = found['Answer in Japanese.']
         self.assertEqual([(p['agent'], Path(p['path']).name) for p in answer['promoted']], [('claude', 'CLAUDE.md')])
