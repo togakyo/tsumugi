@@ -1,0 +1,31 @@
+{
+  "model": "claude-sonnet-4-6",
+  "budget": "0.30",
+  "timeout": 180,
+  "order": [
+    "early",
+    "last",
+    "last",
+    "early",
+    "early",
+    "last",
+    "last",
+    "early",
+    "early",
+    "last",
+    "last",
+    "early"
+  ],
+  "requests": {
+    "early": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7",
+    "last": "b57303640155d2776949e8d872f2b8c32334a9f3e2624e9847b50c32d3d6e81e"
+  },
+  "hashes": {
+    "history05.py": "c903ae4df477c071bc61c5df25421c1c0d6a8004de0d835de594928a0a1b983b",
+    "agent.py": "f7c8c19f3c133861779aa7621bafa98d63eb440837c89c00db2cb332cbbadcd0",
+    "history04.py": "80fe87016e84f9cb5288521e1aa219747935ca50774afd9b2f4226189b5ee291",
+    "history-04.json": "a638a82e43d397bb85dad46873ad003e5441e6fc340d3556b9e0b270fabd3cc0",
+    "history-04-sources.json": "b69db8e52ac748f35fdc5efffef99c15467437e14b4d3697219267ce68524e41"
+  },
+  "rule": "More code_only passes with no loss on change or preserved. Report each count and pair."
+}

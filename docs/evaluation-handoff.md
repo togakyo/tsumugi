@@ -6,7 +6,7 @@ Claude Code, Codex and other maintainers share this file. Keep the current state
 
 ## Current state · 2026-12-23
 
-**Question.** How variable is output format on repeated identical prompts, and can a final output instruction improve it?
+**Question.** Can the agent retire one convention while preserving two independent constraints across domains?
 
 | Run | Observed | What remains open |
 |---|---|---|
@@ -18,6 +18,7 @@ Claude Code, Codex and other maintainers share this file. Keep the current state
 | [history-03](validation-03.md) | Known AndroidX task, 3 new Claude Code trials. Factory removal 0/3 → 3/3, structural checks 18/21 → 21/21. | Historical baseline. Only 2/3 code-only answers. |
 | [stale-02](validation-03.md) | Complete name checks under 30 s in 16/17 previous and 5/5 additional repositories. | One partial result. No new precision estimate. |
 | [history-04](history-04.md) | 24 trials. Both structural checks passed in all cells. Code-only 9/12 Claude Code and 12/12 Codex. | No advantage over generic. Claude lost one optionality format check relative to generic. |
+| [history-05](history-05.md) | Claude Code, 12 trials. Code only 5/6 early and 6/6 last. Structural checks passed throughout. | Only one discordant pair. Keep defaults. |
 
 The synthetic and history-04 runners support both CLIs. Earlier history runners use Claude Code only. See [transfer commands](../evals/README.md#history-04-transfer-pilot).
 
@@ -43,7 +44,15 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 5. Done. [stale-02](validation-03.md) measures coverage and time. Next, label references independently before revealing findings and report misses by cause.
 6. Done. [history-03](validation-03.md) used the task as a signal before code disappears.
 
-## Next experiment · history-05
+## Next experiment · history-06
+
+[Candidate changes](history-06-candidates.md) · Awaiting independent review and unrelated controls.
+
+1. Invite [community pairs](../CONTRIBUTING.md) in any language. Review expected outcomes before running the detector, count misses and false alarms separately, and retain negative controls. Keep development examples separate from held-out cases.
+2. Select changes across automotive and at least one other domain before any inference. Record parent, target, a superseded rule and two constraints to keep. Include a no-conflict task per domain. Have an independent reviewer check the rubric without seeing model output.
+3. Freeze prompts, repeats, costs and scoring. Compare generic versus matched reminders on the same inputs. Include the no-guidance baseline. Report every task and model separately. Confirm quota before live work.
+
+## Completed experiment · history-05
 
 1. Reproduce the Markdown fence failure offline. Preserve the history-04 rubric and exact control prompt hashes. The same Claude control input passed once and failed once.
 2. Pre-register repeated trials comparing only the placement of the existing code-only instruction. Keep model, task, guidance and excerpts fixed. Report format and structural outcomes separately. Confirm quota before inference.
@@ -65,13 +74,13 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 
 ## 引き継ぎルール
 
-上のコマンドで公開記録を確認してください。[history-04](history-04.md) では両CLIで警告の上積みは見られず、同じ入力で出力形式が変わりました。次は形式指定の位置だけを変える試験を事前に設計します。警告の検証とは分けます。
+上のコマンドで公開記録を確認してください。[history-05](history-05.md) は形式の差が1件でした。次は車載と別分野の変更を、結果を見る前に選定します。多言語の対照例は `make pairs` で確認できます。学習に使った例と未知の評価用の例は分けます。
 
 作業を終えるときは、次の欄を更新し、完了した実験は上の表に追記します。公開リンクの確認、機密情報の除外、未解決事項の明記を行います。モデル実行・外部公開の権限はその回の依頼で確認します。
 
 | Field | Latest handoff |
 |---|---|
-| Last completed | [history-04](history-04.md), 24/24 pilot sessions completed. The approved session count is exhausted. |
+| Last completed | [history-05](history-05.md), 12/12 Claude sessions. No approved calls remain. Six community pairs pass. |
 | Blocker | None for offline work. A new sample clones public repositories (network): confirm with the user first. Any live model run needs approval for quota |
-| Next change | history-05 offline prompt placement experiment and repeated controls. |
+| Next change | history-06 candidate selection and independent review before inference. |
 | Resume prompt | Read docs/evaluation-handoff.md, run the offline checks, and implement the next change. Report evidence and remaining limitations. |

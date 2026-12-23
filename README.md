@@ -96,6 +96,12 @@ In a [24-trial comparison on three new changes](docs/history-04.md), Claude Code
 
 Run `make evidence` to summarize the published checks ([history-01](docs/history-evidence.json), [history-02](docs/history-02-evidence.json)) or `make eval` for offline tests. [Live evaluations](evals/README.md) call external CLIs directly and consume quota. Contributors can resume from the [shared handoff](docs/evaluation-handoff.md).
 
+## Contribute an example
+
+[Share three sentences in any language](CONTRIBUTING.md). Give one rule, a task that should trigger a warning and a similar task that should stay quiet. Run `make pairs` locally without a model account. These examples caught two missed Japanese warnings.
+
+[Our latest format experiment](docs/history-05.md) found 5/6 code-only responses with an early instruction and 6/6 with the same sentence at the end. One differing answer was too little to change defaults.
+
 ## Development
 
 ```bash

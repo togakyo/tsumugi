@@ -64,3 +64,10 @@ audit-sample:
 .PHONY: transfer-fetch transfer-claude transfer-codex transfer-report
 transfer-fetch transfer-claude transfer-codex transfer-report:
 	PYTHONPATH=src $(PY) evals/replay/history04.py $(@:transfer-%=%) "$(RUN)"
+
+.PHONY: pairs placement-run placement-report
+pairs:
+	PYTHONPATH=src:evals $(PY) -m unittest test_pairs -v
+
+placement-run placement-report:
+	PYTHONPATH=src $(PY) evals/replay/history05.py $(@:placement-%=%) "$(RUN)"

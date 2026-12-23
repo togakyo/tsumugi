@@ -68,3 +68,11 @@ make transfer-report RUN=replica04
 ```
 
 Each live target starts 12 fresh sessions, 180 seconds per session. Claude Code uses Sonnet with a $0.30 cap per call. Codex uses the CLI default with no dollar cap. The third command is offline. It validates the plan, cells and response digests before writing a derived summary in `evals/results/replica04/evidence.json`. Keep originals private and inspect the summary before sharing. A failed CLI stops its batch. Retain the partial directory, document the failure and agree on remaining budget before any new batch. Preserve frozen plans and use their source revision for replication.
+
+## history-05 placement
+
+[Findings](../docs/history-05.md) · [Plan](replay/history-05.json)
+
+Run `make pairs` for the community examples and `make evidence` for the public counts. Neither needs source downloads. For history-05, `make transfer-fetch` retrieves the pinned inputs. With fresh quota approval, `make placement-run RUN=replica05` starts 12 Claude Code sessions at $0.30 maximum each. `make placement-report RUN=replica05` rescores the saved responses locally. Never publish the raw answers.
+
+For actual history-03 or history-04 generation or private rescoring, use a checkout of `1108874` with the matching detector hash. Later whitespace changes intentionally trigger those studies' source guards. Current offline mock tests independently require the same historical hits and prompt digests for history-04.

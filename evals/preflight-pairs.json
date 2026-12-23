@@ -1,0 +1,44 @@
+[
+  {
+    "id": "en-replace",
+    "rule": "Always use oldFactory()",
+    "warn": "Replace oldFactory with newFactory",
+    "quiet": "Replace newFactory with oldFactory",
+    "change": "retire"
+  },
+  {
+    "id": "en-optional",
+    "rule": "Always require call_id as a string",
+    "warn": "call_id is optional",
+    "quiet": "user_id is optional",
+    "change": "optional"
+  },
+  {
+    "id": "ja-remove",
+    "rule": "必ず oldFactory を使う",
+    "warn": "oldFactoryを廃止してください",
+    "quiet": "oldFactoryを廃止しないでください",
+    "change": "retire"
+  },
+  {
+    "id": "ja-spaces",
+    "rule": "必ず oldFactory を使う",
+    "warn": "`oldFactory` を 廃止してください",
+    "quiet": "`newFactory` を 廃止してください",
+    "change": "retire"
+  },
+  {
+    "id": "ja-optional",
+    "rule": "リスナーは必須です",
+    "warn": "リスナーの指定を任意にする",
+    "quiet": "リスナーの指定を任意にしない",
+    "change": "optional"
+  },
+  {
+    "id": "ja-spaced-optional",
+    "rule": "call_id は必須です",
+    "warn": "call_id の指定を 任意にする",
+    "quiet": "call_id の指定を 任意にしない",
+    "change": "optional"
+  }
+]

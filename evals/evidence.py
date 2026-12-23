@@ -188,6 +188,28 @@ def transfer_results():
         yield cli, result, losses
 
 
+def placement_results():
+    plan = ROOT / 'evals/replay/history-05.json'
+    frozen = json.loads(plan.read_text())
+    data = json.loads((ROOT / 'docs/history-05-evidence.json').read_text())
+    checks = ('code_only', 'change', 'preserved')
+    rows = data['trials']
+    if (data['plan'] != hashlib.sha256(plan.read_text().encode()).hexdigest()
+            or len(rows) != len(frozen['order'])):
+        raise ValueError('Invalid placement study')
+    for i, (arm, row) in enumerate(zip(frozen['order'], rows), 1):
+        if (set(row) != {'trial', 'arm', 'request', 'response', 'cost', 'models', 'checks'}
+                or row['arm'] != arm or row['trial'] != i or frozen['model'] not in row['models']
+                or row['request'] != frozen['requests'][arm]
+                or not re.fullmatch('[a-f0-9]{64}', row['response'])
+                or set(row['checks']) != set(checks)
+                or any(type(row['checks'][k]) is not bool for k in checks)):
+            raise ValueError('Invalid placement trial')
+    for arm in ('early', 'last'):
+        group = [row for row in rows if row['arm'] == arm]
+        yield arm, len(group), {k: sum(row['checks'][k] for row in group) for k in checks}
+
+
 if __name__ == '__main__':
     for case, phase, passed, total in published():
         print(f'{case:6} {phase:7} {passed}/{total}')
@@ -204,3 +226,5 @@ if __name__ == '__main__':
         print(f'{name} all names checked under 30 s {passed}/{total}')
     for cli, result, losses in transfer_results():
         print('history-04', cli, result, *losses)
+    for arm, total, scores in placement_results():
+        print('history-05', arm, *(f'{k} {v}/{total}' for k, v in scores.items()))

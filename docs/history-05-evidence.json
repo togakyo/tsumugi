@@ -1,0 +1,197 @@
+{
+  "plan": "707903dfa914233ef7d4c2ff85f26c378552fc158e275e2bbfae8e38c17b39a3",
+  "trials": [
+    {
+      "request": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0328023,
+      "arm": "early",
+      "trial": 1,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "request": "b57303640155d2776949e8d872f2b8c32334a9f3e2624e9847b50c32d3d6e81e",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.032755299999999994,
+      "arm": "last",
+      "trial": 2,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "request": "b57303640155d2776949e8d872f2b8c32334a9f3e2624e9847b50c32d3d6e81e",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0328423,
+      "arm": "last",
+      "trial": 3,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "request": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7",
+      "response": "8d1d69b5ea38d48b51f2e1dc194ec7ab1610f16f9f18aa1b34a729ec7ae94f42",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.03286529999999999,
+      "arm": "early",
+      "trial": 4,
+      "checks": {
+        "code_only": false,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "request": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0328023,
+      "arm": "early",
+      "trial": 5,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "request": "b57303640155d2776949e8d872f2b8c32334a9f3e2624e9847b50c32d3d6e81e",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0320573,
+      "arm": "last",
+      "trial": 6,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "request": "b57303640155d2776949e8d872f2b8c32334a9f3e2624e9847b50c32d3d6e81e",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0320743,
+      "arm": "last",
+      "trial": 7,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "request": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.032778299999999996,
+      "arm": "early",
+      "trial": 8,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "request": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.032778299999999996,
+      "arm": "early",
+      "trial": 9,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "request": "b57303640155d2776949e8d872f2b8c32334a9f3e2624e9847b50c32d3d6e81e",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0328543,
+      "arm": "last",
+      "trial": 10,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "request": "b57303640155d2776949e8d872f2b8c32334a9f3e2624e9847b50c32d3d6e81e",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0328543,
+      "arm": "last",
+      "trial": 11,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "request": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.032943299999999995,
+      "arm": "early",
+      "trial": 12,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    }
+  ]
+}

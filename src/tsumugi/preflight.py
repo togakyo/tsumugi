@@ -9,6 +9,8 @@ RETIRE = re.compile(r"\b(?:remove|drop|retire|delete|replace|instead of|stop usi
                     r"([\w<>.\-]+(?: [\w<>.\-]+){0,3})", re.I)
 OPTIONAL = re.compile(r"([\w\-]+(?: [\w\-]+){0,2})\s+(?:is |are |becomes? |should be )?"
                       r"(?:optional|no longer required)\b", re.I)
+JAPANESE_CHANGE = re.compile(r'([a-zA-Z_][\w.<>]*?|[ァ-ヴー]+)\s*(?:の指定\s*)?'
+                             r'(?:を|は)\s*(削除|廃止|撤廃|任意|不要)')
 REQUIRED = re.compile(r"\b(?:must|always|require[ds]?|mandatory|reject missing)\b|必ず|必須|必要", re.I)
 POSITIVE = re.compile(r"\b(?:use|call|prefer|invoke|create)\b|使|呼び出|利用|使用", re.I)
 NEGATIVE = re.compile(r"\b(?:never|avoid|do not|don't|optional|no longer|must not)\b|使わない|禁止|不要|任意", re.I)
@@ -36,7 +38,7 @@ def _changes(task):
             yield 'retire', re.split(r'\s+(?:with|by|from|to|and|in|for|on)\s', match[1], flags=re.I)[0]
         for match in OPTIONAL.finditer(clause):
             yield 'optional', match[1]
-        for match in re.finditer(r'([a-zA-Z_][\w.<>]*?|[ァ-ヴー]+)(?:の指定)?(?:を|は)(削除|廃止|撤廃|任意|不要)', clause):
+        for match in JAPANESE_CHANGE.finditer(clause):
             yield ('optional' if match[2] in ('任意', '不要') else 'retire'), match[1]
 
 

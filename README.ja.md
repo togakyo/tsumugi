@@ -96,6 +96,12 @@ CLI・ダッシュボード・生成する内容の既定は日本語です。�
 
 `make evidence` で公開記録（[history-01](docs/history-evidence.json)、[history-02](docs/history-02-evidence.json)）の集計、`make eval` でオフラインテストを実行できます。[実モデル評価](evals/README.md)は外部 CLI を直接呼び出し、利用枠を消費します。改善作業を再開する際は[共通の引き継ぎ資料](docs/evaluation-handoff.md)を参照してください。
 
+## 3文で参加する
+
+[どの言語でも例を募集しています](CONTRIBUTING.md#検出例を送る)。指示を1つ、警告が必要な依頼と不要な依頼を1つずつ用意してください。`make pairs` はモデル契約なしで実行できます。この方法で、日本語の空白による見逃しを2件修正しました。
+
+[直近の形式指定の実験](docs/history-05.md)では、コードのみを返した回数が依頼直後の指定で5/6、末尾の指定で6/6でした。差は1件のため既定設定は維持します。
+
 ## 開発
 
 ```bash

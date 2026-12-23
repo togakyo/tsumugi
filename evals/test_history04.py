@@ -65,7 +65,18 @@ class PilotTest(unittest.TestCase):
             answer = study.source(case, 'target')
             return dict(answer=answer, response=study.agent.digest(answer), request=study.agent.digest(request))
         with tempfile.TemporaryDirectory() as tmp, patch.object(study.agent, 'ask', fake), patch.object(study, 'codex', fake):
+            # Exercise today's detector in a mock run only. Keep the historical
+            # plan immutable and require identical hits, advice and request hashes.
             root = Path(tmp)
+            frozen = json.loads(study.PLAN.read_text())
+            current = study.plan()
+            frozen['hashes']['preflight.py'] = current['hashes']['preflight.py']
+            self.assertEqual(current, frozen)
+            mock_plan = root / 'mock-plan.json'
+            mock_plan.write_text(json.dumps(current))
+            override = patch.object(study, 'PLAN', mock_plan)
+            override.start()
+            self.addCleanup(override.stop)
             for cli in study.TOOLS:
                 study.execute(root, cli)
                 with self.assertRaises(FileExistsError):
