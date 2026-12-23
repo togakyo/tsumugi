@@ -68,14 +68,15 @@ class McpTest(TsumugiTestCase):
         self.assertEqual((wrong['code'], wrong['data']['requested']), (-32022, '1900-01-01'))
         tools = mcp.handle(request(4, 'tools/list'), self.repo)['result']['tools']
         self.assertEqual([t['name'] for t in tools], ['get_project_context', 'get_handoff', 'get_verification_status',
-                                                     'get_common_mistakes', 'get_approved_rules'])
+                                                     'get_common_mistakes', 'get_approved_rules', 'check_task_conflicts'])
         self.assertTrue(all(t['annotations']['readOnlyHint'] and not t['annotations']['destructiveHint'] for t in tools))
         self.assertEqual(mcp.handle(request(5, 'resources/list'), self.repo)['error']['code'], -32601)
         self.assertEqual(mcp.handle(request(6, 'tools/call', dict(name='delete_everything')), self.repo)['error']['code'], -32602)
         self.assertEqual(mcp.handle(['batch'], self.repo)['error']['code'], -32600)
 
     def test_only_aggregates_and_approved_guidance(self):
-        results = {name: self.call(name) for name in mcp.TOOLS}
+        results = {name: self.call(name, task='Remove PRIVATE_PROMPT') if name == 'check_task_conflicts'
+                   else self.call(name) for name in mcp.TOOLS}
         for name, result in results.items():
             self.assertFalse(result['isError'], name)
             self.assertEqual(json.loads(result['content'][0]['text']), result['structuredContent'])
@@ -96,6 +97,20 @@ class McpTest(TsumugiTestCase):
         self.assertEqual((work['notes'], work['recent_work']['files']), (None, [dict(path='src/a.py', count=1)]))
         live(self.repo, enable=True, goal='Finish the parser')  # the user's own notes are meant for the next agent
         self.assertIn('Finish the parser', self.call('get_handoff')['structuredContent']['notes'])
+
+    def test_task_conflicts(self):
+        p = Proposal('instruction', 'Rule', 'factory', 'Always call oldFactory()')
+        save_proposals(self.repo, [p, self.pending], 'heuristic')
+        task = 'Replace oldFactory with newFactory. SECRET'
+        self.assertFalse(self.call('check_task_conflicts', task=task)['structuredContent']['conflicts'])
+        service = ReadService(self.repo)
+        perform(service, 'accept', p.id, service.show(p.id)['revision'])
+        result = self.call('check_task_conflicts', task=task)
+        self.assertEqual(result['structuredContent']['conflicts'], [dict(id=p.id, line=1, change='retire')])
+        self.assertNotIn('SECRET', str(result))
+        self.assertNotIn('oldFactory', str(result))
+        self.assertTrue(self.call('check_task_conflicts')['isError'])
+        self.assertTrue(self.call('check_task_conflicts', task='a'*4097)['isError'])
 
     def test_projects_are_chosen_by_name_or_start_folder_only(self):
         other = self.make_repo(self.tmp / 'other')

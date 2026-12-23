@@ -118,3 +118,16 @@ Checks the guidance you already have (AGENTS.md, CLAUDE.md, `.github/copilot-ins
 - **Context cost**: estimated tokens, with files loaded into every conversation flagged above about 2,000 tokens each or 5,000 in total; instructions without `applyTo` and skills without a `description`.
 
 The harness report has a short version, and the dashboard shows it under Diagnostics.
+
+## Preflight
+
+```bash
+tsumugi preflight --task "Replace oldFactory with newFactory"
+tsumugi preflight --stdin --json < task.txt
+```
+
+With `Always use oldFactory()` in AGENTS.md, the first command reports its path, line and change type. Review the affected rule and preserve unrelated constraints and safety requirements. A warning exits successfully. The detector recognizes some explicit English and Japanese requests to remove, replace or make a requirement optional.
+
+Supply 1–4,096 characters. Use stdin to keep the task out of command history and process arguments. The check runs locally without saving the task, calling a model or editing rules. The CLI checks repository instruction files. [MCP](projects.md) checks approved instructions only. Both skip skills and lines longer than 500 characters. They cannot determine full meaning or whether a rule applies to the files you intend to edit.
+
+After editing, inspect `name_check` in `tsumugi audit --json`. This separate name check includes long lines and checks up to 200 distinct names. A limit or failed lookup gives `partial`, reasons and an unchecked count. A `complete` result describes coverage of extracted names only. Dashboard summaries refresh in the background and reuse results for up to 60 seconds. The CLI runs a fresh audit.

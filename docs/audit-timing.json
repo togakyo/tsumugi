@@ -1,0 +1,242 @@
+[
+  {
+    "repo": "apache/spark-kubernetes-operator",
+    "sha": "215d180e4ed0d7de14f6c811484001e2b8ecf8cd",
+    "seconds": 0.878,
+    "prior_seconds": 1.16,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 14,
+      "total": 14,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "samanhappy/mcphub",
+    "sha": "092753825ad49703c68b945cc710334b5fd81063",
+    "seconds": 3.969,
+    "prior_seconds": 30.12,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 33,
+      "total": 33,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "dwebagents/AgentPipe",
+    "sha": "2a0de94071a87148da7934243c7d34053de789b0",
+    "seconds": 0.027,
+    "prior_seconds": 0.05,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 0,
+      "total": 0,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "msrbuilds/elementor-mcp",
+    "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+    "seconds": 8.397,
+    "prior_seconds": 30.35,
+    "coverage": {
+      "status": "partial",
+      "reasons": [
+        "limit"
+      ],
+      "checked": 200,
+      "total": 2894,
+      "unchecked": 2694
+    },
+    "findings": 1
+  },
+  {
+    "repo": "paritytech/revive",
+    "sha": "7c5211cbf81eed1e0944e8ab32ab8e949791eeef",
+    "seconds": 0.278,
+    "prior_seconds": 0.68,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 8,
+      "total": 8,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "gogpu/gg",
+    "sha": "50d231b204ae8ba7c33313f9e5b815cc2cc76705",
+    "seconds": 0.12,
+    "prior_seconds": 0.07,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 6,
+      "total": 6,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "apache/reqsign",
+    "sha": "1eaa23113548aa2b2efdc3019453130c2f6803f1",
+    "seconds": 1.137,
+    "prior_seconds": 11.14,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 73,
+      "total": 73,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "nekename/OpenDeck",
+    "sha": "285ff45ca8ef6c29e9b03c5cb471232b5ac6db98",
+    "seconds": 0.623,
+    "prior_seconds": 0.79,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 60,
+      "total": 60,
+      "unchecked": 0
+    },
+    "findings": 1
+  },
+  {
+    "repo": "marcobambini/gravity",
+    "sha": "fd28a7383e996c083b85774c3858d7ab4d6b3070",
+    "seconds": 0.662,
+    "prior_seconds": 0.87,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 14,
+      "total": 14,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "xxraincandyxx/Amadeus",
+    "sha": "50e61cbdacac85d5afb2ad646d57bc4e6b89ab83",
+    "seconds": 1.619,
+    "prior_seconds": 1.88,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 19,
+      "total": 19,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "vllm-project/agentic-api",
+    "sha": "81d207e1b7df3263f5aab79096edbda12a2328a9",
+    "seconds": 7.87,
+    "prior_seconds": 30.07,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 53,
+      "total": 53,
+      "unchecked": 0
+    },
+    "findings": 1
+  },
+  {
+    "repo": "NaverPayDev/pie",
+    "sha": "81d1ac6c1824cb30f2b6047c54b2bedb5604259d",
+    "seconds": 0.056,
+    "prior_seconds": 0.61,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 7,
+      "total": 7,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "yelog/antdv-next-admin",
+    "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+    "seconds": 0.969,
+    "prior_seconds": 4.28,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 97,
+      "total": 97,
+      "unchecked": 0
+    },
+    "findings": 2
+  },
+  {
+    "repo": "Automattic/simplenote-android",
+    "sha": "2e064cd844526325e9553cf3cb3c333574442b08",
+    "seconds": 1.234,
+    "prior_seconds": 1.58,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 12,
+      "total": 12,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "semos-labs/attyx",
+    "sha": "b0e9282dca39a0d7feb417e4f7d5fa628c77da3d",
+    "seconds": 0.603,
+    "prior_seconds": 0.74,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 2,
+      "total": 2,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "symfony/ai",
+    "sha": "a31c1f6565cd0e74d15b8c199db1fee927c32728",
+    "seconds": 10.051,
+    "prior_seconds": 30.43,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 81,
+      "total": 81,
+      "unchecked": 0
+    },
+    "findings": 3
+  },
+  {
+    "repo": "yanyiwu/nodejieba",
+    "sha": "99a3e8147237b983c9068213405a8f0edb340421",
+    "seconds": 0.033,
+    "prior_seconds": 0.04,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 0,
+      "total": 0,
+      "unchecked": 0
+    },
+    "findings": 0
+  }
+]

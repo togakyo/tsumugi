@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import stat
+import time
 import re
 import subprocess
 from collections import defaultdict
@@ -309,16 +312,64 @@ def _git(repo: Path, args: list[str], timeout: int, stdin: str | None = None):
 
 
 def _present(repo: Path, patterns: dict[str, str]) -> set[str] | None:
-    """Names that occur as whole words in the project's tracked or untracked files, documentation aside."""
-    proc = _git(repo, ["grep", "-I", "-h", "-o", "-w", "-E", "--untracked", "-f", "-", *_code_pathspec()], 30,
-                "\n".join(patterns.values()) + "\n")
-    if proc is None or proc.returncode not in (0, 1):
+    """Scan each working file once. An incomplete scan cannot prove a name absent."""
+    if not patterns:
+        return set()
+    deadline = time.monotonic() + 30
+    proc = _git(repo, ["ls-files", "-z", "--cached", "--others", "--exclude-standard",
+                       *_code_pathspec()], 30)
+    if proc is None or proc.returncode or "\ufffd" in proc.stdout:
         return None
-    matched = set(proc.stdout.split("\n"))
-    return {n for n, p in patterns.items() if any(re.fullmatch(p, m) for m in matched)}
+    exact = {n.encode(): n for n, p in patterns.items() if n == p}
+    templates = {n: re.compile(p.encode()) for n, p in patterns.items() if n != p}
+    found = set()
+    for rel in proc.stdout.split("\0"):
+        if not rel:
+            continue
+        if time.monotonic() >= deadline:
+            return None
+        try:
+            path = safe_target(repo, rel)
+            if not stat.S_ISREG(path.lstat().st_mode):
+                continue
+            with open(path, 'rb', opener=lambda name, flags: os.open(name, flags | os.O_NOFOLLOW | os.O_NONBLOCK)) as f:
+                tail = b''
+                while data := f.read(256 * 1024):
+                    if f.tell() == len(data) and b'\0' in data[:8000]:
+                        break
+                    if time.monotonic() >= deadline:
+                        return None
+                    # Carry the last word across block boundaries, without making a
+                    # large encoded asset an unbounded buffer.
+                    block = tail + data
+                    tail = b''
+                    if len(data) == 256 * 1024:
+                        start = len(block)
+                        while start and block[start-1] in b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_':
+                            start -= 1
+                        tail = block[start:]
+                        if len(tail) > 1024 * 1024:
+                            return None
+                        block = block[:start]
+                    words = set(re.findall(rb'[A-Za-z0-9_]+', block))
+                    found.update(exact[w] for w in exact.keys() & words)
+                    for n, rx in templates.items():
+                        if n not in found and any(rx.fullmatch(w) for w in words):
+                            found.add(n)
+                if tail:
+                    found.update(n for n, p in patterns.items() if re.fullmatch(p.encode(), tail))
+        except FileNotFoundError:
+            continue  # deleted locally
+        except ValueError:
+            continue  # symlinks and private directories
+        except OSError:
+            return None
+        if len(found) == len(patterns):
+            break
+    return found
 
 
-def _removed(repo: Path, patterns: dict[str, str]) -> dict[str, tuple[str, str]]:
+def _removed(repo: Path, patterns: dict[str, str]) -> dict[str, tuple[str, str]] | None:
     """For names gone from the files: the newest recent commit that changed a line naming them. It removed them,
     unless it also added some, which leaves only uncommitted changes ("", ""). A name no recent commit
     touched never existed there, or left long ago, and is not judged."""
@@ -326,15 +377,16 @@ def _removed(repo: Path, patterns: dict[str, str]) -> dict[str, tuple[str, str]]
         return {}
     count = _git(repo, ["rev-list", "--count", "--first-parent", "HEAD"], 30)  # HEAD~N follows first parents
     if count is None or count.returncode != 0:
-        return {}
+        return None
     since = [f"HEAD~{NAME_HISTORY}..HEAD"] if int(count.stdout.strip() or 0) > NAME_HISTORY else ["HEAD"]
     edge = "[^A-Za-z0-9_]"
     proc = _git(repo, ["log", "--no-color", "--no-ext-diff", "--no-textconv", "--date=short", "--format=%x00%h%x09%cd",
                        "-U0", "-p", "-G", f"(^|{edge})({'|'.join(patterns.values())})({edge}|$)", *since,
                        *_code_pathspec()], 60)
     if proc is None or proc.returncode != 0:
-        return {}
-    words = {n: re.compile(rf"(?<![A-Za-z0-9_])(?:{p})(?![A-Za-z0-9_])") for n, p in patterns.items()}
+        return None
+    literals = {n for n, p in patterns.items() if n == p}
+    templates = {n: re.compile(p) for n, p in patterns.items() if n != p}
     result: dict[str, tuple[str, str]] = {}
     header, hunk, signs = ("", ""), False, defaultdict(set)
 
@@ -353,37 +405,63 @@ def _removed(repo: Path, patterns: dict[str, str]) -> dict[str, tuple[str, str]]
         elif line.startswith("@@"):
             hunk = True
         elif hunk and line[:1] in ("+", "-"):
-            for name, word in words.items():
-                if name not in result and word.search(line, 1):
+            tokens = set(re.findall(r'[A-Za-z0-9_]+', line[1:]))
+            for name in literals & tokens:
+                signs[name].add(line[0])
+            for name, rx in templates.items():
+                if name not in result and any(rx.fullmatch(w) for w in tokens):
                     signs[name].add(line[0])
     close()
     return result
 
 
-def _stale_names(repo: Path, files: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Rules that tell agents to use code that is gone. Renaming the code may have withdrawn the convention
-    with it (history-02: a factory pattern kept after upstream removed every factory)."""
-    places: dict[str, list[str]] = defaultdict(list)
-    patterns: dict[str, str] = {}
-    for f in files:
-        for number, _, negative, line in rule_lines(f["text"]):
-            if negative:
+def _stale_names(repo: Path, files: list[dict[str, Any]]):
+    places = defaultdict(list)
+    patterns = {}
+    unique = set()
+    lines = [(f["path"], number, line) for f in files
+             for number, _, negative, line in rule_lines(f["text"], max_length=None) if not negative]
+    for path, number, line in sorted(lines, key=lambda item: len(item[2]) > 500):
+        for name, pattern in names(line):
+            unique.add(name)
+            if name not in patterns and len(patterns) >= NAME_LIMIT:
                 continue
-            for name, pattern in names(line):
-                if name not in patterns and len(patterns) >= NAME_LIMIT:
-                    continue
-                patterns.setdefault(name, pattern)
-                if f"{f['path']}:{number}" not in places[name]:
-                    places[name].append(f"{f['path']}:{number}")
-    present = _present(repo, patterns) if patterns else None
+            patterns.setdefault(name, pattern)
+            place = f"{path}:{number}"
+            if not places[name] or places[name][-1] != place:
+                places[name].append(place)
+    reasons = ['limit'] if len(unique) > len(patterns) else []
+    present = _present(repo, patterns)
+    removed = {}
+    checked = 0
     if present is None:
-        return []
-    removed = _removed(repo, {n: p for n, p in patterns.items() if n not in present})
-    return [dict(kind="stale_name", name=n, places=places[n], removed_in=commit, date=date)
-            for n, (commit, date) in removed.items()]
+        reasons.append('working_tree')
+    else:
+        history = _removed(repo, {n: p for n, p in patterns.items() if n not in present})
+        if history is None:
+            reasons.append('history')
+            checked = len(present)
+        else:
+            removed = history
+            checked = len(patterns)
+    findings = [dict(kind="stale_name", name=n, places=places[n], removed_in=commit, date=date)
+                for n, (commit, date) in removed.items()]
+    return findings, dict(status='partial' if reasons else 'complete', reasons=reasons,
+                          checked=checked, total=len(unique), unchecked=len(unique)-checked)
 
 
-def run(repo: Path) -> dict[str, Any]:
+def coverage(result, cfg=None):
+    info = result['name_check']
+    if info['status'] == 'complete':
+        return ''
+    reasons = {'limit': ('件数上限', 'name limit'), 'working_tree': ('ファイル照合未完了', 'working tree scan incomplete'),
+               'history': ('Git 履歴の照合未完了', 'Git history lookup incomplete')}
+    return local(cfg, '⚠ コード名の検査は一部未完了（{0}/{1} 件を確認）。{2}',
+                 '⚠ Incomplete code name check ({0}/{1} checked). {2}').format(
+        info['checked'], info['total'], ', '.join(local(cfg, *reasons[k]) for k in info['reasons']))
+
+
+def run(repo: Path, *, quick=False) -> dict[str, Any]:
     repo = Path(repo).resolve()
     files = collect(repo)
     findings: list[dict[str, Any]] = []
@@ -410,6 +488,8 @@ def run(repo: Path) -> dict[str, Any]:
             continue
         savings += extra
         findings.append(dict(kind="duplicate", rule=hits[0]["text"], places=where, cross_agent=cross, tokens=extra))
+    if quick:
+        return dict(findings=findings, savings=savings, name_check=dict(status='pending'))
     listed = _repo_files(repo)
     targets, scripts = _makefile_targets(repo), _scripts(repo)
     history = _history(repo)
@@ -417,7 +497,8 @@ def run(repo: Path) -> dict[str, Any]:
     ignored = _ignored(repo, sorted({ref for _, _, ref, _ in dead}))
     findings += [dict(kind="dead_path", places=[f"{path}:{number}"], ref=ref, moved_to=moved)
                  for path, number, ref, moved in dead if ref not in ignored]
-    findings += _stale_names(repo, files)
+    stale, name_check = _stale_names(repo, files)
+    findings += stale
     for f in files:
         for number, command, missing in _stale_commands(repo, f["text"], targets, scripts):
             findings.append(dict(kind="stale_command", places=[f"{f['path']}:{number}"], command=command, missing=missing))
@@ -437,7 +518,7 @@ def run(repo: Path) -> dict[str, Any]:
     always = sum(f["tokens"] for f in files if f["always"])
     order = ["conflict", "duplicate", "dead_path", "stale_name", "dead_scope", "stale_command", "long", "no_scope", "no_description"]
     findings.sort(key=lambda x: (order.index(x["kind"]), x.get("cross_agent", False), x["places"][0]))
-    return dict(rules=len(rules), skills=sum(f["kind"] == "skill" for f in files),
+    return dict(name_check=name_check, rules=len(rules), skills=sum(f["kind"] == "skill" for f in files),
                 prompts=sum(f["kind"] == "prompt" for f in files),
                 always=[f["path"] for f in files if f["always"]], tokens=sum(f["tokens"] for f in files),
                 always_tokens=always, over_budget=always > TOTAL_LIMIT, savings=savings, findings=findings,
@@ -494,7 +575,9 @@ def describe(result: dict[str, Any], cfg=None) -> list[str]:
                 lines.append(f"  - {where}")
         if len(items) > 10:
             lines.append(local(cfg, "  ほか {0} 件（--json で全件）", "  and {0} more (--json lists all)").format(len(items) - 10))
-    if not result["findings"] and not result["over_budget"]:
+    if message := coverage(result, cfg):
+        lines.append(message)
+    elif not result["findings"] and not result["over_budget"]:
         lines.append(local(cfg, "✓ 問題は見つかりませんでした。", "✓ No problems found."))
     advice = []
     if result["savings"]:

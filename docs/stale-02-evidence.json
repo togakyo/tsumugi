@@ -1,0 +1,67 @@
+[
+  {
+    "repo": "anthropics/claude-code",
+    "sha": "c0b4966359f4063b7c3fbf190e8fa3aa31c10c60",
+    "seconds": 0.178,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 6,
+      "total": 6,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "openai/openai-python",
+    "sha": "3e432ed070623e8b2ea7e131d06b297ca0d36b73",
+    "seconds": 0.265,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 1,
+      "total": 1,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "openai/openai-node",
+    "sha": "79577b85875523abc2e9f7d01a013f385da47820",
+    "seconds": 0.258,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 7,
+      "total": 7,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "modelcontextprotocol/python-sdk",
+    "sha": "528341bdd3b0a60b68823050865b18243e6c49ac",
+    "seconds": 0.378,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 29,
+      "total": 29,
+      "unchecked": 0
+    },
+    "findings": 0
+  },
+  {
+    "repo": "cli/cli",
+    "sha": "18686526c8ca92e83c2bbc20cfe17987b2b98fb5",
+    "seconds": 7.158,
+    "coverage": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 89,
+      "total": 89,
+      "unchecked": 0
+    },
+    "findings": 0
+  }
+]

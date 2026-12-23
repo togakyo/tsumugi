@@ -396,7 +396,11 @@ async function showAudit(parent){
         :`指示 ${a.rules} ファイル（常に読み込まれるもの ${a.always.length}）· スキル ${a.skills} · 推定 ${n(a.tokens)} トークン（常に読み込まれる分 ${n(a.always_tokens)}）`,'muted'));
     if(a.over_budget)panel.append(el('p',english?'Always-loaded guidance is long. Narrow it with applyTo or move procedures into skills.'
       :'常に読み込まれる指示が長くなっています。applyTo で対象を絞るか、手順はスキルに分けてください。','warning'));
-    if(!a.findings.length){panel.append(el('p',english?'No problems found.':'問題は見つかりませんでした。','muted'));return;}
+    const check=a.name_check;
+    if(check?.status==='partial')panel.append(el('p',english?
+      `Code name check incomplete. Checked ${check.checked} of ${check.total}. See tsumugi audit for details.`:
+      `コード名の検査は一部未完了（${check.checked}/${check.total} 件を確認）。詳細は tsumugi audit で確認してください。`,'warning'));
+    if(!a.findings.length){if(!a.over_budget && check?.status!=='partial')panel.append(el('p',english?'No problems found.':'問題は見つかりませんでした。','muted'));return;}
     for(const f of a.findings.slice(0,30)){
       const item=el('div',undefined,'entry');
       let detail='';
@@ -474,8 +478,13 @@ function renderToday(box,t,home){
     item.append(text,button);
     list.append(item);
   });
+  if(t.audit_pending)box.append(el('small',english?
+    `Checking ${t.audit_pending} project(s) in the background. Refresh to see results.`:
+    `${t.audit_pending} 件をバックグラウンドで監査中です。更新すると結果が表示されます。`,'hint'));
+  if(t.audit_partial)box.append(el('small',english?'Some rule checks are incomplete. See Diagnostics.':
+    '一部の監査が未完了です。診断画面で確認してください。','warning'));
   if(t.actions.length)box.append(list);
-  else box.append(el('p',english?'Nothing needs your attention right now.':'今すぐ確認したい提案や整理はありません。','muted'));
+  else if(!t.audit_pending&&!t.audit_partial)box.append(el('p',english?'Nothing needs your attention right now.':'今すぐ確認したい提案や整理はありません。','muted'));
   if(t.more)box.append(el('p',english?`and ${t.more} more`:`ほか ${t.more} 件`,'muted'));
   if(t.deployed){
     box.append(el('h3',english?'Recent results':'最近の改善成果'));

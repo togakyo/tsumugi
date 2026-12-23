@@ -201,24 +201,26 @@ class ReadService:
     def audit(self):
         """Rule health check of the existing harness files (read-only)."""
         from .audit import run
-        with self.snapshot():
-            return run(self.repo)
+        return run(self.repo)
 
-    def today(self):
+    def _health(self, cache):
+        # Filesystem and Git scans must not block proposal approvals or the daemon.
+        try:
+            return cache.get(self.repo) if cache else self.audit()
+        except (OSError, ValueError):
+            return None
+
+    def today(self, cache=None):
         """Today's improvements: seven-day activity, a few next actions and recent results."""
+        audit = self._health(cache)
         with self.snapshot() as (store, cfg):
-            return self.today_locked(store, cfg, self._rows(store, cfg))
+            return self.today_locked(store, cfg, self._rows(store, cfg), audit=audit)
 
-    def today_locked(self, store, cfg, rows, now=None, recurrence=None):
-        from .audit import run
+    def today_locked(self, store, cfg, rows, *, audit, now=None, recurrence=None):
         from .recurrence import measure
         now = time.time() if now is None else now
         if recurrence is None:
             recurrence = measure(store, self.repo, cfg, now)
-        try:
-            audit = run(self.repo)
-        except (OSError, ValueError):
-            audit = None  # unreadable rule files must not hide the rest
         return daily.build(rows, daily.activity(store, self.repo, cfg, now), recurrence, audit)
 
     def agents(self, days=None):
@@ -327,7 +329,7 @@ class ProjectIndex:
                 continue  # an unreadable project only drops out of the totals
         return merge(parts, window or 30)
 
-    def overview(self):
+    def overview(self, cache=None):
         from . import common
         from .examples import summaries
         from .recurrence import measure
@@ -336,13 +338,14 @@ class ProjectIndex:
             project = dict(key=key, name=repo.name, repo=str(repo))
             try:
                 service = self.service(key)
+                health = service._health(cache)
                 with service.snapshot() as (store, cfg):
                     snapshot = service.dashboard_locked(store, cfg)
                     recurrence = ()
                     try:
                         recurrence = measure(store, repo, cfg)
                         todays.append((key, repo.name, service.today_locked(store, cfg, snapshot['proposals'],
-                                                                            recurrence=recurrence)))
+                                                                            recurrence=recurrence, audit=health)))
                     except (ValueError, OSError, RuntimeError, sqlite3.Error, TypeError, KeyError):
                         pass  # the project stays listed; only its actions and per-proposal trends are missing
                     examples.extend(summaries(service, key, store, cfg, snapshot['history']['deployments'], recurrence))

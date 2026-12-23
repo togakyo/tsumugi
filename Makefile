@@ -53,3 +53,10 @@ stale-run stale-report:
 .PHONY: evidence
 evidence:
 	$(PY) evals/evidence.py
+
+.PHONY: preflight-run preflight-report audit-sample
+preflight-run preflight-report:
+	PYTHONPATH=src $(PY) evals/replay/history03.py $(@:preflight-%=%) "$(RUN)"
+
+audit-sample:
+	PYTHONPATH=src $(PY) evals/stale/stale02.py "$(RUN)"

@@ -21,6 +21,7 @@
 | `tsumugi snooze <ID> [--days N]` / `restore <ID>` / `list --rejected` | Snooze / undo a rejection or snooze / list rejected and snoozed proposals |
 | `tsumugi history` / `undo <deployment-ID>` | Review and deployment history / remove files a deployment created |
 | `tsumugi today [--json]` | Today's improvements: the last seven days, up to three actions and recent results (saved data only) |
+| `tsumugi preflight (--task TEXT or --stdin) [--json]` | Locate [possible conflicts](review.md#preflight) between a task and local instructions |
 | `tsumugi audit [--json]` | Rule health check: duplicates, contradictions, deleted files, names of removed code, outdated commands, context cost (read-only) |
 | `tsumugi effects [--json]` | Verification and failure rates around the latest deployment, and recurrence per deployed proposal |
 | `tsumugi dashboard [--all-projects] [--allow-write] [--port N] [--no-open]` | Local web dashboard |

@@ -1,0 +1,7 @@
+{
+  "reason": "After scoring, require exact concrete identifiers to distinguish oldFactory and newFactory. The prompt hashes and flagged lines remain identical.",
+  "runner": "b3a96a352d7f3da0a5a96ad6ebaf690ed1979569f1b0da41646a2e40cce488a7",
+  "preflight": "3b19d0d9d82c1172ff09d0d813e9edf261d37a8b5bb5a922c1a6315f3976081c",
+  "original_runner": "9b16dcf7c1e1d45f62a51f9ea81c6219e91449eaf6f294ced714f1eb669cf10e",
+  "original_preflight": "873b7d87be8192c72f67818e17e24fb96efbf6c2e814ccff60aaad8e2ff61011"
+}

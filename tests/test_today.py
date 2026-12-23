@@ -144,7 +144,10 @@ class ServiceTest(TsumugiTestCase):
         self.assertIn('1. 効果が見えない指示を見直す: p-2 (p-2)', text)
         self.assertIn('✓ p-1: 同じ指摘 1/10 プロンプト → 1/10 プロンプト', text)
         self.assertIn('原因は断定できません', text)
-        nothing = '\n'.join(today.describe(today.build([], QUIET, [deployed('p-3', 'insufficient', 1)], None), cfg))
+        incomplete = '\n'.join(today.describe(today.build([], QUIET, [], None), cfg))
+        self.assertIn('一部未完了', incomplete)
+        self.assertNotIn('今すぐ確認したい提案や整理はありません。', incomplete)
+        nothing = '\n'.join(today.describe(today.build([], QUIET, [deployed('p-3', 'insufficient', 1)], audit()), cfg))
         self.assertIn('今すぐ確認したい提案や整理はありません。', nothing)
         self.assertIn('適用 1 件のうち、改善傾向を確認できたものはまだありません。', nothing)
 

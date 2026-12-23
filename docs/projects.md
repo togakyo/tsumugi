@@ -90,8 +90,9 @@ It uses the Python running the command (and `PYTHONPATH` when tsumugi runs from 
 | `get_verification_status` | Builds and tests that passed in this project, the last check after editing, commands whose last run failed |
 | `get_common_mistakes` | Commands that keep failing and what worked instead, commands that keep waiting for approval, sessions that ended without a check |
 | `get_approved_rules` | Instructions and skills you approved, with their text and target files |
+| `check_task_conflicts` | Compare required `task` (1–4,096 characters) with approved instructions. Returns proposal IDs, line numbers, change types and advice |
 
 - Only counts, rates, command names, the files the agent edited, your own handoff notes and approved proposals are returned. Prompts, answers, error output, session IDs and pending proposals are not: nobody has reviewed those.
-- Nothing is written, ingested or analyzed. Every tool is marked read-only.
+- All tools are read-only. The task is checked locally without storage or a model call.
 - The project is the registered project containing the folder the agent started the server in. When the agent works from a parent folder, tools take `project`, a registered project's folder name; a path is never accepted.
 - Both MCP revisions are supported: 2026-07-28 (`server/discover`) and the earlier `initialize` handshake (2025-11-25, 2025-06-18, 2025-03-26).

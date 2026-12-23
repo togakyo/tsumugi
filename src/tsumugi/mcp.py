@@ -25,7 +25,7 @@ SUPPORTED = (MODERN, *LEGACY)
 VERSION_KEY = "io.modelcontextprotocol/protocolVersion"
 INSTRUCTIONS = ("tsumugi keeps read-only summaries of how work in this project goes. Call get_handoff when you "
                 "resume work, get_verification_status before you finish, get_common_mistakes when a command fails, "
-                "and get_approved_rules for rules the user approved. Pass project when the server cannot tell "
+                "check_task_conflicts before changing an API, and get_approved_rules for approved rules. Pass project when the server cannot tell "
                 "which registered project you mean.")
 
 
@@ -156,6 +156,15 @@ def approved_rules(service, store, cfg) -> dict[str, Any]:
                            "Only proposals the user approved. Applied ones are also in the listed files."))
 
 
+def task_conflicts(service, store, cfg, task):
+    from .preflight import conflicts, advice
+    approved = approved_rules(service, store, cfg)
+    hits = [dict(id=r['id'], **hit) for r in approved['rules'] if r['kind'] == 'instruction'
+            for hit in conflicts(task, r['content'])]
+    return dict(project=service.repo.name, conflicts=hits, advice=advice(cfg) if hits else None,
+                scope='approved instructions only')
+
+
 TOOLS: dict[str, tuple[str, str, Callable[..., dict[str, Any]]]] = {
     "get_project_context": ("Project context", "Collection status, proposal counts, the last seven days of edits, checks and "
                             "tool failures, and which agents tsumugi's outputs reach. Counts only.", project_context),
@@ -168,22 +177,36 @@ TOOLS: dict[str, tuple[str, str, Callable[..., dict[str, Any]]]] = {
                             common_mistakes),
     "get_approved_rules": ("Approved rules", "Instructions and skills the user reviewed and approved, with their text and "
                            "target files. Pending proposals are not included.", approved_rules),
+    "check_task_conflicts": ("Task conflicts", "Check explicit replacements, removals and optional requirements "
+                             "against approved instructions. Returns IDs and line numbers only.", task_conflicts),
 }
 
 
 def _tool_list() -> list[dict[str, Any]]:
-    return [dict(name=name, title=title, description=description, inputSchema=SCHEMA,
+    from .preflight import MAX_TASK
+    task_schema = dict(SCHEMA, required=['task'], properties=dict(SCHEMA['properties'],
+                       task=dict(type='string', minLength=1, maxLength=MAX_TASK)))
+    return [dict(name=name, title=title, description=description,
+                 inputSchema=task_schema if name == 'check_task_conflicts' else SCHEMA,
                  annotations=dict(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
             for name, (title, description, _) in TOOLS.items()]
 
 
 def call(name: str, arguments: dict[str, Any], start: Path) -> dict[str, Any]:
     from .service import ReadService
+    extra = {}
+    if name == 'check_task_conflicts':
+        from .preflight import MAX_TASK
+        arguments = arguments.copy()
+        task = arguments.pop('task', None)
+        if not isinstance(task, str) or not task.strip() or len(task) > MAX_TASK:
+            raise ToolError('Expected 1–4096 characters of task text')
+        extra['task'] = task
     if set(arguments) - {"project"} or not isinstance(arguments.get("project", ""), str):
         raise ToolError("Only an optional project name (string) is accepted.")
     service = ReadService(resolve(arguments.get("project"), start))
     with service.snapshot() as (store, cfg):
-        return TOOLS[name][2](service, store, cfg)
+        return TOOLS[name][2](service, store, cfg, **extra)
 
 
 def _error(mid: Any, code: int, message: str, data: Any = None) -> dict[str, Any]:

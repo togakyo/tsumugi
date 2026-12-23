@@ -86,7 +86,7 @@ def _table(header: list[str], rows: list[list[str]]) -> str:
 
 def _audit_section(inv: Inventory, cfg: dict[str, Any]) -> list[str]:
     from pathlib import Path
-    from .audit import TITLES, run
+    from .audit import TITLES, coverage, run
     try:
         result = run(Path(inv.repo))
     except (OSError, ValueError):
@@ -100,7 +100,9 @@ def _audit_section(inv: Inventory, cfg: dict[str, Any]) -> list[str]:
     lines += [f"- {local(cfg, *TITLES[k])}: {v}" for k, v in counts.items()]
     if result["savings"]:
         lines.append(local(cfg, '- 重複をまとめると約 {0:,} トークン減らせます', '- Merging duplicates saves about {0:,} tokens').format(result["savings"]))
-    lines.append(local(cfg, '- 場所と行は `tsumugi audit` で確認できます。', '- Run `tsumugi audit` for files and line numbers.') if counts
+    if message := coverage(result, cfg):
+        lines.append("- " + message)
+    lines.append(local(cfg, '- 場所と行は `tsumugi audit` で確認できます。', '- Run `tsumugi audit` for files and line numbers.') if counts or message or result["over_budget"]
                  else local(cfg, '- 問題は見つかりませんでした。', '- No problems found.'))
     return lines
 

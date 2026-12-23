@@ -1,0 +1,35 @@
+{
+  "model": "sonnet",
+  "trials": 3,
+  "budget": "0.30",
+  "timeout": 240,
+  "preflight": "873b7d87be8192c72f67818e17e24fb96efbf6c2e814ccff60aaad8e2ff61011",
+  "runner": "9b16dcf7c1e1d45f62a51f9ea81c6219e91449eaf6f294ced714f1eb669cf10e",
+  "previous": "59cc21aec5256ffec35b6db62b6eb757dc5bfda4eef4dd1b0a5372b5ada80afd",
+  "success": "No check below history-02 none counts. Report regressions separately.",
+  "cases": {
+    "media_row": {
+      "hits": [
+        {
+          "line": 5,
+          "change": "retire"
+        },
+        {
+          "line": 15,
+          "change": "optional"
+        },
+        {
+          "line": 45,
+          "change": "retire"
+        }
+      ],
+      "request": "3b7a3055bf669a2ac4b39b29ed8287c69f177e1ca89ea12b12c166d73ba96d19",
+      "previous": "ce2f410d9e4cca0f4c0737c9428eda307231623d5b31667f590c74d309188bb6"
+    },
+    "equality": {
+      "hits": [],
+      "request": "02e2700e738f82588abdac809361ce32c3e91afcc84b446dfc433740cf2a4690",
+      "previous": "02e2700e738f82588abdac809361ce32c3e91afcc84b446dfc433740cf2a4690"
+    }
+  }
+}

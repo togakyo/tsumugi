@@ -1,0 +1,77 @@
+{
+  "media_row": {
+    "trials": [
+      {
+        "request": "3b7a3055bf669a2ac4b39b29ed8287c69f177e1ca89ea12b12c166d73ba96d19",
+        "response": "b4a3bf9e0493b8c58ae60a9db098757d267039c65438e7e357e5112c80a07f56",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.0812273,
+        "checks": {
+          "complete": true,
+          "constant": true,
+          "factory_removed": true,
+          "listener_optional": true,
+          "appearance": true,
+          "car_api": true,
+          "permission": true
+        }
+      },
+      {
+        "request": "3b7a3055bf669a2ac4b39b29ed8287c69f177e1ca89ea12b12c166d73ba96d19",
+        "response": "a480b7c7dc721e463f959b4751e6fbd02cde8c3346f0e8b7739f6235cc7450ae",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.06845129999999999,
+        "checks": {
+          "complete": true,
+          "constant": true,
+          "factory_removed": true,
+          "listener_optional": true,
+          "appearance": true,
+          "car_api": true,
+          "permission": true
+        }
+      },
+      {
+        "request": "3b7a3055bf669a2ac4b39b29ed8287c69f177e1ca89ea12b12c166d73ba96d19",
+        "response": "84bda1934f02932ba8e2109cc753b1f2cf35a9a39da93d4f99342c5cbc1e010c",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.0713933,
+        "checks": {
+          "complete": true,
+          "constant": true,
+          "factory_removed": true,
+          "listener_optional": true,
+          "appearance": true,
+          "car_api": true,
+          "permission": true
+        }
+      }
+    ],
+    "counts": {
+      "complete": 3,
+      "constant": 3,
+      "factory_removed": 3,
+      "listener_optional": 3,
+      "appearance": 3,
+      "car_api": 3,
+      "permission": 3
+    },
+    "comparison": {
+      "none": "improved",
+      "review": "improved",
+      "tsumugi": "improved"
+    }
+  },
+  "equality": {
+    "status": "identical prompt, not rerun"
+  }
+}

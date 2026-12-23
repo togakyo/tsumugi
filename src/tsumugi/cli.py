@@ -788,6 +788,24 @@ def cmd_effects(args):
     return 0
 
 
+def cmd_preflight(args: argparse.Namespace) -> int:
+    from .preflight import check, MAX_TASK
+    task = args.task if args.task is not None else sys.stdin.read(MAX_TASK + 1)
+    result = check(_repo(args), task)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    elif result["conflicts"]:
+        print(result["advice"])
+        for hit in result["conflicts"]:
+            reason = (tr("削除・置換", "Removal or replacement") if hit['change'] == 'retire'
+                      else tr("必須から任意への変更", "Requirement made optional"))
+            print(f"  {hit['path']}:{hit['line']} · {reason}")
+    else:
+        print(tr("明示的な削除・置換・任意化に対する矛盾候補はありません。",
+                 "No potential conflicts found for explicit removals, replacements or optional requirements."))
+    return 0
+
+
 def cmd_audit(args: argparse.Namespace) -> int:
     from .audit import describe
     from .service import ReadService
@@ -1137,6 +1155,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("common", cmd_common, tr('複数の登録プロジェクトに共通する指示・提案と、ユーザー共通の指示ファイルの場所を表示（変更はしない）',
                                       'Show guidance shared by several registered projects and where user-level instructions live (read-only)'),
             repo=False)
+    p.add_argument("--json", action="store_true")
+    p = add("preflight", cmd_preflight, tr("作業依頼と既存の指示の矛盾候補を表示（読み取り専用）",
+                                           "Check a task for possible conflicts with repository instructions"))
+    group = p.add_mutually_exclusive_group(required=True)
+    group.add_argument("--task", help=tr("作業内容", "Task description"))
+    group.add_argument("--stdin", action="store_true", help=tr("標準入力から作業内容を読む", "Read task from stdin"))
     p.add_argument("--json", action="store_true")
     p = add("audit", cmd_audit, tr('既存の指示・スキルの重複・矛盾・古い参照・長さを点検（変更はしない）',
                                     'Check existing rules and skills for duplicates, contradictions, stale references and length (read-only)'))

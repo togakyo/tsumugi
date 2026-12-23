@@ -27,6 +27,8 @@ def create_server(repo, port=0, *, all_projects=False, allow_write=False):
             raise ValueError("dashboard requires a Git repository root or a registered Git subproject")
         single = ReadService(repo)
     language = load_config(None if all_projects else repo)['general']['language']
+    from .health import HealthCache
+    health = HealthCache()
     token = secrets.token_urlsafe(32)
     csrf = secrets.token_urlsafe(32) if allow_write else None
 
@@ -74,7 +76,7 @@ def create_server(repo, port=0, *, all_projects=False, allow_write=False):
                 return self.json(401, {'error':'dashboard token required'})
             try:
                 if parsed.path == '/api/projects' and not parsed.query:
-                    data = index.overview() if index else {'single': True}
+                    data = index.overview(health) if index else {'single': True}
                     if allow_write:
                         data['csrf'] = csrf
                     return self.json(200, data)
@@ -101,7 +103,7 @@ def create_server(repo, port=0, *, all_projects=False, allow_write=False):
                 elif parsed.path == '/api/audit' and not args:
                     data = service.audit()
                 elif parsed.path == '/api/today' and not args:
-                    data = service.today()
+                    data = service.today(health)
                 elif parsed.path == '/api/agents' and not args:
                     data = service.agents()
                 elif parsed.path == '/api/work' and not args:
@@ -158,7 +160,12 @@ def create_server(repo, port=0, *, all_projects=False, allow_write=False):
 
         do_PUT = do_PATCH = do_DELETE = denied
 
-    server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+    class DashboardServer(ThreadingHTTPServer):
+        def server_close(self):
+            health.close()
+            super().server_close()
+
+    server = DashboardServer(('127.0.0.1', port), Handler)
     return server, token
 
 

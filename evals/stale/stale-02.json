@@ -1,0 +1,20 @@
+{
+  "sample": {
+    "anthropics/claude-code": "c0b4966359f4063b7c3fbf190e8fa3aa31c10c60",
+    "openai/openai-python": "3e432ed070623e8b2ea7e131d06b297ca0d36b73",
+    "openai/openai-node": "79577b85875523abc2e9f7d01a013f385da47820",
+    "modelcontextprotocol/python-sdk": "528341bdd3b0a60b68823050865b18243e6c49ac",
+    "cli/cli": "18686526c8ca92e83c2bbc20cfe17987b2b98fb5"
+  },
+  "depth": 2001,
+  "hashes": {
+    "evals/stale/stale02.py": "5772bb098fcbffd0c8d425bac379b833936a1b793fbf54b3f425239443a6505f",
+    "src/tsumugi/audit.py": "d351b175d8c28720d98b7d76e354caf5ddc49b2bea6e546cbb4e7c6500acf1fa",
+    "src/tsumugi/policy.py": "3b94c3f534495a0e09be002f5d205d881a0fde57ace5e7255d58365ae9a96161",
+    "src/tsumugi/insights.py": "644910fa3446e726ee8a302521c7b83d0b100718a91d865ca9181064e108a5a8",
+    "src/tsumugi/inventory.py": "cbe43127cde25184275f3dfcbc8e99e715693ca2f6f6cdf3e636db34e08e0bb5",
+    "src/tsumugi/textutil.py": "83d40de88ef16251c4d16a16f768c0ff17a724f3c04c05de7bc55212a539f0a8"
+  },
+  "question": "Does each audit finish below 30 seconds and check all extracted names?",
+  "scope": "One run per revision. Record failures and incomplete coverage. No precision claims."
+}

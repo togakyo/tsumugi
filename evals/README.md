@@ -42,3 +42,13 @@ These are small behavioral probes. The logging grader checks syntax by pattern, 
 各課題について指示なし、手書き、生成指示を1回ずつ比較します。全体で最大9試行、各90秒です。Claude は1回あたり0.30ドルの予算設定を渡します。Codex に金額上限はありません。単一課題は `EVAL_ARGS="--case logging"`、モデル固定は `EVAL_ARGS="--model MODEL_ID"` を指定します。実行エラーは途中終了として記録します。`make eval-report` で結果を確認できます。
 
 [Replay upstream Git changes](replay/README.md) · [Results](../docs/history-replay.md)
+
+## Follow-up runs
+
+[history-03 and stale-02](../docs/validation-03.md) share the offline `make evidence` and `make eval` checks. Run from the repository root. Preserve the frozen files and use a fresh identifier for every new run.
+
+- `make replay-fetch` downloads pinned excerpts. With the excerpts cached, `make preflight-run RUN=trial03a` sends the changed public task to Claude Code three times and consumes model quota. `make preflight-report RUN=trial03a` rescores the same private answers locally.
+- `make audit-sample RUN=sample02a` fetches five public Git histories, up to 2,001 commits deep. Allow disk space and network access. Inspect every row including errors in `evals/results/sample02a/evidence.json`.
+- `PYTHONPATH=src python3 evals/stale/timing.py` prints JSON lines for maintainers with the original 17 clean stale01b checkouts. It checks revision and working tree before measuring.
+
+Keep raw responses and checkouts under ignored `evals/results/`. Review derived JSON before publishing. If inputs drift, start a new study.

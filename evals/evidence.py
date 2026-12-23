@@ -103,6 +103,60 @@ def published_stale():
     return stale(data, plan)
 
 
+def preflight_results():
+    study = json.loads((ROOT / 'evals/replay/history-03.json').read_text())
+    data = json.loads((ROOT / 'docs/history-03-evidence.json').read_text())
+    previous = json.loads((ROOT / 'docs/history-02-evidence.json').read_text())
+    if set(data) != set(study['cases']):
+        raise ValueError('Unexpected history-03 cases')
+    for case, spec in study['cases'].items():
+        if not spec['hits']:
+            if spec['request'] != spec['previous'] or data[case] != {'status': 'identical prompt, not rerun'}:
+                raise ValueError('Unexpected control result')
+            continue
+        rows = data[case]['trials']
+        baseline = previous['summary'][case]['counts']
+        if len(rows) != study['trials'] or any(
+                t['request'] != spec['request'] or not re.fullmatch('[a-f0-9]{64}', t['response'])
+                or not set(previous['models']).issubset(t['models'])
+                or set(t['checks']) != set(baseline['none'])
+                or any(type(v) is not bool for v in t['checks'].values()) for t in rows):
+            raise ValueError('Trial does not match history-03')
+        counts = {k: sum(t['checks'][k] for t in rows) for k in baseline['none']}
+        if counts != data[case]['counts']:
+            raise ValueError('Counts do not match history-03 trials')
+        for condition, old in baseline.items():
+            status = ('regression' if any(counts[k] < old[k] for k in old)
+                      else 'unchanged' if counts == old else 'improved')
+            if data[case]['comparison'][condition] != status:
+                raise ValueError('Comparison differs from history-02')
+        yield case, sum(counts.values()), len(counts) * len(rows)
+
+
+def coverage_results():
+    old = json.loads((ROOT / 'docs/stale-01-evidence.json').read_text())['repos']
+    fresh = json.loads((ROOT / 'evals/stale/stale-02.json').read_text())['sample']
+    for name, path, sample in [
+        ('regression', 'audit-timing.json', {r['repo']: r['sha'] for r in old}),
+        ('stale-02', 'stale-02-evidence.json', fresh),
+    ]:
+        rows = json.loads((ROOT / 'docs' / path).read_text())
+        if len(rows) != len(sample) or {r['repo']: r['sha'] for r in rows} != sample:
+            raise ValueError('Audit sample changed')
+        complete = 0
+        for r in rows:
+            if 'error' in r:
+                continue
+            info = r['coverage']
+            if (info['status'] not in ('complete', 'partial')
+                    or any(type(info[k]) is not int or info[k] < 0 for k in ('checked', 'unchecked', 'total'))
+                    or r['seconds'] < 0 or info['checked'] + info['unchecked'] != info['total']
+                    or (info['status'] == 'complete') != (info['unchecked'] == 0 and not info['reasons'])):
+                raise ValueError('Inconsistent coverage')
+            complete += info['status'] == 'complete' and r['seconds'] < 30
+        yield name, complete, len(rows)
+
+
 if __name__ == '__main__':
     for case, phase, passed, total in published():
         print(f'{case:6} {phase:7} {passed}/{total}')
@@ -113,3 +167,7 @@ if __name__ == '__main__':
     print('stale-01')
     print(f"precision {q1['labels']['stale']}/{q1['labelled']} · maintainer fixes flagged {q2['flagged']}/{q2['confirmed']} · "
           f"audits at 30 s {q3['over_30_seconds']}/{len(json.loads((ROOT / 'docs/stale-01-evidence.json').read_text())['repos'])}")
+    for case, passed, total in preflight_results():
+        print(f'history-03 {case} {passed}/{total}')
+    for name, passed, total in coverage_results():
+        print(f'{name} all names checked under 30 s {passed}/{total}')

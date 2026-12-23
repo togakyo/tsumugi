@@ -9,7 +9,7 @@ from .signals import build_sessions
 from .textutil import norm, is_verification
 
 
-def rule_lines(text):
+def rule_lines(text, *, max_length=500):
     """(line number, key, negative, line) for literal rules and explicit opposites. Skip code and comments."""
     _, body = read_frontmatter(text)
     start = text.find(body) if body else -1
@@ -26,7 +26,7 @@ def rule_lines(text):
         if fenced or line.startswith(('#', '>', '|')):
             continue  # headings, quotes and table rows are not rules
         rule = norm(re.sub(r'^(?:[-*+] |\d+[.)] )', '', line).strip('。.! `'))
-        if len(rule) < 5 or len(rule) > 500:
+        if len(rule) < 5 or (max_length is not None and len(rule) > max_length):
             continue
         negative = bool(re.search(r"^(?:never |do not |don't )|(?:禁止|しないでください|しないこと|しない)$", rule))
         key = re.sub(r"^(?:always |never |do not |don't |必ず)|(?:しないでください|してください|しないこと|すること|しない|する|禁止)$", "", rule)

@@ -217,5 +217,21 @@ class OfflineRunTest(unittest.TestCase):
                 heldout.frozen()
 
 
+class FollowupTest(unittest.TestCase):
+    def test_conflicts_on_published_tasks(self):
+        from tsumugi.preflight import conflicts
+        previous = json.loads(heldout.FIXTURE.read_text())
+        plan = json.loads((heldout.HERE / 'history-03.json').read_text())
+        self.assertEqual(plan['previous'], digest(heldout.FIXTURE.read_text()))
+        for case, spec in previous['cases'].items():
+            self.assertEqual(conflicts(spec['task'], previous['guidance']['tsumugi']),
+                             plan['cases'][case]['hits'])
+
+    def test_public_counts(self):
+        import evidence
+        self.assertEqual(list(evidence.preflight_results()), [('media_row', 21, 21)])
+        self.assertEqual(list(evidence.coverage_results()), [('regression', 16, 17), ('stale-02', 5, 5)])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -82,7 +82,9 @@ def build(rows, activity: dict[str, Any], recurrence, audit, limit: int = LIMIT)
     ordered = proposals[:limit - 1] + upkeep[:1] + proposals[limit - 1:] + upkeep[1:]
     measured = [i for i in recurrence if "before" in i]
     improving = sorted((i for i in measured if i["verdict"] == "improving"), key=lambda i: -i["ts"])
-    return dict(days=activity["days"], activity=activity, actions=ordered[:limit], more=max(0, len(ordered) - limit),
+    status = audit.get('name_check', {}).get('status', 'complete') if audit is not None else 'partial'
+    return dict(audit_pending=int(status == 'pending'), audit_partial=int(status == 'partial'),
+                days=activity["days"], activity=activity, actions=ordered[:limit], more=max(0, len(ordered) - limit),
                 results=improving[:RESULTS], deployed=len(recurrence), measured=len(measured), improving=len(improving))
 
 
@@ -109,7 +111,9 @@ def merge(entries, limit: int = HOME_LIMIT) -> dict[str, Any]:
                 total[side][k] += a[side][k]
         results += [dict(r, project=key, name=name) for r in today["results"]]
     more = len(pool) - min(limit, len(pool)) + sum(t["more"] for _, _, t in entries)
-    return dict(days=total["days"], activity=total, actions=[x[3] for x in pool[:limit]], more=more,
+    return dict(audit_pending=sum(t.get('audit_pending', 0) for _, _, t in entries),
+                audit_partial=sum(t.get('audit_partial', 0) for _, _, t in entries),
+                days=total["days"], activity=total, actions=[x[3] for x in pool[:limit]], more=more,
                 results=sorted(results, key=lambda r: -r["ts"])[:RESULTS],
                 **{k: sum(t[k] for _, _, t in entries) for k in ("deployed", "measured", "improving")})
 
@@ -154,7 +158,10 @@ def describe(today: dict[str, Any], cfg=None) -> list[str]:
                  _rate(c["verified"], c["edited"], cfg), _rate(p["verified"], p["edited"], cfg)),
              local(cfg, "  ツール失敗率 {0} · その前の7日間 {1}", "  Tool failure rate {0} · previous 7 days: {1}").format(
                  _rate(c["failures"], c["calls"], cfg), _rate(p["failures"], p["calls"], cfg))]
-    if not today["actions"]:
+    if today.get('audit_partial'):
+        lines.append(local(cfg, '⚠ 監査は一部未完了です。tsumugi audit で詳細を確認してください。',
+                           '⚠ Audit incomplete. Run tsumugi audit for details.'))
+    elif not today["actions"]:
         lines.append(local(cfg, "今すぐ確認したい提案や整理はありません。", "Nothing needs your attention right now."))
     for n, x in enumerate(today["actions"], 1):
         if x["kind"] == "proposal":

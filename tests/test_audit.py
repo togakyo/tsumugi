@@ -224,3 +224,58 @@ class StaleNameTest(TsumugiTestCase):
         (plain / '.claude/rules').mkdir(parents=True)
         (plain / '.claude/rules/media.md').write_text(MEDIA_RULES)
         self.assertEqual([f for f in run(plain)['findings'] if f['kind'] == 'stale_name'], [])
+
+    def test_incomplete_scan_does_not_claim_success(self):
+        from unittest.mock import patch
+        from tsumugi import audit
+        for func in ('_present', '_removed'):
+            with patch.object(audit, func, return_value=None):
+                result = run(self.repo)
+            self.assertEqual(result['name_check']['status'], 'partial')
+            self.assertNotIn('問題は見つかりませんでした', '\n'.join(audit.describe(result)))
+        with patch.object(audit, 'NAME_LIMIT', 1):
+            result = run(self.repo)
+            self.assertEqual(result['name_check']['checked'], 1)
+            self.assertGreater(result['name_check']['total'], 1)
+            self.assertIn('limit', result['name_check']['reasons'])
+
+    def test_long_rule_and_symlink(self):
+        (self.repo / 'AGENTS.md').write_text('- Always use ' + 'example ' * 70 + 'createMediaPlaybackActionBuilder()\n')
+        (self.repo / 'src/Action.java').write_text(ACTION % '')
+        target = self.tmp / 'outside'
+        target.write_text(FACTORY)
+        (self.repo / 'link.java').symlink_to(target)
+        self.assertIn('createMediaPlaybackActionBuilder', {f['name'] for f in self.stale()})
+
+    def test_chunk_boundary_and_excluded_files(self):
+        from tsumugi.audit import _present
+        (self.repo / 'boundary').write_bytes(b' ' * (256*1024-5) + b'alpha_beta')
+        (self.repo / 'binary').write_bytes(b'\0secret_value')
+        (self.repo / 'docs.md').write_text('docs_word')
+        (self.repo / 'trailing').write_bytes(b' ' * (256*1024-9) + b'at_theend')
+        names = ('alpha', 'alpha_beta', 'secret_value', 'docs_word', 'at_theend')
+        self.assertEqual(_present(self.repo, {n: n for n in names}), {'alpha_beta', 'at_theend'})
+
+    def test_background_health(self):
+        from threading import Event
+        from unittest.mock import patch
+        from tsumugi.dashboard.health import HealthCache
+        from tsumugi.service import ReadService
+        ready = Event()
+        finish = Event()
+        cache = HealthCache()
+        self.addCleanup(cache.close)
+        def slow(repo):
+            ready.set()
+            finish.wait(5)
+            return run(repo)
+        service = ReadService(self.repo)
+        with patch.object(cache, '_summary', side_effect=lambda repo: (0, slow(repo))) as worker:
+            try:
+                self.assertEqual(service.today(cache)['audit_pending'], 1)
+                self.assertTrue(ready.wait(1))
+                self.assertEqual(service.today(cache)['audit_pending'], 1)
+                worker.assert_called_once()
+            finally:
+                finish.set()
+            cache.entries[self.repo].result(timeout=10)
