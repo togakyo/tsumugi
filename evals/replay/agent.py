@@ -45,7 +45,7 @@ def generate(case, rule, model):
     return ask(prompt(case, rule), model)
 
 
-def ask(request, model):
+def ask(request, model, timeout=TIMEOUT):
     """One fresh, tool-free Claude Code session in an empty folder."""
     args = ['claude', '-p', '--model', model, '--tools', '', '--strict-mcp-config',
             '--setting-sources', 'project', '--no-session-persistence',
@@ -54,7 +54,7 @@ def ask(request, model):
            'CLAUDE_CONFIG_DIR', 'ANTHROPIC_API_KEY') if k in os.environ}
     with tempfile.TemporaryDirectory() as tmp:
         result = subprocess.run(args, input=request, cwd=tmp, env=env, text=True,
-                                capture_output=True, timeout=TIMEOUT, check=True)
+                                capture_output=True, timeout=timeout, check=True)
     data = json.loads(result.stdout)
     if data.get('is_error') or data.get('subtype') != 'success' or not 0 < len(data['result']) <= 12000:
         raise RuntimeError('invalid CLI response')

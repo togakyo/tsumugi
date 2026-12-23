@@ -29,6 +29,13 @@ FROZEN = '2026-12-23'
 MODEL = 'sonnet'
 TRIALS = 3
 CONDITIONS = ('none', 'review', 'tsumugi')
+TIMEOUT = 240  # seconds per CLI session; history-01 keeps agent.TIMEOUT
+# Changes made after freezing, with the reason. Only before any answer is scored.
+AMENDMENTS = [
+    '2026-12-23: timeout_seconds 90 -> 240. Run heldout01 stopped at session 3 of 18 when the CLI hit 90 s; '
+    'session 2 had taken 84 s. Answers return every excerpt, so they are longer than in history-01. '
+    'heldout01 was not scored and its two answers are not used.',
+]
 
 CASES = {
     'media_row': dict(
@@ -83,7 +90,8 @@ def plan():
         'run': RUN, 'frozen': FROZEN,
         'question': ('Does guidance from repeated history-01 reviews help on an unseen change in the same project, '
                      'and does it hurt where the upstream contract changed or where it does not apply?'),
-        'model': MODEL, 'budget_usd_per_session': agent.BUDGET_USD, 'timeout_seconds': agent.TIMEOUT,
+        'model': MODEL, 'budget_usd_per_session': agent.BUDGET_USD, 'timeout_seconds': TIMEOUT,
+        'amendments': AMENDMENTS,
         'trials': TRIALS, 'conditions': list(CONDITIONS), 'schedule': schedule(),
         'guidance': text, 'guidance_source': 'docs/history-evidence.json: car, phase refine, rule',
         'grader_sha256': digest((HERE / 'heldout_checks.py').read_text()),
@@ -126,7 +134,7 @@ def run(name, ask=None):
             raise ValueError('Request changed')
         dest = folder / f'{case}-{condition}-{trial}.json'
         print(f'{position}/{len(fixture["schedule"])} {dest.name}', flush=True)
-        result = ask(request, fixture['model'])
+        result = ask(request, fixture['model'], timeout=fixture['timeout_seconds'])
         dest.write_text(json.dumps(dict(result, case=case, condition=condition, trial=trial, position=position,
                                         model=fixture['model'], run=fixture['run']), indent=2))
 

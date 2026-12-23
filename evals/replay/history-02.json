@@ -4,7 +4,10 @@
   "question": "Does guidance from repeated history-01 reviews help on an unseen change in the same project, and does it hurt where the upstream contract changed or where it does not apply?",
   "model": "sonnet",
   "budget_usd_per_session": "0.30",
-  "timeout_seconds": 90,
+  "timeout_seconds": 240,
+  "amendments": [
+    "2026-12-23: timeout_seconds 90 -> 240. Run heldout01 stopped at session 3 of 18 when the CLI hit 90 s; session 2 had taken 84 s. Answers return every excerpt, so they are longer than in history-01. heldout01 was not scored and its two answers are not used."
+  ],
   "trials": 3,
   "conditions": [
     "none",

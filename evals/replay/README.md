@@ -42,6 +42,7 @@ make heldout-report RUN=heldout01     # 凍結した採点器で再採点し evi
 | equality | [b3f98a57](https://github.com/androidx/androidx/commit/b3f98a57c3a193f8a0b6677be180511c9085f6e5) · equals と hashCode の比較項目 | 対照。指示は無関係。悪化と無関係な変更の混入を見る |
 
 - 条件は、指示なし、レビュー原文、tsumugi の下書きの3つです。tsumugi の下書きは history-01 の最終段階で実際に渡した文面を [公開記録](../../docs/history-evidence.json) から読みます。レビュー原文は同じ5件の指摘を箇条書きにしたものです。本体の描画処理が変わっても条件は変わりません。
+- 1セッションの上限は 240 秒です（history-01 は 90 秒）。最初の実行 heldout01 が 90 秒で 3/18 回目に止まったため、採点前に延ばし、計画の amendments に記録しました。heldout01 の回答は使いません。
 - 各課題で3条件を1回ずつ実行し、これを3巡します。巡ごとに順番をずらし、各条件が各位置に1回ずつ入ります。毎回新しいプロセスです。
 - 採点項目ごとに、指示との関係（aligned、conflict、neutral）を凍結しています。総点ではなく項目ごとに指示なしと比べ、1項目でも下がれば regression です。
 - media_row は抜粋をすべて返すよう求めます。変更しない抜粋が返ったときだけ、生成メソッドがないことを削除として採点します。

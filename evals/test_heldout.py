@@ -164,7 +164,8 @@ class OfflineRunTest(unittest.TestCase):
     def test_run_then_report_without_a_model(self):
         fixture = heldout.frozen()
 
-        def fake(request, model, name='claude-sonnet-test'):
+        def fake(request, model, timeout, name='claude-sonnet-test'):
+            self.assertEqual(timeout, fixture['timeout_seconds'])
             answer = self.answers(digest(request), fixture)
             return dict(request=digest(request), answer=answer, response=digest(answer),
                         models=[name, 'claude-haiku-helper'], cost=0.01)
