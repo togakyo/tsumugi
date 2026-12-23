@@ -98,4 +98,15 @@ A live batch refuses an existing domain directory and stops on a CLI or provenan
 
 [Rubric and review questions](../docs/history-07-rubric.md) · [Fixtures](replay/history-07-fixtures.json) · [Grader](replay/checks07.py)
 
-`make eval` grades the 38 fixtures offline. No model is called and no source download is needed. With the history-06 sources fetched (`make domains-fetch`), it also checks a doubled PaneTemplate fragment and every upstream parent and target fragment. The rubric has been reviewed independently, but it is not frozen. Decide the open items in the rubric. Then freeze the grader digest with prompts, model settings and budget before any inference. Never rescore history-06 in place.
+`make eval` grades the 38 fixtures offline. No model is called and no source download is needed. With the history-06 sources fetched (`make domains-fetch`), it also checks a doubled PaneTemplate fragment, every upstream parent and target fragment, and a run, blind export and report with a fake model. Never rescore history-06 in place.
+
+The rubric was reviewed independently, and the outcome was decided before inference. `make rubric-plan` prints the plan. It reuses history-06's prompts, model and settings, with three repeats. `make rubric-freeze` writes `history-07.json` once. With separate quota approval, run the two batches under a new identifier, then export and report:
+
+```sh
+make rubric-auto RUN=rubric07
+make rubric-notes RUN=rubric07
+make rubric-blind RUN=rubric07     # responses with an undecided check, arm and repeat hidden
+make rubric-report RUN=rubric07
+```
+
+Label `blind-labels.json` without looking up the arm. Each label needs a note. The report adds the resolved counts as a secondary measure.

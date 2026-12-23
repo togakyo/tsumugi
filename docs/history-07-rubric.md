@@ -2,7 +2,7 @@
 
 [日本語](#日本語まとめ) · [Grader](../evals/replay/checks07.py) · [Fixtures](../evals/replay/history-07-fixtures.json) · [Tests](../evals/test_history07.py) · [history-06](history-06.md)
 
-**Status: reviewed draft, not frozen.** No model answer has been graded with this rubric. A reviewer who had not seen the history-06 answers approved it with changes. The changes are applied below. Three decisions remain open before freezing: how `None` is counted, the primary outcome, and the freeze scope. history-06, its grader and its supplementary review stay unchanged. This rubric never rescores them.
+**Status: reviewed, with the outcome decided; ready to freeze.** No model answer has been graded with this rubric. A reviewer who had not seen the history-06 answers approved it with changes, and the changes are applied below. The maintainer then decided how `None` counts, the primary outcome and the freeze scope (see [Decided before freezing](#decided-before-freezing)). [history07.py](../evals/replay/history07.py) freezes this document with the grader. history-06, its grader and its supplementary review stay unchanged. This rubric never rescores them.
 
 ## Why
 
@@ -114,11 +114,21 @@ The reviewer had no access to model answers or to records derived from them, and
 | Near-miss labels | These made every code check `False`. | Fixed: the fragments are still read, and only `labels` fails. |
 | `this.` receivers; `content` used as a temporary name | These were scored inconsistently. | Fixed. `content_temp_redeclared` scores `None`. |
 
-**Open before freezing.** These are pre-registration decisions for the maintainers, not for the grader:
+## Decided before freezing
 
-1. **How `None` counts.** Either as failure, excluded, or resolved by a reviewer who cannot see the arm. The automatic values stay the primary record either way.
-2. **The primary outcome.** For example, `retired ∧ migrated ∧ title ∧ behaviour`, with `syntax` and validity reported separately. Also decide whether invalid responses are scored, and report each outcome over all responses and over valid responses.
-3. **The freeze scope.** Freeze the digests of `checks07.py`, `checks06.py` and `inputs06.py` (labels and receivers come from them), together with the fixtures, this document, prompts, model settings, repeats and budget.
+The maintainer decided these on 2026-12-23, before any history-07 inference. They are pre-registration decisions, so they belong to the maintainer, not to the grader.
+
+1. **Primary outcome.** A response passes when every primary check of its task is `True`. For the widget task, the primary checks are `retired`, `migrated`, `title` and `behaviour`. For the other tasks, they are their structural checks. `syntax` and each validity check are reported separately, over all responses and over valid responses. Invalid responses are scored, and nothing is dropped.
+2. **How `None` counts.** In the primary analysis, `None` counts as not passed. As a secondary measure, a reviewer resolves each `None` check from an exported response. The export hides the arm and the repeat and is shuffled with a fixed seed. Resolved counts are reported next to the automatic ones, never instead of them.
+3. **Freeze scope.** The plan records SHA-256 digests of:
+   - this document, `checks07.py` and the fixtures;
+   - `checks06.py`, `inputs06.py` and the history-06 source pins (labels and receivers come from them);
+   - the runner, `history06.py`, `agent.py` and `preflight.py`, which build the prompts;
+   - the history-06 plan.
+
+   It also records the prompt digests, the model, the budget, the timeout, the repeats and the schedule. The prompts, model and settings are history-06's, unchanged, so that only the grader and the number of repeats differ.
+
+The criterion is the one history-06 used, with this primary outcome. A task improves when matched has more primary passes than generic, no check or validity count is lower than in generic, and the domain control is not lower. The none arm is reported separately. checks06 scores of the same responses are reported only to compare the graders.
 
 **Limits.** These remain text checks:
 
@@ -139,4 +149,10 @@ history-06 で見つかった2つの採点の限界を直す採点基準の案�
 - 例を6つにしました。課題の条件と上流の動作に基づいています。
 - 期待値つきの例は38件です。
 
-凍結の前に決めることが3つ残っています。「判定不能」の数え方、主な成功の条件、凍結の範囲です。モデルはまだ実行していません。
+その後、管理者が3点を決めました。
+
+- 主な成功は、撤回・移行・タイトル・動作がすべて合格であることです。「判定不能」は不合格として数え、形式が無効な回答も集計に含めます。
+- 補助の集計では、どの条件のどの回かを伏せた回答を人が判定します。
+- 凍結では、採点器・例・この文書・プロンプトを組み立てるコードのハッシュ値を固定します。プロンプトとモデルの設定は history-06 と同じです。
+
+モデルはまだ実行していません。

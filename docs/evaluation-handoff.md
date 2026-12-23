@@ -20,7 +20,7 @@ Claude Code, Codex and other maintainers share this file. Keep the current state
 | [history-04](history-04.md) | 24 trials. Both structural checks passed in all cells. Code-only 9/12 Claude Code and 12/12 Codex. | No advantage over generic. Claude lost one optionality format check relative to generic. |
 | [history-05](history-05.md) | Claude Code, 12 trials. Code only 5/6 early and 6/6 last. Structural checks passed throughout. | Only one discordant pair. Keep defaults. |
 | [history-06](history-06.md) | Independent contract review and 24 Claude Code trials. Car structure tied at 2/2. Widget structure 1/2 generic and 0/2 matched. | All widget answers used the helper. Five used ternaries despite the requested if. A car answer duplicated a section. |
-| [history-07 rubric](history-07-rubric.md) · reviewed draft | Offline only. An independent reviewer approved it with changes, without seeing model answers. 38 fixtures come from the contract: 20 written before the review and 18 for its findings. Validity, retirement, migration, title, the requested `if` and modelled behaviour are scored separately. A whitelist interpreter models behaviour on six contract examples. Ambiguous widget locations are not scored. | Not frozen. Open: how None counts, the primary outcome, the freeze scope. No inference. Text checks only. |
+| [history-07 rubric](history-07-rubric.md) · ready to freeze | Offline only. An independent reviewer approved it with changes, without seeing model answers. 38 fixtures come from the contract: 20 written before the review and 18 for its findings. Validity, retirement, migration, title, the requested `if` and modelled behaviour are scored separately. A whitelist interpreter models behaviour on six contract examples. Ambiguous widget locations are not scored. | Outcome decided (None counts as not passed; primary = retired, migrated, title, behaviour). Not frozen yet. No inference. Text checks only. |
 
 The synthetic and history-04 runners support both CLIs. Earlier history runners use Claude Code only. See [transfer commands](../evals/README.md#history-04-transfer-pilot).
 
@@ -51,7 +51,8 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 1. Done. history-06, `checks06.py` and the supplementary review are unchanged; a test compares the grader with its frozen digest. [20 fixtures](../evals/replay/history-07-fixtures.json) include a valid if, equivalent ternaries, a retained replacement, a missing and a swapped receiver and contradictory duplicate labels. They come from the task contract and the upstream target and were written without reading any history-06 answer.
 2. Done. [`checks07.py`](../evals/replay/checks07.py) scores validity (leading, fences, labels, unambiguous, nonempty), retirement, migration, title, syntax and behaviour separately, as True, False or None. Ambiguous duplicates yield None for every code check. Behaviour models four recognised forms in Python against repeated title text, a title-only note, consecutive blank lines and the title inside the body. Targeted mutations fail only the matching fixtures.
 3. Done. A subagent without access to model answers or their derived records reviewed the draft and approved it with changes. The findings were: comment-only and prose-tailed fragments passed validity; `replaceFirst` passed retirement; likely equivalent forms scored None; and the receiver fixtures were wrong. Each change has a fixture, and the [rubric](history-07-rubric.md#review) records each disposition. The one deviation is an unrelated `replace`: `retired` is None, and a CR example decides `behaviour` as False.
-4. Next. The maintainers decide how None counts, the primary outcome and the freeze scope (`checks07.py`, `checks06.py`, `inputs06.py`, fixtures, rubric). Then freeze the rubric with prompts, model settings, repeats and budget before any new inference. Keep prompts and model settings fixed if comparing graders. A post-hoc rescore cannot show that the model improved.
+4. Done. The maintainer accepted the recommended outcome on 2026-12-23 ([decided before freezing](history-07-rubric.md#decided-before-freezing)). A response passes when every primary check is True, and None counts as not passed. A reviewer resolves None checks blind to the arm, as a secondary measure. Syntax and validity are reported separately, and invalid responses are scored. [history07.py](../evals/replay/history07.py) reuses history-06's prompts, model and settings unchanged and adds three repeats. It freezes the digests of the grader, fixtures, rubric, the history-06 grader and inputs, and the prompt builders. `make eval` runs it offline with a fake model, including the blind export.
+5. Next. With the maintainer's approval, run `make rubric-freeze` once and commit `history-07.json`. A live run needs separate quota approval: 36 sessions at $0.30 maximum each, $10.80 in total, in two batches. A post-hoc rescore of history-06 cannot show that the model improved.
 
 ## Completed design · history-06
 
@@ -83,13 +84,13 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 
 ## 引き継ぎルール
 
-上のコマンドで公開記録を確認してください。[history-06](history-06.md) は24試行完了。history-07 の採点基準の案（[説明とレビュー記録](history-07-rubric.md)）は、モデルの回答を見ていないサブエージェントの独立レビューで「変更すれば承認」となりました。指摘を反映し、期待値つきの例は38件になりました。形式、撤回、移行、タイトル、指定の if 文、動作を別々に判定し、動作は許可した Java の文だけを Python で評価します。次は、「判定不能」の数え方、主な成功の条件、凍結の範囲を決めて、推論の前に凍結します。元の点数は維持し、採点修正とモデル性能の向上を区別します。
+上のコマンドで公開記録を確認してください。[history-06](history-06.md) は24試行完了。history-07 の採点基準の案（[説明とレビュー記録](history-07-rubric.md)）は、モデルの回答を見ていないサブエージェントの独立レビューで「変更すれば承認」となりました。指摘を反映し、期待値つきの例は38件になりました。形式、撤回、移行、タイトル、指定の if 文、動作を別々に判定し、動作は許可した Java の文だけを Python で評価します。「判定不能」の数え方・主な成功の条件・凍結の範囲は推奨案で確定し、history-06 と同じプロンプトと設定で3回繰り返す計画（`make rubric-plan`）を用意しました。次は、承認を得て凍結し、その後、利用枠の承認を得て実行します。元の点数は維持し、採点修正とモデル性能の向上を区別します。
 
 作業を終えるときは、次の欄を更新し、完了した実験は上の表に追記します。公開リンクの確認、機密情報の除外、未解決事項の明記を行います。モデル実行・外部公開の権限はその回の依頼で確認します。
 
 | Field | Latest handoff |
 |---|---|
-| Last completed | [history-07 rubric](history-07-rubric.md) reviewed independently and revised, 2026-12-23: 38 offline fixtures, whitelist interpreter for behaviour. Not frozen |
+| Last completed | history-07 ready to freeze, 2026-12-23: rubric reviewed, outcome decided, runner with blind None review tested offline |
 | Blocker | None for offline work. A new sample clones public repositories (network): confirm with the user first. Any live model run needs approval for quota |
-| Next change | Decide how None counts, the primary outcome and the freeze scope for history-07, then freeze the rubric with prompts, model settings and budget before any inference |
+| Next change | With approval, `make rubric-freeze` and commit history-07.json; then, with quota approval, the 36-session run, blind None review and report |
 | Resume prompt | Read docs/evaluation-handoff.md, run the offline checks, and implement the next change. Report evidence and remaining limitations. |

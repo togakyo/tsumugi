@@ -79,6 +79,13 @@ domains-fetch:
 domains-auto domains-notes domains-report:
 	PYTHONPATH=src $(PY) evals/replay/history06.py $(@:domains-%=%) "$(RUN)"
 
+.PHONY: rubric-plan rubric-freeze rubric-auto rubric-notes rubric-blind rubric-report
+rubric-plan rubric-freeze:
+	PYTHONPATH=src $(PY) evals/replay/history07.py $(@:rubric-%=%)
+
+rubric-auto rubric-notes rubric-blind rubric-report:
+	PYTHONPATH=src $(PY) evals/replay/history07.py $(@:rubric-%=%) "$(RUN)"
+
 .PHONY: domains-review
 domains-review:
 	PYTHONPATH=src $(PY) evals/replay/widget_review.py "$(RUN)"

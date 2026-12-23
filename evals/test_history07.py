@@ -116,5 +116,57 @@ class HistorySixTest(unittest.TestCase):
         self.assertIn('PaneTemplate', target)
 
 
+
+@unittest.skipUnless(CACHED, 'requires domains-fetch')
+class RunnerTest(unittest.TestCase):
+    def test_plan_keeps_history06_prompts_and_settings(self):
+        import history07
+        data, frozen06 = history07.plan(), json.loads(history06.PLAN.read_text())
+        self.assertEqual((data['model'], data['budget'], data['timeout']), (frozen06['model'], frozen06['budget'], frozen06['timeout']))
+        for case, spec in data['cases'].items():
+            self.assertEqual(spec['requests'], frozen06['cases'][case]['requests'])
+        self.assertEqual({d: len(c) for d, c in data['schedule'].items()}, {'auto': 6 * history07.REPEATS, 'notes': 6 * history07.REPEATS})
+        self.assertEqual(data['cases']['widget']['primary'], ['retired', 'migrated', 'title', 'behaviour'])
+
+    def test_offline_roundtrip_with_blind_review(self):
+        import tempfile
+        from unittest.mock import patch
+        import history07
+        fixtures = {f['name']: f['answer'] for f in json.loads(FIXTURES.read_text())['fixtures']}
+
+        def fake(prompt, model, timeout):
+            case = next(k for k, v in history06.TASKS.items() if prompt.startswith(v))
+            arm = next(a for a in history06.ARMS if agent.digest(prompt) == history07.plan()['cases'][case]['requests'][a])
+            answer = fixtures['missing_receiver'] if (case, arm) == ('widget', 'none') else checks06.render(case, 'target')
+            return dict(answer=answer, models=[model], cost=0, request=agent.digest(prompt), response=agent.digest(answer))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            with patch.object(history07, 'PLAN', folder / 'history-07.json'):
+                history07.freeze()
+                for domain in history06.DOMAINS:
+                    history07.collect(folder / 'run', domain, fake)
+                with self.assertRaises(FileExistsError):
+                    history07.collect(folder / 'run', 'auto', fake)
+                items = history07.blind(folder / 'run')
+                self.assertEqual({(i['case'], tuple(i['undecided'])) for i in items}, {('widget', ('behaviour',))})
+                self.assertTrue(all('arm' not in i and 'repeat' not in i for i in items))
+                widget = history07.report(folder / 'run')['summary']['widget']
+                self.assertEqual([widget[a]['primary'] for a in history06.ARMS], [0, 3, 3])
+                self.assertIsNone(widget['none']['resolved'])
+                labels = json.loads((folder / 'run/blind-labels.json').read_text())
+                for value in labels.values():
+                    value.update(behaviour=True, note='checked')
+                (folder / 'run/blind-labels.json').write_text(json.dumps(labels))
+                evidence = history07.report(folder / 'run')
+                self.assertEqual(evidence['summary']['widget']['none']['resolved'], 0)  # migrated still fails
+                self.assertFalse(any(v['improved'] for v in evidence['verdicts'].values()))
+                self.assertNotIn('"answer"', json.dumps(evidence))
+                path = folder / 'run/auto/car-none-1.json'
+                path.write_text(json.dumps(dict(json.loads(path.read_text()), repeat=2)))
+                with self.assertRaisesRegex(ValueError, 'provenance'):
+                    history07.report(folder / 'run')
+
+
 if __name__ == '__main__':
     unittest.main()
