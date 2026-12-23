@@ -33,6 +33,13 @@ replay-fetch:
 replay-base replay-review replay-retry replay-refine replay-report:
 	PYTHONPATH=src $(PY) evals/replay/cycle.py $(@:replay-%=%) "$(RUN)"
 
+.PHONY: heldout-plan heldout-run heldout-report
+heldout-plan:
+	PYTHONPATH=src $(PY) evals/replay/heldout.py plan
+
+heldout-run heldout-report:
+	PYTHONPATH=src $(PY) evals/replay/heldout.py $(@:heldout-%=%) "$(RUN)"
+
 .PHONY: evidence
 evidence:
 	$(PY) evals/evidence.py

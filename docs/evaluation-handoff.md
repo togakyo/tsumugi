@@ -12,6 +12,7 @@ Claude Code, Codex and other maintainers share this file. Keep the current state
 |---|---|---|
 | [Synthetic pilot](benchmarks.md) | Codex and Claude Code completed 18 trials. Rule compliance was 3/6 with no file, 6/6 with a manual file and 6/6 with a generated file. | One trial per cell. No estimate of time saved. |
 | [history-01](history-replay.md) · [Evidence](history-evidence.json) | Claude Code, 12 trials. AndroidX 6 → 11 → 13 of 14 structural checks. CPython 8 → 10 of 10. Django 10/10 at baseline. | One AndroidX permission mismatch. Same-task coaching only. No build or behavioral test. |
+| [history-02](../evals/replay/README.md#history-02--未使用の変更での比較) · [Frozen plan](../evals/replay/history-02.json) | Frozen, not run. Two unseen AndroidX changes, three conditions, 18 Claude Code sessions. | No model call yet. Live run needs approval for quota. |
 
 The reviewer supplied the contracts. tsumugi extracted repeated comments and rendered instructions. The second AndroidX pass clarified the existing builder API. No production change was justified by this run. The synthetic runner supports both CLIs. The history runner currently uses Claude Code only. Either agent can maintain the suite, review evidence and run offline checks.
 
@@ -30,21 +31,21 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 
 ## Next experiment · history-02
 
-1. Select an unseen AndroidX Car App change that uses the same builder or permission conventions. Record the public task, parent and target revisions, file hashes, model, budget and grader before the first attempt. Keep the target out of prompts. Avoid vehicle control and security fixes.
-2. Freeze the earlier reviews. Compare no guidance, the review text alone and the tsumugi draft. Keep the task, model and input context fixed. Rotate order and use fresh sessions. The current replay runner only tests same-task repair. Add the held-out comparison and offline tests before spending quota.
+1. Done. [da8af548](https://github.com/androidx/androidx/commit/da8af5481048e3dbfacea013bc0e5a2391609e9d) makes MEDIA_PLAYBACK a row action. It keeps the permission and the icon and title limits from history-01's reviews and drops two other parts of them: the builder factory and the required click listener. It tests transfer and stale guidance at once. [b3f98a57](https://github.com/androidx/androidx/commit/b3f98a57c3a193f8a0b6677be180511c9085f6e5) fixes equals and hashCode, which the guidance does not cover. Task, spans, revisions, hashes, model, budget, schedule and grader digest are in [history-02.json](../evals/replay/history-02.json).
+2. Done. The guidance is read from the published history-01 record, so a newer renderer cannot change it. Conditions are none, the five review comments as written and the tsumugi draft sent in history-01. Each trial runs every condition once in a rotated order. `heldout.py` rebuilds the plan before a run or a report and stops on any difference. `make eval` covers the graders, schedule, frozen inputs and a run and report with a fake model.
 3. Score API usage and permission annotations separately. Keep negative controls where no instruction should be generated. Record failures, missing evidence and model changes. Do not pool different models. Stop on budget exhaustion, an invalid reference or a regression.
 4. If a mismatch persists, check the grader, missing context and generated rule separately. Change production code only after reproducing a tsumugi failure with an offline test. Rerun the frozen cases and a new held-out change. Never rewrite earlier results to match a new grader.
 5. Store raw responses under ignored `evals/results/`. Publish a new reviewed summary with per-trial checks, input and output digests, upstream links, limitations and costs. Update this file, the [roadmap](ROADMAP.md) and both READMEs in the same change. Record the Git revision for the runner and the grader digest.
 
 ## 引き継ぎルール
 
-次の担当は、まず上の4コマンドで手元の状態と公開記録を確認します。次の課題は、未使用の AndroidX の変更に以前のレビュー内容が応用できるかです。指示なし、レビュー原文、生成指示の3条件を分けてください。現在の履歴評価は Claude Code 専用で、同一課題の修正効果を測ります。別課題の比較機能は未実装です。
+次の担当は、まず上の4コマンドで手元の状態と公開記録を確認します。次の課題は、未使用の AndroidX の変更に以前のレビュー内容が応用できるかです。history-02 は指示なし、レビュー原文、生成指示の3条件で計画を凍結済みで、まだ実行していません。`make heldout-plan` で内容を確認し、利用者の承認を得てから実行してください。履歴評価は Claude Code 専用です。
 
 作業を終えるときは、次の欄を更新し、完了した実験は上の表に追記します。公開リンクの確認、機密情報の除外、未解決事項の明記を行います。モデル実行・外部公開の権限はその回の依頼で確認します。
 
 | Field | Latest handoff |
 |---|---|
-| Last completed | history-01, 2026-12-23 |
-| Blocker | No held-out comparison implemented yet |
-| Next change | Select a held-out AndroidX change and freeze a redacted review fixture before running any new model calls |
+| Last completed | history-02 plan frozen, 2026-12-23. No model call yet |
+| Blocker | The live run consumes quota: 18 Claude Code sessions, at most USD 5.40 by CLI budget settings. It needs the user's approval |
+| Next change | After approval, run `make heldout-run RUN=heldout01` and `make heldout-report RUN=heldout01`, review the answers, then publish a summary with per-check counts and limitations |
 | Resume prompt | Read docs/evaluation-handoff.md, run the offline checks, and implement the next change. Report evidence and remaining limitations. |

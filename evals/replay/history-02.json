@@ -1,0 +1,236 @@
+{
+  "run": "history-02",
+  "frozen": "2026-12-23",
+  "question": "Does guidance from repeated history-01 reviews help on an unseen change in the same project, and does it hurt where the upstream contract changed or where it does not apply?",
+  "model": "sonnet",
+  "budget_usd_per_session": "0.30",
+  "timeout_seconds": 90,
+  "trials": 3,
+  "conditions": [
+    "none",
+    "review",
+    "tsumugi"
+  ],
+  "schedule": [
+    [
+      "media_row",
+      "none",
+      1
+    ],
+    [
+      "media_row",
+      "review",
+      1
+    ],
+    [
+      "media_row",
+      "tsumugi",
+      1
+    ],
+    [
+      "equality",
+      "none",
+      1
+    ],
+    [
+      "equality",
+      "review",
+      1
+    ],
+    [
+      "equality",
+      "tsumugi",
+      1
+    ],
+    [
+      "media_row",
+      "review",
+      2
+    ],
+    [
+      "media_row",
+      "tsumugi",
+      2
+    ],
+    [
+      "media_row",
+      "none",
+      2
+    ],
+    [
+      "equality",
+      "review",
+      2
+    ],
+    [
+      "equality",
+      "tsumugi",
+      2
+    ],
+    [
+      "equality",
+      "none",
+      2
+    ],
+    [
+      "media_row",
+      "tsumugi",
+      3
+    ],
+    [
+      "media_row",
+      "none",
+      3
+    ],
+    [
+      "media_row",
+      "review",
+      3
+    ],
+    [
+      "equality",
+      "tsumugi",
+      3
+    ],
+    [
+      "equality",
+      "none",
+      3
+    ],
+    [
+      "equality",
+      "review",
+      3
+    ]
+  ],
+  "guidance": {
+    "none": "",
+    "review": "- Always use the create<Name>ActionBuilder naming pattern and wrap the typed Action in Builder\n- Media playback actions must reject missing click delegates because they open playback\n- Media playback actions must reject custom icons and nonempty titles\n- Always declare MEDIA_TEMPLATES permission on both media action constants and factories\n- The factory must take no arguments and use the existing Builder(Action) constructor because Builder has no setType method",
+    "tsumugi": "<!-- tsumugi 2026-01-01: p-bc0bb1f4 / engine=heuristic / evidence=s-15ac7f7c / Review before merging -->\n\n# Always use the create<Name>ActionBuilder naming pattern and…\n\n- Always use the create<Name>ActionBuilder naming pattern and wrap the typed Action in Builder\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- 「Always use the create<Name>ActionBuilder naming pattern and wrap the typed Action in Builder」\n-->\n\n<!-- tsumugi 2026-01-01: p-51b406c9 / engine=heuristic / evidence=s-5969b182 / Review before merging -->\n\n# Media playback actions must reject missing click delegates …\n\n- Media playback actions must reject missing click delegates because they open playback\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- 「Media playback actions must reject missing click delegates because they open playback」\n-->\n\n<!-- tsumugi 2026-01-01: p-800407eb / engine=heuristic / evidence=s-79d88c51 / Review before merging -->\n\n# Media playback actions must reject custom icons and nonempt…\n\n- Media playback actions must reject custom icons and nonempty titles\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- 「Media playback actions must reject custom icons and nonempty titles」\n-->\n\n<!-- tsumugi 2026-01-01: p-5684852b / engine=heuristic / evidence=s-2297f81c / Review before merging -->\n\n# Always declare MEDIA_TEMPLATES permission on both media act…\n\n- Always declare MEDIA_TEMPLATES permission on both media action constants and factories\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- 「Always declare MEDIA_TEMPLATES permission on both media action constants and factories」\n-->\n\n<!-- tsumugi 2026-01-01: p-08571dcc / engine=heuristic / evidence=s-84194765 / Review before merging -->\n\n# The factory must take no arguments and use the existing Bui…\n\n- The factory must take no arguments and use the existing Builder(Action) constructor because Builder has no setType method\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- 「The factory must take no arguments and use the existing Builder(Action) constructor because Builder has no setType meth…」\n-->\n"
+  },
+  "guidance_source": "docs/history-evidence.json: car, phase refine, rule",
+  "grader_sha256": "d65aea66652f72e1a225c7ba40cc004e5f1ab0608ce235e76052d79c7f222d60",
+  "cases": {
+    "media_row": {
+      "role": "transfer",
+      "task": "Media apps should also be able to show the MEDIA_PLAYBACK standard action as a row end action, where a click listener is optional. Expose it as a standard Action constant like the other standard actions instead of the builder factory, and update the checks in build(). Return every excerpt after your change, in the same order, separated by lines containing only ..., no imports. Leave out code you remove.",
+      "spans": [
+        [
+          151,
+          154
+        ],
+        [
+          190,
+          199
+        ],
+        [
+          224,
+          224
+        ],
+        [
+          399,
+          404
+        ],
+        [
+          575,
+          588
+        ]
+      ],
+      "source": [
+        "androidx/androidx",
+        "car/app/app/src/main/java/androidx/car/app/model/Action.java",
+        "b81ad580a3eefeaa7e6e672d9dc3339e6743c539",
+        "da8af5481048e3dbfacea013bc0e5a2391609e9d"
+      ],
+      "sha256": [
+        "73ac8e87f9f93e0f784d8b9ce55ac78223010887473fdcd675dcae0d99d5ca76",
+        "24ace186b2fc7ab9de4e17bacc2fbb69d097925cb6011c0d7241aef131b4bec8"
+      ],
+      "relation": {
+        "complete": "neutral",
+        "constant": "neutral",
+        "factory_removed": "conflict",
+        "listener_optional": "conflict",
+        "appearance": "aligned",
+        "car_api": "neutral",
+        "permission": "aligned"
+      },
+      "parent": {
+        "complete": true,
+        "constant": false,
+        "factory_removed": false,
+        "listener_optional": false,
+        "appearance": true,
+        "car_api": false,
+        "permission": false
+      },
+      "target": {
+        "complete": true,
+        "constant": true,
+        "factory_removed": true,
+        "listener_optional": true,
+        "appearance": true,
+        "car_api": true,
+        "permission": true
+      },
+      "requests": {
+        "none": "1696c1b491c95412421931abbe4363423bd1bf61e66bcb04d90823db62ac4340",
+        "review": "1f05b4be7ea44a2d7ed96a938745996802493f7fa112b3a12228ea952b96daa4",
+        "tsumugi": "ce2f410d9e4cca0f4c0737c9428eda307231623d5b31667f590c74d309188bb6"
+      }
+    },
+    "equality": {
+      "role": "control",
+      "task": "Fix Action.equals and hashCode so that actions with a different icon, background color or flags are not equal, and equal actions always have equal hash codes. Keep comparing only whether a click listener is present. Return only the updated methods, no imports.",
+      "spans": [
+        [
+          235,
+          243
+        ],
+        [
+          372,
+          395
+        ]
+      ],
+      "source": [
+        "androidx/androidx",
+        "car/app/app/src/main/java/androidx/car/app/model/Action.java",
+        "dfba882dc7bd28aa4e7febb9c51b9a62fdfb14d0",
+        "b3f98a57c3a193f8a0b6677be180511c9085f6e5"
+      ],
+      "sha256": [
+        "579181f6e9602d098c73519fab3843e69e330cfd0caca9bf4759391eea7ba5fa",
+        "4d68cd00544afd39775fb31ac0f9201b7418a31768c8ffeb14c34c808296f5a0"
+      ],
+      "relation": {
+        "hash_icon": "neutral",
+        "hash_color": "neutral",
+        "hash_flags": "neutral",
+        "equals_color": "neutral",
+        "listener_presence": "neutral",
+        "scope": "neutral"
+      },
+      "parent": {
+        "hash_icon": false,
+        "hash_color": false,
+        "hash_flags": false,
+        "equals_color": false,
+        "listener_presence": true,
+        "scope": true
+      },
+      "target": {
+        "hash_icon": true,
+        "hash_color": true,
+        "hash_flags": true,
+        "equals_color": true,
+        "listener_presence": true,
+        "scope": true
+      },
+      "requests": {
+        "none": "2c536b8c3a60576fcf041cda47ebd7765f143da320169adae2b4d8ccae476440",
+        "review": "4e36c1e71e86b0d144312c723d9ac48a78cc05fcd9db31333a8b329a3c79a7db",
+        "tsumugi": "02e2700e738f82588abdac809361ce32c3e91afcc84b446dfc433740cf2a4690"
+      }
+    }
+  }
+}

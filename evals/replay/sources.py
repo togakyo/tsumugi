@@ -13,6 +13,11 @@ SOURCES = {
              '13c309f1101dc86ca0138f239d45cb009d0e898d', '0ed778835d34bc1f39d2c6cdbc0c1709f6bcfd61'),
     'slug': ('django/django', 'django/utils/text.py',
              '3111b434e76e68a0c1bdb0e3f0c599b249b173ad', '0382ecfe020b4c51b4c01e4e9a21892771e66941'),
+    # history-02, held out: never shown to a model in history-01.
+    'media_row': ('androidx/androidx', 'car/app/app/src/main/java/androidx/car/app/model/Action.java',
+                  'b81ad580a3eefeaa7e6e672d9dc3339e6743c539', 'da8af5481048e3dbfacea013bc0e5a2391609e9d'),
+    'equality': ('androidx/androidx', 'car/app/app/src/main/java/androidx/car/app/model/Action.java',
+                 'dfba882dc7bd28aa4e7febb9c51b9a62fdfb14d0', 'b3f98a57c3a193f8a0b6677be180511c9085f6e5'),
 }
 
 
