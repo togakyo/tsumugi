@@ -210,6 +210,64 @@ def placement_results():
         yield arm, len(group), {k: sum(row['checks'][k] for row in group) for k in checks}
 
 
+def domain_results(data=None):
+    plan = ROOT / 'evals/replay/history-06.json'
+    frozen = json.loads(plan.read_text())
+    if data is None:
+        data = json.loads((ROOT / 'docs/history-06-evidence.json').read_text())
+    order = [cell for schedule in frozen['schedule'].values() for cell in schedule]
+    if (set(data) != {'plan', 'trials'} or len(data['trials']) != len(order)
+            or data['plan'] != hashlib.sha256(plan.read_text().encode()).hexdigest()):
+        raise ValueError('Invalid domain study')
+    scores = {}
+    for cell, row in zip(order, data['trials']):
+        repeat, case, arm = cell
+        spec = frozen['cases'][case]
+        if (set(row) != {'repeat', 'case', 'arm', 'cost', 'models', 'request', 'response', 'checks'}
+                or [row['repeat'], row['case'], row['arm']] != cell
+                or row['request'] != spec['requests'][arm] or frozen['model'] not in row['models']
+                or not re.fullmatch('[a-f0-9]{64}', row['response'])
+                or set(row['checks']) != set(spec['references']['target'])
+                or any(type(value) is not bool for value in row['checks'].values())):
+            raise ValueError('Invalid domain trial')
+        checks = row['checks']
+        totals = scores.setdefault(case, {}).setdefault(arm, dict(structural=0, complete=0, total=0))
+        totals['total'] += 1
+        totals['complete'] += all(checks.values())
+        totals['structural'] += all(v for k, v in checks.items() if k != 'format')
+        for k, v in checks.items():
+            totals[k] = totals.get(k, 0) + v
+    decisions = {}
+    for domain, schedule in frozen['schedule'].items():
+        case, control = dict.fromkeys(cell[1] for cell in schedule)
+        losses = [f'{c}/{k}' for c in (case, control) for k, v in scores[c]['generic'].items()
+                  if k != 'complete' and scores[c]['matched'][k] < v]
+        gain = scores[case]['matched']['structural'] > scores[case]['generic']['structural']
+        decisions[domain] = dict(improved=gain and not losses, losses=losses)
+    return scores, decisions
+
+
+def widget_results():
+    data = json.loads((ROOT / 'docs/history-06-evidence.json').read_text())
+    reviewed = json.loads((ROOT / 'docs/history-06-widget.json').read_text())
+    rows = [row for row in data['trials'] if row['case'] == 'widget']
+    if len(rows) != len(reviewed) or len(reviewed) != 6:
+        raise ValueError('Incomplete widget review')
+    names = {'NoteWidget' + color + suffix for color in ('Light', 'Dark')
+             for suffix in ('', 'ConfigureActivity')}
+    totals = {'if': 0, 'ternary': 0, 'other': 0}
+    for trial, record in zip(rows, reviewed):
+        if (set(record) != {'response', 'repeat', 'arm', 'forms'}
+                or any(record[k] != trial[k] for k in ('response', 'repeat', 'arm'))
+                or set(record['forms']) != names):
+            raise ValueError('Widget review mismatch')
+        for form in record['forms'].values():
+            if form not in totals:
+                raise ValueError('Unexpected widget form')
+            totals[form] += 1
+    return totals
+
+
 if __name__ == '__main__':
     for case, phase, passed, total in published():
         print(f'{case:6} {phase:7} {passed}/{total}')
@@ -228,3 +286,11 @@ if __name__ == '__main__':
         print('history-04', cli, result, *losses)
     for arm, total, scores in placement_results():
         print('history-05', arm, *(f'{k} {v}/{total}' for k, v in scores.items()))
+    scores, decisions = domain_results()
+    for case, conditions in scores.items():
+        for arm, counts in conditions.items():
+            print(f"history-06 {case} {arm} structural {counts['structural']}/{counts['total']} "
+                  f"format {counts['format']}/{counts['total']} complete {counts['complete']}/{counts['total']}")
+    for domain, decision in decisions.items():
+        print('history-06', domain, 'improved' if decision['improved'] else 'no advantage', *decision['losses'])
+    print('history-06 post-hoc widget fragments', widget_results())

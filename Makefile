@@ -71,3 +71,14 @@ pairs:
 
 placement-run placement-report:
 	PYTHONPATH=src $(PY) evals/replay/history05.py $(@:placement-%=%) "$(RUN)"
+
+.PHONY: domains-fetch domains-auto domains-notes domains-report
+domains-fetch:
+	$(PY) evals/replay/inputs06.py
+
+domains-auto domains-notes domains-report:
+	PYTHONPATH=src $(PY) evals/replay/history06.py $(@:domains-%=%) "$(RUN)"
+
+.PHONY: domains-review
+domains-review:
+	PYTHONPATH=src $(PY) evals/replay/widget_review.py "$(RUN)"

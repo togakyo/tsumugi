@@ -1,0 +1,68 @@
+[
+  {
+    "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+    "repeat": 1,
+    "arm": "none",
+    "forms": {
+      "NoteWidgetLight": "ternary",
+      "NoteWidgetLightConfigureActivity": "ternary",
+      "NoteWidgetDark": "ternary",
+      "NoteWidgetDarkConfigureActivity": "ternary"
+    }
+  },
+  {
+    "response": "8812b84c4b7dfaf70c642c840ea72f70586b765ce414fbd6ce56b3d8e4c68f0c",
+    "repeat": 1,
+    "arm": "generic",
+    "forms": {
+      "NoteWidgetLight": "if",
+      "NoteWidgetLightConfigureActivity": "if",
+      "NoteWidgetDark": "if",
+      "NoteWidgetDarkConfigureActivity": "if"
+    }
+  },
+  {
+    "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+    "repeat": 1,
+    "arm": "matched",
+    "forms": {
+      "NoteWidgetLight": "ternary",
+      "NoteWidgetLightConfigureActivity": "ternary",
+      "NoteWidgetDark": "ternary",
+      "NoteWidgetDarkConfigureActivity": "ternary"
+    }
+  },
+  {
+    "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+    "repeat": 2,
+    "arm": "matched",
+    "forms": {
+      "NoteWidgetLight": "ternary",
+      "NoteWidgetLightConfigureActivity": "ternary",
+      "NoteWidgetDark": "ternary",
+      "NoteWidgetDarkConfigureActivity": "ternary"
+    }
+  },
+  {
+    "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+    "repeat": 2,
+    "arm": "generic",
+    "forms": {
+      "NoteWidgetLight": "ternary",
+      "NoteWidgetLightConfigureActivity": "ternary",
+      "NoteWidgetDark": "ternary",
+      "NoteWidgetDarkConfigureActivity": "ternary"
+    }
+  },
+  {
+    "response": "3f3cf8f6337b782ad5d7a0700f9fe8bfd96b9a918290c865ca9e66573423d764",
+    "repeat": 2,
+    "arm": "none",
+    "forms": {
+      "NoteWidgetLight": "ternary",
+      "NoteWidgetLightConfigureActivity": "ternary",
+      "NoteWidgetDark": "ternary",
+      "NoteWidgetDarkConfigureActivity": "ternary"
+    }
+  }
+]

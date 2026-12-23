@@ -76,3 +76,20 @@ Each live target starts 12 fresh sessions, 180 seconds per session. Claude Code 
 Run `make pairs` for the community examples and `make evidence` for the public counts. Neither needs source downloads. For history-05, `make transfer-fetch` retrieves the pinned inputs. With fresh quota approval, `make placement-run RUN=replica05` starts 12 Claude Code sessions at $0.30 maximum each. `make placement-report RUN=replica05` rescores the saved responses locally. Never publish the raw answers.
 
 For actual history-03 or history-04 generation or private rescoring, use a checkout of `1108874` with the matching detector hash. Later whitespace changes intentionally trigger those studies' source guards. Current offline mock tests independently require the same historical hits and prompt digests for history-04.
+
+## history-06 domains
+
+[Protocol and results](../docs/history-06.md) · [Source hashes](replay/history-06-sources.json) · [Plan](replay/history-06.json)
+
+Use `make evidence` to validate and aggregate the reviewed public records without source files or credentials. For full offline adapter and mutation tests, first run `make domains-fetch` once with network access. It downloads 26 pinned files over HTTPS and verifies their hashes. Run `make eval` afterward. No upstream build or generated code is run.
+
+With fresh approval for 24 sessions and up to $7.20, choose a new identifier. Each of the first two targets runs a separate 12-session Claude Code batch, $0.30 maximum per session, 180 seconds each. The last two targets are offline.
+
+```sh
+make domains-auto RUN=replica06
+make domains-notes RUN=replica06
+make domains-report RUN=replica06
+make domains-review RUN=replica06
+```
+
+A live batch refuses an existing domain directory and stops on a CLI or provenance failure. Do not replace partial runs. Check remaining budget before starting a new batch. Keep answers under ignored `evals/results/`. Inspect only the derived `evidence.json` and `widget-review.json` for publication. The latter is a separate follow-up and must never replace the original scores. Reproduce the frozen run from its corresponding revision.

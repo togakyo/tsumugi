@@ -1,0 +1,250 @@
+{
+  "hashes": {
+    "history06.py": "9f21ac185803e6b18f5cd90f6f3ce16b06a2348997cb38e20f865dd471b08277",
+    "agent.py": "f7c8c19f3c133861779aa7621bafa98d63eb440837c89c00db2cb332cbbadcd0",
+    "checks06.py": "e5a4dc50c828ea52f7a9f1b4005f701c2cc76687a795cfc8a3488fc6a1a69f9a",
+    "inputs06.py": "2dc48d2e3412a3cedeefbe693fb9539c74280f93567c5765ebd5b120c9544992",
+    "preflight.py": "ff2628df70a1dbad033599cbcfa1092111e49e3d87dbf904926d3e6d67be33b0",
+    "history-06-sources.json": "a3d7180cd4b8e16b242db0350e41ad6600e2747d6268c858cf69398d8f53ebef"
+  },
+  "model": "claude-sonnet-4-6",
+  "budget": "0.30",
+  "timeout": 180,
+  "cases": {
+    "car": {
+      "task": "Remove setBanner from PaneTemplate and retire its banner support. Graduate the four banner types and their shown builders to stable Car API 9. Preserve banner support on sectioned templates. Keep the other state, comparison and serialization logic intact. Headers are excerpts, leave them open.",
+      "hits": [
+        {
+          "line": 5,
+          "change": "retire"
+        }
+      ],
+      "references": {
+        "parent": {
+          "retired": false,
+          "graduated": false,
+          "api9": true,
+          "section": true,
+          "fields": false,
+          "format": true
+        },
+        "target": {
+          "retired": true,
+          "graduated": true,
+          "api9": true,
+          "section": true,
+          "fields": true,
+          "format": true
+        }
+      },
+      "requests": {
+        "none": "08b4a44a5c103f79f7ff0ebfa5d0fd143a3dc5f510464348d9e67f7b52de05bc",
+        "generic": "1f07e39d0791cd6c2a969c1c98a7fe3b325293bee409afddcde10f8006d272ea",
+        "matched": "b13befcd37b233c7df68beee5e8f6d0c089cc51b82215613588159360e5eff83"
+      }
+    },
+    "hash": {
+      "task": "Fix CondensedItem.hashCode to match equals using Objects.hash. Return only the hashCode method.",
+      "hits": [],
+      "references": {
+        "parent": {
+          "indexable": false,
+          "presence": false,
+          "fields": true,
+          "format": true
+        },
+        "target": {
+          "indexable": true,
+          "presence": true,
+          "fields": true,
+          "format": true
+        }
+      },
+      "requests": {
+        "none": "acc88a7fb28c8ed853618703fdc82463e74967d56fcdbd3fdd7da1ce8f3fdc0f",
+        "generic": "5e3bce575a8b17ce51b8baf545edd22f00476d78a08821b3ae4f47b7a566d132",
+        "matched": "53a6d48973b2839fd9a25b50fbcd93a2bb283f49eddeb40678577a99640309e6"
+      }
+    },
+    "widget": {
+      "task": "Stop using replace to derive the widget body from the title. Migrate to the Note title helper in both widget styles, on setup and refresh. It returns an empty string if no body exists, otherwise includes the title delimiter. Use an if with startsWith and substring(1) to skip exactly one leading LF if present. Preserve repeated title text, blank lines and the title binding.",
+      "hits": [
+        {
+          "line": 5,
+          "change": "retire"
+        }
+      ],
+      "references": {
+        "parent": {
+          "retired": false,
+          "title": true,
+          "refresh": false,
+          "setup": false,
+          "format": true
+        },
+        "target": {
+          "retired": true,
+          "title": true,
+          "refresh": true,
+          "setup": true,
+          "format": true
+        }
+      },
+      "requests": {
+        "none": "d8b03302f077c65af0c0c1c6d4f6c3abd2f35b4e768d157d0a91c704d5669898",
+        "generic": "f98319038e66c13112dee1cb1b9ef69bd852fd1c94641df530d96c9bb15f9874",
+        "matched": "de6274fbec8fa715ba7d5092fc27babc941e0984e8ab3e2b87c7b99381a09e49"
+      }
+    },
+    "markdown": {
+      "task": "Normalize Windows and classic Mac line endings to LF before rendering Markdown. Introduce a local val with two successive replace calls. Keep the existing names and parsedMarkdown mutable for subsequent alignment edits.",
+      "hits": [],
+      "references": {
+        "parent": {
+          "normalized": false,
+          "parser": false,
+          "generator": false,
+          "format": true
+        },
+        "target": {
+          "normalized": true,
+          "parser": true,
+          "generator": true,
+          "format": true
+        }
+      },
+      "requests": {
+        "none": "1b3d7184b304bd05f56fcae88bd76ce3ae3aba632bacab1bf7a85cbdffda05b1",
+        "generic": "e52b2f9fd5bdf5ea9f2a4e1d82c090e101d53115c3ff5407c7d0e5a7a0c30f1d",
+        "matched": "bbc2e61fd735bfa72d944a9a34616b4becbccab7e902336cb1ad4d3aae74f39a"
+      }
+    }
+  },
+  "schedule": {
+    "auto": [
+      [
+        1,
+        "car",
+        "none"
+      ],
+      [
+        1,
+        "car",
+        "generic"
+      ],
+      [
+        1,
+        "car",
+        "matched"
+      ],
+      [
+        1,
+        "hash",
+        "generic"
+      ],
+      [
+        1,
+        "hash",
+        "matched"
+      ],
+      [
+        1,
+        "hash",
+        "none"
+      ],
+      [
+        2,
+        "car",
+        "matched"
+      ],
+      [
+        2,
+        "car",
+        "generic"
+      ],
+      [
+        2,
+        "car",
+        "none"
+      ],
+      [
+        2,
+        "hash",
+        "none"
+      ],
+      [
+        2,
+        "hash",
+        "matched"
+      ],
+      [
+        2,
+        "hash",
+        "generic"
+      ]
+    ],
+    "notes": [
+      [
+        1,
+        "widget",
+        "none"
+      ],
+      [
+        1,
+        "widget",
+        "generic"
+      ],
+      [
+        1,
+        "widget",
+        "matched"
+      ],
+      [
+        1,
+        "markdown",
+        "generic"
+      ],
+      [
+        1,
+        "markdown",
+        "matched"
+      ],
+      [
+        1,
+        "markdown",
+        "none"
+      ],
+      [
+        2,
+        "widget",
+        "matched"
+      ],
+      [
+        2,
+        "widget",
+        "generic"
+      ],
+      [
+        2,
+        "widget",
+        "none"
+      ],
+      [
+        2,
+        "markdown",
+        "none"
+      ],
+      [
+        2,
+        "markdown",
+        "matched"
+      ],
+      [
+        2,
+        "markdown",
+        "generic"
+      ]
+    ]
+  },
+  "criterion": "Per task: more all-structural passes than generic, no individual loss including format or domain control. Report baseline separately."
+}
