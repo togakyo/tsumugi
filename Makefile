@@ -40,6 +40,16 @@ heldout-plan:
 heldout-run heldout-report:
 	PYTHONPATH=src $(PY) evals/replay/heldout.py $(@:heldout-%=%) "$(RUN)"
 
+.PHONY: stale-sample stale-plan stale-run stale-report
+stale-sample:
+	$(PY) evals/stale/sample.py
+
+stale-plan:
+	PYTHONPATH=src $(PY) evals/stale/stale01.py plan
+
+stale-run stale-report:
+	PYTHONPATH=src $(PY) evals/stale/stale01.py $(@:stale-%=%) "$(RUN)"
+
 .PHONY: evidence
 evidence:
 	$(PY) evals/evidence.py

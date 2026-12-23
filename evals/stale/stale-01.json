@@ -1,0 +1,351 @@
+{
+  "run": "stale-01",
+  "frozen": "2026-12-23",
+  "questions": {
+    "q1_precision": "Of the rules tsumugi audit flags as naming removed code, how many really tell agents to use code that is gone?",
+    "q2_misses": "When maintainers removed a rule line naming code that had left the project after the line was written, did the check flag it on the commit before their fix?",
+    "q3_runtime": "How long does tsumugi audit take on each repository at the frozen commit?"
+  },
+  "sample": {
+    "selected": "2026-12-23",
+    "attempts": [
+      "2026-12-23: 10 pages of 30 per query gave 594 repositories, 17 passing the metadata criteria and 12 with rules old enough, short of 20 plus 10 reserves. Before any clone or audit, the pool was widened to the API maximum (10 pages of 100). Criteria, seed and sizes unchanged; the first list was discarded."
+    ],
+    "queries": [
+      "filename:AGENTS.md path:/",
+      "filename:CLAUDE.md path:/"
+    ],
+    "pages_per_query": 10,
+    "per_page": 100,
+    "criteria": {
+      "fork": false,
+      "archived": false,
+      "template": false,
+      "license_required": true,
+      "max_disk_kb": 50000,
+      "min_stars": 100,
+      "pushed_within_days": 90,
+      "min_commits": 300,
+      "rule_age_days": 180
+    },
+    "seed": 20261223,
+    "sample_size": 20,
+    "reserves": 10,
+    "counts": {
+      "search_pages": 20,
+      "pool": 1960,
+      "excluded_own_or_design": 0,
+      "with_metadata": 1960,
+      "passed_metadata": 23,
+      "age_checked": 23,
+      "rule_too_new": 6,
+      "chosen": 17
+    },
+    "repos": [
+      {
+        "repo": "apache/spark-kubernetes-operator",
+        "branch": "main",
+        "sha": "215d180e4ed0d7de14f6c811484001e2b8ecf8cd",
+        "stars": 333,
+        "disk_kb": 3703,
+        "license": "Apache-2.0",
+        "commits": 960,
+        "rules": [
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        "rule_since": "2026-05-29"
+      },
+      {
+        "repo": "samanhappy/mcphub",
+        "branch": "main",
+        "sha": "092753825ad49703c68b945cc710334b5fd81063",
+        "stars": 2935,
+        "disk_kb": 21106,
+        "license": "Apache-2.0",
+        "commits": 1350,
+        "rules": [
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        "rule_since": "2025-10-26"
+      },
+      {
+        "repo": "dwebagents/AgentPipe",
+        "branch": "main",
+        "sha": "2a0de94071a87148da7934243c7d34053de789b0",
+        "stars": 205,
+        "disk_kb": 3334,
+        "license": "MIT",
+        "commits": 470,
+        "rules": [
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        "rule_since": "2026-06-16"
+      },
+      {
+        "repo": "msrbuilds/elementor-mcp",
+        "branch": "main",
+        "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+        "stars": 784,
+        "disk_kb": 11316,
+        "license": "GPL-2.0",
+        "commits": 1919,
+        "rules": [
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        "rule_since": "2026-02-27"
+      },
+      {
+        "repo": "paritytech/revive",
+        "branch": "main",
+        "sha": "7c5211cbf81eed1e0944e8ab32ab8e949791eeef",
+        "stars": 105,
+        "disk_kb": 32645,
+        "license": "Apache-2.0",
+        "commits": 672,
+        "rules": [
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        "rule_since": "2026-01-12"
+      },
+      {
+        "repo": "gogpu/gg",
+        "branch": "main",
+        "sha": "50d231b204ae8ba7c33313f9e5b815cc2cc76705",
+        "stars": 174,
+        "disk_kb": 11668,
+        "license": "MIT",
+        "commits": 624,
+        "rules": [
+          "AGENTS.md"
+        ],
+        "rule_since": "2026-06-17"
+      },
+      {
+        "repo": "apache/reqsign",
+        "branch": "main",
+        "sha": "1eaa23113548aa2b2efdc3019453130c2f6803f1",
+        "stars": 183,
+        "disk_kb": 23482,
+        "license": "Apache-2.0",
+        "commits": 759,
+        "rules": [
+          "AGENTS.md"
+        ],
+        "rule_since": "2026-03-18"
+      },
+      {
+        "repo": "nekename/OpenDeck",
+        "branch": "main",
+        "sha": "285ff45ca8ef6c29e9b03c5cb471232b5ac6db98",
+        "stars": 2596,
+        "disk_kb": 20780,
+        "license": "GPL-3.0",
+        "commits": 563,
+        "rules": [
+          "AGENTS.md"
+        ],
+        "rule_since": "2025-12-04"
+      },
+      {
+        "repo": "marcobambini/gravity",
+        "branch": "master",
+        "sha": "fd28a7383e996c083b85774c3858d7ab4d6b3070",
+        "stars": 4601,
+        "disk_kb": 2973,
+        "license": "MIT",
+        "commits": 826,
+        "rules": [
+          "CLAUDE.md"
+        ],
+        "rule_since": "2026-02-23"
+      },
+      {
+        "repo": "xxraincandyxx/Amadeus",
+        "branch": "master",
+        "sha": "50e61cbdacac85d5afb2ad646d57bc4e6b89ab83",
+        "stars": 155,
+        "disk_kb": 5436,
+        "license": "MIT",
+        "commits": 746,
+        "rules": [
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        "rule_since": "2026-02-10"
+      },
+      {
+        "repo": "vllm-project/agentic-api",
+        "branch": "main",
+        "sha": "81d207e1b7df3263f5aab79096edbda12a2328a9",
+        "stars": 393,
+        "disk_kb": 30848,
+        "license": "Apache-2.0",
+        "commits": 390,
+        "rules": [
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        "rule_since": "2026-03-24"
+      },
+      {
+        "repo": "NaverPayDev/pie",
+        "branch": "main",
+        "sha": "81d1ac6c1824cb30f2b6047c54b2bedb5604259d",
+        "stars": 115,
+        "disk_kb": 13090,
+        "license": "MIT",
+        "commits": 564,
+        "rules": [
+          "CLAUDE.md"
+        ],
+        "rule_since": "2026-05-11"
+      },
+      {
+        "repo": "yelog/antdv-next-admin",
+        "branch": "main",
+        "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+        "stars": 117,
+        "disk_kb": 4938,
+        "license": "MIT",
+        "commits": 379,
+        "rules": [
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        "rule_since": "2026-02-09"
+      },
+      {
+        "repo": "Automattic/simplenote-android",
+        "branch": "trunk",
+        "sha": "2e064cd844526325e9553cf3cb3c333574442b08",
+        "stars": 1922,
+        "disk_kb": 12071,
+        "license": "GPL-2.0",
+        "commits": 5468,
+        "rules": [
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        "rule_since": "2026-02-20"
+      },
+      {
+        "repo": "semos-labs/attyx",
+        "branch": "main",
+        "sha": "b0e9282dca39a0d7feb417e4f7d5fa628c77da3d",
+        "stars": 248,
+        "disk_kb": 22660,
+        "license": "MIT",
+        "commits": 569,
+        "rules": [
+          "CLAUDE.md"
+        ],
+        "rule_since": "2026-02-23"
+      },
+      {
+        "repo": "symfony/ai",
+        "branch": "main",
+        "sha": "a31c1f6565cd0e74d15b8c199db1fee927c32728",
+        "stars": 1259,
+        "disk_kb": 34434,
+        "license": "MIT",
+        "commits": 4882,
+        "rules": [
+          "AGENTS.md"
+        ],
+        "rule_since": "2025-09-08"
+      },
+      {
+        "repo": "yanyiwu/nodejieba",
+        "branch": "master",
+        "sha": "99a3e8147237b983c9068213405a8f0edb340421",
+        "stars": 3233,
+        "disk_kb": 4866,
+        "license": "MIT",
+        "commits": 478,
+        "rules": [
+          "AGENTS.md"
+        ],
+        "rule_since": "2026-04-18"
+      }
+    ]
+  },
+  "sample_sha256": "0014d41b2a1790a531e8e0b5b2409629bb53445b6f23a71e404bf5629b3994ba",
+  "detector_sha256": {
+    "src/tsumugi/audit.py": "511d5f7b9921edaa4d6137b6d234be2a35754d83bd8d3554dfb862055c68da20",
+    "src/tsumugi/insights.py": "34bdfdeacefea9a71316fe7e8f907700d288567f50706956fe2b02cf59796502",
+    "src/tsumugi/inventory.py": "cbe43127cde25184275f3dfcbc8e99e715693ca2f6f6cdf3e636db34e08e0bb5",
+    "src/tsumugi/policy.py": "3b94c3f534495a0e09be002f5d205d881a0fde57ace5e7255d58365ae9a96161",
+    "src/tsumugi/textutil.py": "83d40de88ef16251c4d16a16f768c0ff17a724f3c04c05de7bc55212a539f0a8"
+  },
+  "detector_settings": {
+    "name_limit": 200,
+    "name_history": 2000,
+    "not_code": [
+      "*.md",
+      "*.mdx",
+      "*.markdown",
+      "*.rst",
+      "*.adoc",
+      ".tsumugi"
+    ]
+  },
+  "runner_sha256": "48861f6a394348165883edf309a5372c0ba78a6a8e91de8d516617f531250289",
+  "procedure": {
+    "origin": "https://github.com/{repo}.git",
+    "fix_window": 2000,
+    "fix_cap": 30,
+    "label_cap": {
+      "findings": 100,
+      "candidates": 150
+    },
+    "seed": 20261223,
+    "rule_paths": [
+      "AGENTS.md",
+      "CLAUDE.md",
+      ".claude/CLAUDE.md",
+      "GEMINI.md",
+      ".github/copilot-instructions.md",
+      ":(glob).github/instructions/**/*.instructions.md",
+      ":(glob).claude/rules/**/*.md",
+      ":(glob).github/skills/*/SKILL.md",
+      ":(glob).claude/skills/*/SKILL.md",
+      ":(glob).agents/skills/*/SKILL.md",
+      ":(glob).github/prompts/*.prompt.md"
+    ],
+    "word": "(?<![A-Za-z0-9_])[A-Za-z_][A-Za-z0-9_]{3,}(?![A-Za-z0-9_])",
+    "unavailable_limit": 5
+  },
+  "labels": {
+    "findings": {
+      "stale": "The line tells agents to use, follow or rely on the named code, and the removing commit took that code away (deleted or renamed) without keeping the name.",
+      "not_code": "The rule does not use the name as code of this project: prose, a product, a person, a tool.",
+      "negated": "The line forbids, deprecates or replaces the name, so its absence is expected.",
+      "still_exists": "The code still exists where the check does not look (documentation, generated, ignored, another repository, another spelling) and the rule is still right.",
+      "other": "None of the above. The note says why."
+    },
+    "candidates": {
+      "confirmed": "The removed rule text told agents to use this code, and the code was gone before the fix.",
+      "rejected": "Rewording, a prohibition, prose, or a word that is not this code."
+    }
+  },
+  "miss_reasons": {
+    "not_rule_line": "The word was in a heading, comment, code block or table row, which the check does not read.",
+    "negated_line": "The whole line was a prohibition.",
+    "shape": "The extractor did not read the word as a code name.",
+    "negated": "The extractor read it, but the negation filter dropped it.",
+    "window": "The code left more than the searched number of commits before.",
+    "presence": "Extracted and in the window, yet not flagged (presence or history lookup)."
+  },
+  "rules": [
+    "The sample is the first sample_size available repositories of sample.json, in order. An unavailable repository (gone, private, or the frozen commit missing) is replaced by the next reserve and recorded.",
+    "No model is called. Clones are untrusted data: only git reads them; nothing in them is executed.",
+    "Labels are written after the run, before the report, by one labeller who can see the detector output. Each label has a short note, and the evidence links every commit so a second reader can check it.",
+    "A detector or runner change after the run makes a new experiment (stale-02) with a new sample. stale-01 results are never rewritten.",
+    "Raw clones and results stay in ignored evals/results. The published evidence names repositories, commits, files, lines, names and labels, not rule text."
+  ]
+}

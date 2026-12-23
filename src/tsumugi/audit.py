@@ -270,9 +270,10 @@ def _shaped(token: str, call: bool) -> bool:
                                     or re.match(r"[A-Z][a-z0-9]+[A-Z][a-z0-9]", token) or call)
 
 
-def names(line: str) -> list[tuple[str, str]]:
+def names(line: str, negation: bool = True) -> list[tuple[str, str]]:
     """(name, extended regex) for the code a rule line tells agents to use, in order. Single identifiers in
-    backticks count whatever their shape. Paths, URLs and names the line forbids or replaces are left out."""
+    backticks count whatever their shape. Paths, URLs and, unless negation is False, names the line forbids or
+    replaces are left out."""
     masked = _URLISH.sub(lambda m: " " * len(m.group()), line)
     masked = _PATHISH.sub(lambda m: " " * len(m.group()), masked)
     found = []
@@ -288,7 +289,7 @@ def names(line: str) -> list[tuple[str, str]]:
     for i, (start, end, name) in enumerate(found):
         before = _CLAUSE.split(line[found[i - 1][1] if i else 0:start])[-1].split()[-4:]
         after = _CLAUSE.split(line[end:found[i + 1][0] if i + 1 < len(found) else len(line)])[0]
-        if _NEGATED_BEFORE.search(" ".join(before)) or _NEGATED_AFTER.search(after):
+        if negation and (_NEGATED_BEFORE.search(" ".join(before)) or _NEGATED_AFTER.search(after)):
             continue
         out.append((name, _PLACEHOLDER.sub("[A-Za-z0-9_]+", name)))
     return out

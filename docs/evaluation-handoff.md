@@ -34,8 +34,9 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 
 1. Done. Reproduced offline before changing tsumugi. With history-01's rules and the factory removed, `tsumugi audit` printed "No problems found". `StaleNameTest` in `tests/test_audit.py` is a synthetic copy. `evals/test_stale.py` replays the pinned Action.java versions with the published guidance and is skipped when the sources are not cached.
 2. Done. The audit reads code-shaped names from rule lines: snake and CONSTANT case, camelCase, two humps, calls, single words in backticks and patterns such as `create<Name>ActionBuilder`. A name is flagged when no file outside the documentation contains it and a commit among the last 2,000 removed it. Names history never had, and names the line forbids or replaces, are not judged. The finding names the removing commit. It counts as an outdated reference in today's improvements, and the dashboard shows it under Diagnostics.
-3. Next. Freeze a held-out evaluation before running the check on it. Use public repositories that ship agent rule files, with their Git history. Fix the selection rule, the commits and the labelling instructions first. Label each flagged rule by hand and look for misses in rule and code diffs. Report precision, misses and runtime. No model call is needed.
-4. Open. Withdrawn conventions without a code name need another signal. One candidate is a review comment or task that contradicts an approved rule. Design it only after the held-out check.
+3. Frozen, not run. [stale-01](../evals/stale/README.md) holds the plan, frozen before any clone or audit ([stale-01.json](../evals/stale/stale-01.json)). The 17 public repositories with a root AGENTS.md or CLAUDE.md were chosen from metadata only ([sample.json](../evals/stale/sample.json)). Q1 labels every finding to measure precision. Q2 counts misses. A maintainer fix removes a rule line containing a word that was in the code when the line was written and was gone before the fix. Q3 records runtime. Labels, miss reasons, hashes and stop rules are in the plan. Run and report stop if the detector, runner or sample changed. `make eval` does not check the detector, so tsumugi can keep changing.
+4. Next. Run stale-01 from the commit that froze it: `make stale-run RUN=stale01` clones about 260 MB and calls no model. Label `labels.json` with a note for each label. Then `make stale-report RUN=stale01`. Publish a reviewed summary without rule text, and update this file, the roadmap and both READMEs.
+5. Open. Withdrawn conventions without a code name need another signal. One candidate is a review comment or task that contradicts an approved rule. Design it only after the held-out check.
 
 ## Previous experiment · history-02
 
@@ -47,13 +48,13 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 
 ## 引き継ぎルール
 
-次の担当は、まず上の4コマンドで手元の状態と公開記録を確認します。次の課題は、未使用の AndroidX の変更に以前のレビュー内容が応用できるかです。history-02 は実行済みです（[結果](history-02.md)）。正しい指示に上積みはなく、上流が撤回した規約では悪化しました。古くなった規則が残る失敗はオフラインで再現し、`tsumugi audit` が規則の名指しするコードが消えたことを指摘するようにしました。次は、この検出を未使用の公開リポジトリで確かめる評価を、実行前に固定します。履歴評価は Claude Code 専用です。
+次の担当は、まず上の4コマンドで手元の状態と公開記録を確認します。次の課題は、未使用の AndroidX の変更に以前のレビュー内容が応用できるかです。history-02 は実行済みです（[結果](history-02.md)）。正しい指示に上積みはなく、上流が撤回した規約では悪化しました。古くなった規則が残る失敗はオフラインで再現し、`tsumugi audit` が規則の名指しするコードが消えたことを指摘するようにしました。この検出を未使用の公開リポジトリ17件で確かめる評価（stale-01）を、実行前に凍結しました。次はその実行・判定・公開です。履歴評価は Claude Code 専用です。
 
 作業を終えるときは、次の欄を更新し、完了した実験は上の表に追記します。公開リンクの確認、機密情報の除外、未解決事項の明記を行います。モデル実行・外部公開の権限はその回の依頼で確認します。
 
 | Field | Latest handoff |
 |---|---|
-| Last completed | Stale-name check in `tsumugi audit`, 2026-12-23. Reproduced offline first, then replayed on the pinned AndroidX history |
-| Blocker | None for offline work. Fetching public repositories needs network; any live model run needs the user's approval for quota |
-| Next change | Freeze a held-out evaluation of the stale-name check on public repositories with agent rule files and history: selection rule, commits and labels first, then run once and report precision, misses and runtime |
+| Last completed | stale-01 plan frozen, 2026-12-23: 17 public repositories, labels and stop rules fixed before any clone or audit |
+| Blocker | The run clones public repositories (network, about 260 MB): confirm with the user first. Any live model run needs approval for quota |
+| Next change | Run stale-01 once (`make stale-run RUN=stale01`, network, no model), label findings and candidates with notes, report, and publish without rule text |
 | Resume prompt | Read docs/evaluation-handoff.md, run the offline checks, and implement the next change. Report evidence and remaining limitations. |

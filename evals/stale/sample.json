@@ -1,0 +1,268 @@
+{
+  "selected": "2026-12-23",
+  "attempts": [
+    "2026-12-23: 10 pages of 30 per query gave 594 repositories, 17 passing the metadata criteria and 12 with rules old enough, short of 20 plus 10 reserves. Before any clone or audit, the pool was widened to the API maximum (10 pages of 100). Criteria, seed and sizes unchanged; the first list was discarded."
+  ],
+  "queries": [
+    "filename:AGENTS.md path:/",
+    "filename:CLAUDE.md path:/"
+  ],
+  "pages_per_query": 10,
+  "per_page": 100,
+  "criteria": {
+    "fork": false,
+    "archived": false,
+    "template": false,
+    "license_required": true,
+    "max_disk_kb": 50000,
+    "min_stars": 100,
+    "pushed_within_days": 90,
+    "min_commits": 300,
+    "rule_age_days": 180
+  },
+  "seed": 20261223,
+  "sample_size": 20,
+  "reserves": 10,
+  "counts": {
+    "search_pages": 20,
+    "pool": 1960,
+    "excluded_own_or_design": 0,
+    "with_metadata": 1960,
+    "passed_metadata": 23,
+    "age_checked": 23,
+    "rule_too_new": 6,
+    "chosen": 17
+  },
+  "repos": [
+    {
+      "repo": "apache/spark-kubernetes-operator",
+      "branch": "main",
+      "sha": "215d180e4ed0d7de14f6c811484001e2b8ecf8cd",
+      "stars": 333,
+      "disk_kb": 3703,
+      "license": "Apache-2.0",
+      "commits": 960,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-05-29"
+    },
+    {
+      "repo": "samanhappy/mcphub",
+      "branch": "main",
+      "sha": "092753825ad49703c68b945cc710334b5fd81063",
+      "stars": 2935,
+      "disk_kb": 21106,
+      "license": "Apache-2.0",
+      "commits": 1350,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-10-26"
+    },
+    {
+      "repo": "dwebagents/AgentPipe",
+      "branch": "main",
+      "sha": "2a0de94071a87148da7934243c7d34053de789b0",
+      "stars": 205,
+      "disk_kb": 3334,
+      "license": "MIT",
+      "commits": 470,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-06-16"
+    },
+    {
+      "repo": "msrbuilds/elementor-mcp",
+      "branch": "main",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "stars": 784,
+      "disk_kb": 11316,
+      "license": "GPL-2.0",
+      "commits": 1919,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-27"
+    },
+    {
+      "repo": "paritytech/revive",
+      "branch": "main",
+      "sha": "7c5211cbf81eed1e0944e8ab32ab8e949791eeef",
+      "stars": 105,
+      "disk_kb": 32645,
+      "license": "Apache-2.0",
+      "commits": 672,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-01-12"
+    },
+    {
+      "repo": "gogpu/gg",
+      "branch": "main",
+      "sha": "50d231b204ae8ba7c33313f9e5b815cc2cc76705",
+      "stars": 174,
+      "disk_kb": 11668,
+      "license": "MIT",
+      "commits": 624,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-06-17"
+    },
+    {
+      "repo": "apache/reqsign",
+      "branch": "main",
+      "sha": "1eaa23113548aa2b2efdc3019453130c2f6803f1",
+      "stars": 183,
+      "disk_kb": 23482,
+      "license": "Apache-2.0",
+      "commits": 759,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-03-18"
+    },
+    {
+      "repo": "nekename/OpenDeck",
+      "branch": "main",
+      "sha": "285ff45ca8ef6c29e9b03c5cb471232b5ac6db98",
+      "stars": 2596,
+      "disk_kb": 20780,
+      "license": "GPL-3.0",
+      "commits": 563,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2025-12-04"
+    },
+    {
+      "repo": "marcobambini/gravity",
+      "branch": "master",
+      "sha": "fd28a7383e996c083b85774c3858d7ab4d6b3070",
+      "stars": 4601,
+      "disk_kb": 2973,
+      "license": "MIT",
+      "commits": 826,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-23"
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "branch": "master",
+      "sha": "50e61cbdacac85d5afb2ad646d57bc4e6b89ab83",
+      "stars": 155,
+      "disk_kb": 5436,
+      "license": "MIT",
+      "commits": 746,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-10"
+    },
+    {
+      "repo": "vllm-project/agentic-api",
+      "branch": "main",
+      "sha": "81d207e1b7df3263f5aab79096edbda12a2328a9",
+      "stars": 393,
+      "disk_kb": 30848,
+      "license": "Apache-2.0",
+      "commits": 390,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-24"
+    },
+    {
+      "repo": "NaverPayDev/pie",
+      "branch": "main",
+      "sha": "81d1ac6c1824cb30f2b6047c54b2bedb5604259d",
+      "stars": 115,
+      "disk_kb": 13090,
+      "license": "MIT",
+      "commits": 564,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-05-11"
+    },
+    {
+      "repo": "yelog/antdv-next-admin",
+      "branch": "main",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "stars": 117,
+      "disk_kb": 4938,
+      "license": "MIT",
+      "commits": 379,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-09"
+    },
+    {
+      "repo": "Automattic/simplenote-android",
+      "branch": "trunk",
+      "sha": "2e064cd844526325e9553cf3cb3c333574442b08",
+      "stars": 1922,
+      "disk_kb": 12071,
+      "license": "GPL-2.0",
+      "commits": 5468,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-20"
+    },
+    {
+      "repo": "semos-labs/attyx",
+      "branch": "main",
+      "sha": "b0e9282dca39a0d7feb417e4f7d5fa628c77da3d",
+      "stars": 248,
+      "disk_kb": 22660,
+      "license": "MIT",
+      "commits": 569,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-23"
+    },
+    {
+      "repo": "symfony/ai",
+      "branch": "main",
+      "sha": "a31c1f6565cd0e74d15b8c199db1fee927c32728",
+      "stars": 1259,
+      "disk_kb": 34434,
+      "license": "MIT",
+      "commits": 4882,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2025-09-08"
+    },
+    {
+      "repo": "yanyiwu/nodejieba",
+      "branch": "master",
+      "sha": "99a3e8147237b983c9068213405a8f0edb340421",
+      "stars": 3233,
+      "disk_kb": 4866,
+      "license": "MIT",
+      "commits": 478,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-04-18"
+    }
+  ]
+}
