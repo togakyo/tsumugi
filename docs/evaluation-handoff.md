@@ -6,7 +6,7 @@ Claude Code, Codex and other maintainers share this file. Keep the current state
 
 ## Current state · 2026-12-23
 
-**Question.** Can the agent retire one convention while preserving two independent constraints across domains?
+**Question.** Can a grader distinguish failure to retire a convention from a syntax preference or a malformed response?
 
 | Run | Observed | What remains open |
 |---|---|---|
@@ -19,6 +19,7 @@ Claude Code, Codex and other maintainers share this file. Keep the current state
 | [stale-02](validation-03.md) | Complete name checks under 30 s in 16/17 previous and 5/5 additional repositories. | One partial result. No new precision estimate. |
 | [history-04](history-04.md) | 24 trials. Both structural checks passed in all cells. Code-only 9/12 Claude Code and 12/12 Codex. | No advantage over generic. Claude lost one optionality format check relative to generic. |
 | [history-05](history-05.md) | Claude Code, 12 trials. Code only 5/6 early and 6/6 last. Structural checks passed throughout. | Only one discordant pair. Keep defaults. |
+| [history-06](history-06.md) | Independent contract review and 24 Claude Code trials. Car structure tied at 2/2. Widget structure 1/2 generic and 0/2 matched. | All widget answers used the helper. Five used ternaries despite the requested if. A car answer duplicated a section. |
 
 The synthetic and history-04 runners support both CLIs. Earlier history runners use Claude Code only. See [transfer commands](../evals/README.md#history-04-transfer-pilot).
 
@@ -44,9 +45,15 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 5. Done. [stale-02](validation-03.md) measures coverage and time. Next, label references independently before revealing findings and report misses by cause.
 6. Done. [history-03](validation-03.md) used the task as a signal before code disappears.
 
-## Next experiment · history-06
+## Next experiment · history-07
 
-[Candidate changes](history-06-candidates.md) · Awaiting independent review and unrelated controls.
+1. Keep history-06 and its supplementary review immutable. Build independent offline fixtures with a valid if, an equivalent ternary, a retained replacement, a missing receiver and contradictory duplicate labels.
+2. Track retirement, syntax requirements and response validity separately. Reject ambiguous duplicates before using the extracted code. Recheck examples with repeated titles, title-only content and consecutive blank lines.
+3. Freeze an independently reviewed rubric before any new inference. Keep prompts and model settings fixed if comparing graders. A post-hoc rescore cannot demonstrate that the model improved.
+
+## Completed design · history-06
+
+[Candidates](history-06-candidates.md) · [Independent review, controls and results](history-06.md) · [Replication](../evals/README.md#history-06-domains)
 
 1. Invite [community pairs](../CONTRIBUTING.md) in any language. Review expected outcomes before running the detector, count misses and false alarms separately, and retain negative controls. Keep development examples separate from held-out cases.
 2. Select changes across automotive and at least one other domain before any inference. Record parent, target, a superseded rule and two constraints to keep. Include a no-conflict task per domain. Have an independent reviewer check the rubric without seeing model output.
@@ -74,13 +81,13 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 
 ## 引き継ぎルール
 
-上のコマンドで公開記録を確認してください。[history-05](history-05.md) は形式の差が1件でした。次は車載と別分野の変更を、結果を見る前に選定します。多言語の対照例は `make pairs` で確認できます。学習に使った例と未知の評価用の例は分けます。
+上のコマンドで公開記録を確認してください。[history-06](history-06.md) は24試行完了。次は、重複した断片と三項演算子を含む人工例で採点方法を検証します。元の点数は維持し、採点修正とモデル性能の向上を区別します。
 
 作業を終えるときは、次の欄を更新し、完了した実験は上の表に追記します。公開リンクの確認、機密情報の除外、未解決事項の明記を行います。モデル実行・外部公開の権限はその回の依頼で確認します。
 
 | Field | Latest handoff |
 |---|---|
-| Last completed | [history-05](history-05.md), 12/12 Claude sessions. No approved calls remain. Six community pairs pass. |
+| Last completed | [history-06](history-06.md), 24/24 sessions. No approved calls remain. |
 | Blocker | None for offline work. A new sample clones public repositories (network): confirm with the user first. Any live model run needs approval for quota |
-| Next change | history-06 candidate selection and independent review before inference. |
+| Next change | history-07 offline rubric tests, then independent review. |
 | Resume prompt | Read docs/evaluation-handoff.md, run the offline checks, and implement the next change. Report evidence and remaining limitations. |

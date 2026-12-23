@@ -92,6 +92,8 @@ On an [unseen AndroidX change](docs/history-02.md), generated guidance interfere
 
 In a [24-trial comparison on three new changes](docs/history-04.md), Claude Code and Codex passed both structural checks under all four conditions. Pointing to conflicting lines showed no advantage over a generic reminder. Three Claude Code answers added Markdown fences.
 
+[AndroidX and Simplenote, 24 further trials](docs/history-06.md) tested changes across files. Targeted warnings met every car check twice, compared with once for generic reminders. Neither domain met the predeclared improvement criterion. A follow-up review found the widget grader penalized equivalent-looking syntax.
+
 [Follow-up audits](docs/validation-03.md) checked all extracted names in under 30 seconds in 16 of 17 previous repositories and all five additional ones. One hit the name limit and reported the unchecked count. Precision has not been reassessed since the [first study](docs/stale-01.md).
 
 Run `make evidence` to summarize the published checks ([history-01](docs/history-evidence.json), [history-02](docs/history-02-evidence.json)) or `make eval` for offline tests. [Live evaluations](evals/README.md) call external CLIs directly and consume quota. Contributors can resume from the [shared handoff](docs/evaluation-handoff.md).

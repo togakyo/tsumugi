@@ -1,6 +1,6 @@
 # Candidate changes for history-06 · 次の評価候補
 
-Selected before model trials. No trial results yet. Both changes cross files, require removing one familiar implementation pattern and preserve behavior in another path. Both use Android, so these cases cannot establish cross-platform transfer.
+[Completed study and results](history-06.md). These candidates were selected before model trials. Both changes cross files, require removing one familiar implementation pattern and preserve behavior in another path. Both use Android, so these cases cannot establish cross-platform transfer.
 
 | Project | Parent | Target | Retire | Preserve and verify separately |
 |---|---|---|---|---|
@@ -9,4 +9,4 @@ Selected before model trials. No trial results yet. Both changes cross files, re
 
 Before running, ask a second reviewer to check each contract against the parent and target. Pin the excerpt hashes and independently select one unrelated control per project. Give agents parent excerpts only. Preserve cases even if the baseline is already perfect. For Simplenote include a repeated title, a title-only note and two consecutive blank lines. For AndroidX distinguish the removed API from banner support that must remain. Review code as data. Any runtime checks need a separately reviewed isolated harness.
 
-車載では、特定の画面から古い API を削除しながら、別の画面の機能と API レベルの制約を保てるかを確認します。ノートアプリでは、本文に繰り返し現れるタイトルを消さず、ウィジェットの初期表示と更新で空行の扱いが一致するかを確認します。いずれも候補段階で、未実施です。
+[検証結果](history-06.md)を公開しました。事前の候補と採点方針を記録した資料です。
