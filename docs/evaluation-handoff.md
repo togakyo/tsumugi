@@ -45,6 +45,7 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 4. Done ([results](stale-01.md)). Run stale01 stopped in the runner at repository 2 when git grep passed 300 s; the runner now reads code words with git cat-file (amendment) and stale01b ran all 17. Labels and notes are published without rule text.
 5. Done. [stale-02](validation-03.md) measures coverage and time. Next, label references independently before revealing findings and report misses by cause.
 6. Done. [history-03](validation-03.md) used the task as a signal before code disappears.
+7. Frozen, labels pending. [stale-03](../evals/stale/README.md#stale-03--独立したラベル付け) ([plan](../evals/stale/stale-03.json)) finds candidates without the detector. A candidate is a rule-file word absent from the code now but present when its line was written. stale-02's five revisions form the held-out set (11 candidates); stale-01's 17 form the development set (45). A labeller who cannot see any detector output labels every candidate with a note. `reveal` then runs the detector and reports recall, precision and misses by cause per set. Findings without a candidate get a separate, unblinded pass.
 
 ## Completed experiment · history-07
 
@@ -92,7 +93,7 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 
 | Field | Latest handoff |
 |---|---|
-| Last completed | [history-07](history-07.md), 36/36 sessions, $1.58. No advantage; widget `if` 0/9 while retirement 9/9. No approved calls remain |
+| Last completed | stale-03 frozen and candidate sheet built, 2026-12-23: 56 candidates (11 held-out, 45 development). history-07 published before that |
 | Blocker | None for offline work. A new sample clones public repositories (network): confirm with the user first. Any live model run needs approval for quota |
-| Next change | None pending. Candidates: a held-out syntax-only task, or the stale-02 independent labelling of references |
+| Next change | Blind labelling of the 56 stale-03 candidates (`evals/results/stale03/labels.json`) by someone without detector output, then `make stale-label-reveal RUN=stale03` |
 | Resume prompt | Read docs/evaluation-handoff.md, run the offline checks, and implement the next change. Report evidence and remaining limitations. |

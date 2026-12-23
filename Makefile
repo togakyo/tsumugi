@@ -50,6 +50,13 @@ stale-plan:
 stale-run stale-report:
 	PYTHONPATH=src $(PY) evals/stale/stale01.py $(@:stale-%=%) "$(RUN)"
 
+.PHONY: stale-label-plan stale-label-freeze stale-label-sheet stale-label-reveal
+stale-label-plan stale-label-freeze:
+	PYTHONPATH=src $(PY) evals/stale/stale03.py $(@:stale-label-%=%)
+
+stale-label-sheet stale-label-reveal:
+	PYTHONPATH=src $(PY) evals/stale/stale03.py $(@:stale-label-%=%) "$(RUN)"
+
 .PHONY: evidence
 evidence:
 	$(PY) evals/evidence.py
