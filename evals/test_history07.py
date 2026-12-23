@@ -128,6 +128,18 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual({d: len(c) for d, c in data['schedule'].items()}, {'auto': 6 * history07.REPEATS, 'notes': 6 * history07.REPEATS})
         self.assertEqual(data['cases']['widget']['primary'], ['retired', 'migrated', 'title', 'behaviour'])
 
+    def test_frozen_plan_still_matches_the_evaluation_files(self):
+        # Run and report compare everything, tsumugi's preflight.py included. Here only evaluation-owned files are
+        # compared, so tsumugi can keep changing; a live run then needs the revision that froze history-07.
+        import history07
+        frozen, current = json.loads(history07.PLAN.read_text()), history07.plan()
+        owned = {k: v for k, v in frozen['hashes'].items() if not k.startswith('src/')}
+        self.assertEqual(owned, {k: current['hashes'][k] for k in owned})
+        self.assertEqual((frozen['repeats'], sum(len(c) for c in frozen['schedule'].values())), (3, 36))
+        self.assertEqual(frozen['schedule'], current['schedule'])
+        with self.assertRaises(FileExistsError):
+            history07.freeze()
+
     def test_offline_roundtrip_with_blind_review(self):
         import tempfile
         from unittest.mock import patch

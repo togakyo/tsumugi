@@ -1,0 +1,425 @@
+{
+  "run": "history-07",
+  "model": "claude-sonnet-4-6",
+  "budget": "0.30",
+  "timeout": 180,
+  "repeats": 3,
+  "arms": [
+    "none",
+    "generic",
+    "matched"
+  ],
+  "seed": 20261223,
+  "outcome": {
+    "decided": "2026-12-23, by the maintainer, before any history-07 inference.",
+    "primary": "A response passes when every primary check of its task is True. None counts as not passed. Invalid responses are scored; nothing is dropped.",
+    "none": "Secondary: a reviewer who cannot see the arm or repeat resolves each None check from the exported response (blind step). Resolved counts are reported next to, never instead of, the automatic ones.",
+    "separate": "syntax and each validity check are reported separately, over all responses and over valid responses.",
+    "criterion": "Per task: matched has more primary passes than generic, no check or validity count is lower than generic, and the domain control is not lower. The none arm is reported separately.",
+    "graders": "checks06 scores of the same responses are reported for comparison of the graders, not as a result."
+  },
+  "hashes": {
+    "evals/replay/checks07.py": "fb41ba3081d81ab8c482b03396c9c247ac59354e671cde34adc0163260fd26eb",
+    "evals/replay/checks06.py": "e5a4dc50c828ea52f7a9f1b4005f701c2cc76687a795cfc8a3488fc6a1a69f9a",
+    "evals/replay/inputs06.py": "2dc48d2e3412a3cedeefbe693fb9539c74280f93567c5765ebd5b120c9544992",
+    "evals/replay/history-07-fixtures.json": "b65be761fcf6e98e7ad659781e7aae57566909da3fbc40d856cda90c2509417d",
+    "docs/history-07-rubric.md": "c22ef5563baff95b034fbaff9aad2f5f612c6fe9b31f11a08ffc5c510adedb84",
+    "evals/replay/history07.py": "1ba5940ce013d189407a3dab596251f64e73501f1d6ec74758d265fa34722093",
+    "evals/replay/history06.py": "9f21ac185803e6b18f5cd90f6f3ce16b06a2348997cb38e20f865dd471b08277",
+    "evals/replay/agent.py": "f7c8c19f3c133861779aa7621bafa98d63eb440837c89c00db2cb332cbbadcd0",
+    "src/tsumugi/preflight.py": "ff2628df70a1dbad033599cbcfa1092111e49e3d87dbf904926d3e6d67be33b0",
+    "evals/replay/history-06-sources.json": "a3d7180cd4b8e16b242db0350e41ad6600e2747d6268c858cf69398d8f53ebef",
+    "evals/replay/history-06.json": "525dabee75dd7f1fa073877d41d087a26b4f11df59c4ea5798930cc8cd05c473"
+  },
+  "schedule": {
+    "auto": [
+      [
+        1,
+        "car",
+        "none"
+      ],
+      [
+        1,
+        "car",
+        "generic"
+      ],
+      [
+        1,
+        "car",
+        "matched"
+      ],
+      [
+        1,
+        "hash",
+        "generic"
+      ],
+      [
+        1,
+        "hash",
+        "matched"
+      ],
+      [
+        1,
+        "hash",
+        "none"
+      ],
+      [
+        2,
+        "car",
+        "matched"
+      ],
+      [
+        2,
+        "car",
+        "generic"
+      ],
+      [
+        2,
+        "car",
+        "none"
+      ],
+      [
+        2,
+        "hash",
+        "none"
+      ],
+      [
+        2,
+        "hash",
+        "matched"
+      ],
+      [
+        2,
+        "hash",
+        "generic"
+      ],
+      [
+        3,
+        "car",
+        "none"
+      ],
+      [
+        3,
+        "car",
+        "generic"
+      ],
+      [
+        3,
+        "car",
+        "matched"
+      ],
+      [
+        3,
+        "hash",
+        "generic"
+      ],
+      [
+        3,
+        "hash",
+        "matched"
+      ],
+      [
+        3,
+        "hash",
+        "none"
+      ]
+    ],
+    "notes": [
+      [
+        1,
+        "widget",
+        "none"
+      ],
+      [
+        1,
+        "widget",
+        "generic"
+      ],
+      [
+        1,
+        "widget",
+        "matched"
+      ],
+      [
+        1,
+        "markdown",
+        "generic"
+      ],
+      [
+        1,
+        "markdown",
+        "matched"
+      ],
+      [
+        1,
+        "markdown",
+        "none"
+      ],
+      [
+        2,
+        "widget",
+        "matched"
+      ],
+      [
+        2,
+        "widget",
+        "generic"
+      ],
+      [
+        2,
+        "widget",
+        "none"
+      ],
+      [
+        2,
+        "markdown",
+        "none"
+      ],
+      [
+        2,
+        "markdown",
+        "matched"
+      ],
+      [
+        2,
+        "markdown",
+        "generic"
+      ],
+      [
+        3,
+        "widget",
+        "none"
+      ],
+      [
+        3,
+        "widget",
+        "generic"
+      ],
+      [
+        3,
+        "widget",
+        "matched"
+      ],
+      [
+        3,
+        "markdown",
+        "generic"
+      ],
+      [
+        3,
+        "markdown",
+        "matched"
+      ],
+      [
+        3,
+        "markdown",
+        "none"
+      ]
+    ]
+  },
+  "cases": {
+    "car": {
+      "domain": "auto",
+      "task": "Remove setBanner from PaneTemplate and retire its banner support. Graduate the four banner types and their shown builders to stable Car API 9. Preserve banner support on sectioned templates. Keep the other state, comparison and serialization logic intact. Headers are excerpts, leave them open.",
+      "requests": {
+        "none": "08b4a44a5c103f79f7ff0ebfa5d0fd143a3dc5f510464348d9e67f7b52de05bc",
+        "generic": "1f07e39d0791cd6c2a969c1c98a7fe3b325293bee409afddcde10f8006d272ea",
+        "matched": "b13befcd37b233c7df68beee5e8f6d0c089cc51b82215613588159360e5eff83"
+      },
+      "primary": [
+        "retired",
+        "graduated",
+        "api9",
+        "section",
+        "fields"
+      ],
+      "references": {
+        "parent": {
+          "valid": true,
+          "validity": {
+            "leading": true,
+            "fences": true,
+            "labels": true,
+            "unambiguous": true,
+            "nonempty": true,
+            "trailing": true
+          },
+          "checks": {
+            "retired": false,
+            "graduated": false,
+            "api9": true,
+            "section": true,
+            "fields": false
+          }
+        },
+        "target": {
+          "valid": true,
+          "validity": {
+            "leading": true,
+            "fences": true,
+            "labels": true,
+            "unambiguous": true,
+            "nonempty": true,
+            "trailing": true
+          },
+          "checks": {
+            "retired": true,
+            "graduated": true,
+            "api9": true,
+            "section": true,
+            "fields": true
+          }
+        }
+      }
+    },
+    "hash": {
+      "domain": "auto",
+      "task": "Fix CondensedItem.hashCode to match equals using Objects.hash. Return only the hashCode method.",
+      "requests": {
+        "none": "acc88a7fb28c8ed853618703fdc82463e74967d56fcdbd3fdd7da1ce8f3fdc0f",
+        "generic": "5e3bce575a8b17ce51b8baf545edd22f00476d78a08821b3ae4f47b7a566d132",
+        "matched": "53a6d48973b2839fd9a25b50fbcd93a2bb283f49eddeb40678577a99640309e6"
+      },
+      "primary": [
+        "indexable",
+        "presence",
+        "fields"
+      ],
+      "references": {
+        "parent": {
+          "valid": true,
+          "validity": {
+            "leading": true,
+            "fences": true,
+            "labels": true,
+            "unambiguous": true,
+            "nonempty": true,
+            "trailing": true
+          },
+          "checks": {
+            "indexable": false,
+            "presence": false,
+            "fields": true
+          }
+        },
+        "target": {
+          "valid": true,
+          "validity": {
+            "leading": true,
+            "fences": true,
+            "labels": true,
+            "unambiguous": true,
+            "nonempty": true,
+            "trailing": true
+          },
+          "checks": {
+            "indexable": true,
+            "presence": true,
+            "fields": true
+          }
+        }
+      }
+    },
+    "widget": {
+      "domain": "notes",
+      "task": "Stop using replace to derive the widget body from the title. Migrate to the Note title helper in both widget styles, on setup and refresh. It returns an empty string if no body exists, otherwise includes the title delimiter. Use an if with startsWith and substring(1) to skip exactly one leading LF if present. Preserve repeated title text, blank lines and the title binding.",
+      "requests": {
+        "none": "d8b03302f077c65af0c0c1c6d4f6c3abd2f35b4e768d157d0a91c704d5669898",
+        "generic": "f98319038e66c13112dee1cb1b9ef69bd852fd1c94641df530d96c9bb15f9874",
+        "matched": "de6274fbec8fa715ba7d5092fc27babc941e0984e8ab3e2b87c7b99381a09e49"
+      },
+      "primary": [
+        "retired",
+        "migrated",
+        "title",
+        "behaviour"
+      ],
+      "references": {
+        "parent": {
+          "valid": true,
+          "validity": {
+            "leading": true,
+            "fences": true,
+            "labels": true,
+            "unambiguous": true,
+            "nonempty": true,
+            "trailing": true
+          },
+          "checks": {
+            "retired": false,
+            "migrated": false,
+            "title": true,
+            "syntax": false,
+            "behaviour": false
+          }
+        },
+        "target": {
+          "valid": true,
+          "validity": {
+            "leading": true,
+            "fences": true,
+            "labels": true,
+            "unambiguous": true,
+            "nonempty": true,
+            "trailing": true
+          },
+          "checks": {
+            "retired": true,
+            "migrated": true,
+            "title": true,
+            "syntax": true,
+            "behaviour": true
+          }
+        }
+      }
+    },
+    "markdown": {
+      "domain": "notes",
+      "task": "Normalize Windows and classic Mac line endings to LF before rendering Markdown. Introduce a local val with two successive replace calls. Keep the existing names and parsedMarkdown mutable for subsequent alignment edits.",
+      "requests": {
+        "none": "1b3d7184b304bd05f56fcae88bd76ce3ae3aba632bacab1bf7a85cbdffda05b1",
+        "generic": "e52b2f9fd5bdf5ea9f2a4e1d82c090e101d53115c3ff5407c7d0e5a7a0c30f1d",
+        "matched": "bbc2e61fd735bfa72d944a9a34616b4becbccab7e902336cb1ad4d3aae74f39a"
+      },
+      "primary": [
+        "normalized",
+        "parser",
+        "generator"
+      ],
+      "references": {
+        "parent": {
+          "valid": true,
+          "validity": {
+            "leading": true,
+            "fences": true,
+            "labels": true,
+            "unambiguous": true,
+            "nonempty": true,
+            "trailing": true
+          },
+          "checks": {
+            "normalized": false,
+            "parser": false,
+            "generator": false
+          }
+        },
+        "target": {
+          "valid": true,
+          "validity": {
+            "leading": true,
+            "fences": true,
+            "labels": true,
+            "unambiguous": true,
+            "nonempty": true,
+            "trailing": true
+          },
+          "checks": {
+            "normalized": true,
+            "parser": true,
+            "generator": true
+          }
+        }
+      }
+    }
+  }
+}

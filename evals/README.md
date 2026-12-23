@@ -100,7 +100,7 @@ A live batch refuses an existing domain directory and stops on a CLI or provenan
 
 `make eval` grades the 38 fixtures offline. No model is called and no source download is needed. With the history-06 sources fetched (`make domains-fetch`), it also checks a doubled PaneTemplate fragment, every upstream parent and target fragment, and a run, blind export and report with a fake model. Never rescore history-06 in place.
 
-The rubric was reviewed independently, and the outcome was decided before inference. `make rubric-plan` prints the plan. It reuses history-06's prompts, model and settings, with three repeats. `make rubric-freeze` writes `history-07.json` once. With separate quota approval, run the two batches under a new identifier, then export and report:
+The rubric was reviewed independently, and the outcome was decided before inference. `make rubric-plan` prints the plan. It reuses history-06's prompts, model and settings, with three repeats. [history-07.json](replay/history-07.json) was frozen on 2026-12-23; `make rubric-freeze` refuses to overwrite it. Run from the freezing revision. With separate quota approval, run the two batches under a new identifier, then export and report:
 
 ```sh
 make rubric-auto RUN=rubric07
