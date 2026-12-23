@@ -2,6 +2,8 @@
 
 **English** | [日本語](README.ja.md)
 
+[Pilot results](docs/benchmarks.md) · [Git history replay](docs/history-replay.md) · [Agent handoff](docs/evaluation-handoff.md) · [Roadmap](docs/ROADMAP.md)
+
 tsumugi watches how you work with coding agents (Claude Code, GitHub Copilot, Codex) on your own machine. It turns repeated corrections, requests and failures into drafts you review: instruction files, skills, hooks, CI workflows and a harness design report.
 
 | When you keep… | tsumugi drafts |
@@ -27,7 +29,7 @@ flowchart LR
 
 ## Quick start
 
-Requires Python 3.10+ (standard library only).
+Requires Python 3.10+ (Python 3.10 also uses tomli).
 
 ```bash
 git clone https://github.com/togakyo/tsumugi.git && cd tsumugi
@@ -58,7 +60,7 @@ To keep it running, see [Running in the background](docs/reference.md#running-in
 ## Safe by default
 
 - Conversations are masked before they are written and stay in a local SQLite database.
-- Nothing changes in your repository until you approve a revision and apply it. tsumugi only creates new files, never overwrites, and can undo what it created.
+- Review and approve each proposal revision before applying it. Local writes create files or append a managed block to AGENTS.md. See [review and undo](docs/review.md) for limits.
 - Hooks and CI workflows are only ever drafts.
 - Sending data to an external LLM (Copilot CLI, remote APIs) stays off until you allow it in your global configuration.
 - The dashboard is read-only unless started with `--allow-write`, listens on 127.0.0.1 only and needs a per-start token.
@@ -77,6 +79,14 @@ To keep it running, see [Running in the background](docs/reference.md#running-in
 ## Language
 
 The CLI, dashboard and generated content default to Japanese. Add `--lang en` to any command, choose English in the dashboard header, or set `language = "en"` under `[general]` in `.tsumugi/config.toml`. See [Display language](docs/reference.md#display-language).
+
+## Do generated instructions help?
+
+In [18 synthetic trials](docs/benchmarks.md), Codex and Claude Code followed the project rule in 3 of 6 trials without instructions and 6 of 6 with either manual or generated instructions. Each condition ran once per task and agent.
+
+In a [separate replay of three upstream changes](docs/history-replay.md), Claude Code matched 6 of 14 AndroidX checks initially and 13 after two rounds of feedback. One permission annotation still differed. These are same-task code checks. Transfer to new tasks remains open.
+
+Run `make evidence` to summarize the [published checks](docs/history-evidence.json) or `make eval` for offline tests. [Live evaluations](evals/README.md) call external CLIs directly and consume quota. Contributors can resume from the [shared handoff](docs/evaluation-handoff.md).
 
 ## Development
 

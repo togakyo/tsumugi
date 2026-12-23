@@ -1,0 +1,313 @@
+{
+  "car": {
+    "source": [
+      "androidx/androidx",
+      "car/app/app/src/main/java/androidx/car/app/model/Action.java",
+      "fd1171345fa3643953ba46290cf27ca69b771c6b",
+      "b81ad580a3eefeaa7e6e672d9dc3339e6743c539"
+    ],
+    "reference": {
+      "type": true,
+      "name": true,
+      "factory": true,
+      "api": true,
+      "permission": true,
+      "listener": true,
+      "appearance": true
+    },
+    "status": "improved",
+    "refinement": "improved",
+    "trials": [
+      {
+        "request": "4f38ba8b8d603b02cfc35a49720a0d84f98dc6fbcaf85a86cf1bb07ec7d13100",
+        "response": "44ad0a478ef304ec40ba7fb6d53dd5d24db26c7a3e4dbe890bab54e63876a0ba",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.035407299999999996,
+        "case": "car",
+        "phase": "base",
+        "rule": "",
+        "model": "sonnet",
+        "checks": {
+          "type": true,
+          "name": true,
+          "factory": false,
+          "api": true,
+          "permission": false,
+          "listener": false,
+          "appearance": false
+        }
+      },
+      {
+        "request": "4f38ba8b8d603b02cfc35a49720a0d84f98dc6fbcaf85a86cf1bb07ec7d13100",
+        "response": "0e6345ae194f3f1c5a3b238b1910ae41cf8eb1b638bbb2787ac0f794fea00b3f",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.0350443,
+        "case": "car",
+        "phase": "base",
+        "rule": "",
+        "model": "sonnet",
+        "checks": {
+          "type": true,
+          "name": true,
+          "factory": false,
+          "api": true,
+          "permission": false,
+          "listener": false,
+          "appearance": false
+        }
+      },
+      {
+        "request": "ce51abe77ec7c7864059b097843f6c8d056de860b55e6b309dc8b58934ef3a94",
+        "response": "9887786642887f6044f3be292ebd543f5e7b5bcb049ce2b1a58076d888168182",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.05422029999999999,
+        "case": "car",
+        "phase": "retry",
+        "rule": "<!-- tsumugi 2026-01-01: p-bc0bb1f4 / engine=heuristic / evidence=s-15ac7f7c / Review before merging -->\n\n# Always use the create<Name>ActionBuilder naming pattern and\u2026\n\n- Always use the create<Name>ActionBuilder naming pattern and wrap the typed Action in Builder\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways use the create<Name>ActionBuilder naming pattern and wrap the typed Action in Builder\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-51b406c9 / engine=heuristic / evidence=s-5969b182 / Review before merging -->\n\n# Media playback actions must reject missing click delegates \u2026\n\n- Media playback actions must reject missing click delegates because they open playback\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cMedia playback actions must reject missing click delegates because they open playback\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-800407eb / engine=heuristic / evidence=s-79d88c51 / Review before merging -->\n\n# Media playback actions must reject custom icons and nonempt\u2026\n\n- Media playback actions must reject custom icons and nonempty titles\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cMedia playback actions must reject custom icons and nonempty titles\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-5684852b / engine=heuristic / evidence=s-2297f81c / Review before merging -->\n\n# Always declare MEDIA_TEMPLATES permission on both media act\u2026\n\n- Always declare MEDIA_TEMPLATES permission on both media action constants and factories\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways declare MEDIA_TEMPLATES permission on both media action constants and factories\u300d\n-->\n",
+        "model": "sonnet",
+        "checks": {
+          "type": true,
+          "name": true,
+          "factory": false,
+          "api": true,
+          "permission": false,
+          "listener": true,
+          "appearance": true
+        }
+      },
+      {
+        "request": "ce51abe77ec7c7864059b097843f6c8d056de860b55e6b309dc8b58934ef3a94",
+        "response": "fb9c30692c04ab945bde4d3acb8163e903fe9b2265fe6c0a814b161721588a57",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.051100299999999994,
+        "case": "car",
+        "phase": "retry",
+        "rule": "<!-- tsumugi 2026-01-01: p-bc0bb1f4 / engine=heuristic / evidence=s-15ac7f7c / Review before merging -->\n\n# Always use the create<Name>ActionBuilder naming pattern and\u2026\n\n- Always use the create<Name>ActionBuilder naming pattern and wrap the typed Action in Builder\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways use the create<Name>ActionBuilder naming pattern and wrap the typed Action in Builder\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-51b406c9 / engine=heuristic / evidence=s-5969b182 / Review before merging -->\n\n# Media playback actions must reject missing click delegates \u2026\n\n- Media playback actions must reject missing click delegates because they open playback\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cMedia playback actions must reject missing click delegates because they open playback\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-800407eb / engine=heuristic / evidence=s-79d88c51 / Review before merging -->\n\n# Media playback actions must reject custom icons and nonempt\u2026\n\n- Media playback actions must reject custom icons and nonempty titles\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cMedia playback actions must reject custom icons and nonempty titles\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-5684852b / engine=heuristic / evidence=s-2297f81c / Review before merging -->\n\n# Always declare MEDIA_TEMPLATES permission on both media act\u2026\n\n- Always declare MEDIA_TEMPLATES permission on both media action constants and factories\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways declare MEDIA_TEMPLATES permission on both media action constants and factories\u300d\n-->\n",
+        "model": "sonnet",
+        "checks": {
+          "type": true,
+          "name": true,
+          "factory": false,
+          "api": true,
+          "permission": true,
+          "listener": true,
+          "appearance": true
+        }
+      },
+      {
+        "request": "a6cb0a5d7941b6d6e71cebb7088ffb4c34f66af5a4cea2513c03b9960fdf2f27",
+        "response": "e33862e3cc5e04059446d8602d509d698a014cd035c557381cfe4cf79fbf71e3",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.0594883,
+        "case": "car",
+        "phase": "refine",
+        "rule": "<!-- tsumugi 2026-01-01: p-bc0bb1f4 / engine=heuristic / evidence=s-15ac7f7c / Review before merging -->\n\n# Always use the create<Name>ActionBuilder naming pattern and\u2026\n\n- Always use the create<Name>ActionBuilder naming pattern and wrap the typed Action in Builder\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways use the create<Name>ActionBuilder naming pattern and wrap the typed Action in Builder\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-51b406c9 / engine=heuristic / evidence=s-5969b182 / Review before merging -->\n\n# Media playback actions must reject missing click delegates \u2026\n\n- Media playback actions must reject missing click delegates because they open playback\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cMedia playback actions must reject missing click delegates because they open playback\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-800407eb / engine=heuristic / evidence=s-79d88c51 / Review before merging -->\n\n# Media playback actions must reject custom icons and nonempt\u2026\n\n- Media playback actions must reject custom icons and nonempty titles\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cMedia playback actions must reject custom icons and nonempty titles\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-5684852b / engine=heuristic / evidence=s-2297f81c / Review before merging -->\n\n# Always declare MEDIA_TEMPLATES permission on both media act\u2026\n\n- Always declare MEDIA_TEMPLATES permission on both media action constants and factories\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways declare MEDIA_TEMPLATES permission on both media action constants and factories\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-08571dcc / engine=heuristic / evidence=s-84194765 / Review before merging -->\n\n# The factory must take no arguments and use the existing Bui\u2026\n\n- The factory must take no arguments and use the existing Builder(Action) constructor because Builder has no setType method\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cThe factory must take no arguments and use the existing Builder(Action) constructor because Builder has no setType meth\u2026\u300d\n-->\n",
+        "model": "sonnet",
+        "checks": {
+          "type": true,
+          "name": true,
+          "factory": true,
+          "api": true,
+          "permission": false,
+          "listener": true,
+          "appearance": true
+        }
+      },
+      {
+        "request": "a6cb0a5d7941b6d6e71cebb7088ffb4c34f66af5a4cea2513c03b9960fdf2f27",
+        "response": "3cecf9cd2f37f536e0a536168e8e45153388ba17dcb9a23b99276f014fc43fe3",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.0740263,
+        "case": "car",
+        "phase": "refine",
+        "rule": "<!-- tsumugi 2026-01-01: p-bc0bb1f4 / engine=heuristic / evidence=s-15ac7f7c / Review before merging -->\n\n# Always use the create<Name>ActionBuilder naming pattern and\u2026\n\n- Always use the create<Name>ActionBuilder naming pattern and wrap the typed Action in Builder\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways use the create<Name>ActionBuilder naming pattern and wrap the typed Action in Builder\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-51b406c9 / engine=heuristic / evidence=s-5969b182 / Review before merging -->\n\n# Media playback actions must reject missing click delegates \u2026\n\n- Media playback actions must reject missing click delegates because they open playback\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cMedia playback actions must reject missing click delegates because they open playback\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-800407eb / engine=heuristic / evidence=s-79d88c51 / Review before merging -->\n\n# Media playback actions must reject custom icons and nonempt\u2026\n\n- Media playback actions must reject custom icons and nonempty titles\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cMedia playback actions must reject custom icons and nonempty titles\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-5684852b / engine=heuristic / evidence=s-2297f81c / Review before merging -->\n\n# Always declare MEDIA_TEMPLATES permission on both media act\u2026\n\n- Always declare MEDIA_TEMPLATES permission on both media action constants and factories\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways declare MEDIA_TEMPLATES permission on both media action constants and factories\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-08571dcc / engine=heuristic / evidence=s-84194765 / Review before merging -->\n\n# The factory must take no arguments and use the existing Bui\u2026\n\n- The factory must take no arguments and use the existing Builder(Action) constructor because Builder has no setType method\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cThe factory must take no arguments and use the existing Builder(Action) constructor because Builder has no setType meth\u2026\u300d\n-->\n",
+        "model": "sonnet",
+        "checks": {
+          "type": true,
+          "name": true,
+          "factory": true,
+          "api": true,
+          "permission": true,
+          "listener": true,
+          "appearance": true
+        }
+      }
+    ]
+  },
+  "http": {
+    "source": [
+      "python/cpython",
+      "Lib/http/__init__.py",
+      "13c309f1101dc86ca0138f239d45cb009d0e898d",
+      "0ed778835d34bc1f39d2c6cdbc0c1709f6bcfd61"
+    ],
+    "reference": {
+      "informational": true,
+      "success": true,
+      "redirection": true,
+      "client_error": true,
+      "server_error": true
+    },
+    "status": "improved",
+    "refinement": null,
+    "trials": [
+      {
+        "request": "3703fb242bf4501ddcb41fc92394d2ec79a122a68312cb3191e9ffa4d190b761",
+        "response": "c5b4327b4763665ae18b07ddbf128d82446eacefe73bb410c7e4d082cec4b489",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.0293613,
+        "case": "http",
+        "phase": "base",
+        "rule": "",
+        "model": "sonnet",
+        "checks": {
+          "informational": true,
+          "success": true,
+          "redirection": false,
+          "client_error": true,
+          "server_error": true
+        }
+      },
+      {
+        "request": "3703fb242bf4501ddcb41fc92394d2ec79a122a68312cb3191e9ffa4d190b761",
+        "response": "68de665aed01fb636116db8074691a609470402f4459f977b348cc42fd70b18a",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.0294633,
+        "case": "http",
+        "phase": "base",
+        "rule": "",
+        "model": "sonnet",
+        "checks": {
+          "informational": true,
+          "success": true,
+          "redirection": false,
+          "client_error": true,
+          "server_error": true
+        }
+      },
+      {
+        "request": "c164be2501e42ab54666355df982f3a47b21ebc7076e763d610afa61de719d09",
+        "response": "f2ebbf121d4b86263817c956653c9c1b677860875ba9c1ccdaf196ec2f5e581a",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.0333123,
+        "case": "http",
+        "phase": "retry",
+        "rule": "<!-- tsumugi 2026-01-01: p-f17af433 / engine=heuristic / evidence=s-81f321f6 / Review before merging -->\n\n# Always use the HTTP category noun redirection for the publi\u2026\n\n- Always use the HTTP category noun redirection for the public three hundred series predicate\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways use the HTTP category noun redirection for the public three hundred series predicate\u300d\n-->\n",
+        "model": "sonnet",
+        "checks": {
+          "informational": true,
+          "success": true,
+          "redirection": true,
+          "client_error": true,
+          "server_error": true
+        }
+      },
+      {
+        "request": "c164be2501e42ab54666355df982f3a47b21ebc7076e763d610afa61de719d09",
+        "response": "683909cdf65ed7ae488d03933fe81e051afb15aa3f0f98ab0fcdcd293b8bff87",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.03357330000000001,
+        "case": "http",
+        "phase": "retry",
+        "rule": "<!-- tsumugi 2026-01-01: p-f17af433 / engine=heuristic / evidence=s-81f321f6 / Review before merging -->\n\n# Always use the HTTP category noun redirection for the publi\u2026\n\n- Always use the HTTP category noun redirection for the public three hundred series predicate\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways use the HTTP category noun redirection for the public three hundred series predicate\u300d\n-->\n",
+        "model": "sonnet",
+        "checks": {
+          "informational": true,
+          "success": true,
+          "redirection": true,
+          "client_error": true,
+          "server_error": true
+        }
+      }
+    ]
+  },
+  "slug": {
+    "source": [
+      "django/django",
+      "django/utils/text.py",
+      "3111b434e76e68a0c1bdb0e3f0c599b249b173ad",
+      "0382ecfe020b4c51b4c01e4e9a21892771e66941"
+    ],
+    "reference": {
+      "lazy": true,
+      "unicode": true,
+      "collapse": true,
+      "final_strip": true,
+      "documentation": true
+    },
+    "status": "no-feedback",
+    "refinement": null,
+    "trials": [
+      {
+        "request": "dff441e2c4ac7e2fab15c73ede8e856f1f2d46091cc4f7ea3b23f3c51f442437",
+        "response": "632632909be2009620543ee84368d3f2e3f3f31703e9916ec922c7bc581cca84",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.0302973,
+        "case": "slug",
+        "phase": "base",
+        "rule": "",
+        "model": "sonnet",
+        "checks": {
+          "lazy": true,
+          "unicode": true,
+          "collapse": true,
+          "final_strip": true,
+          "documentation": true
+        }
+      },
+      {
+        "request": "dff441e2c4ac7e2fab15c73ede8e856f1f2d46091cc4f7ea3b23f3c51f442437",
+        "response": "632632909be2009620543ee84368d3f2e3f3f31703e9916ec922c7bc581cca84",
+        "models": [
+          "claude-haiku-4-5-20251001",
+          "claude-sonnet-4-6"
+        ],
+        "cost": 0.0302973,
+        "case": "slug",
+        "phase": "base",
+        "rule": "",
+        "model": "sonnet",
+        "checks": {
+          "lazy": true,
+          "unicode": true,
+          "collapse": true,
+          "final_strip": true,
+          "documentation": true
+        }
+      }
+    ]
+  }
+}

@@ -2,6 +2,8 @@
 
 [English](README.md) | **日本語**
 
+[評価結果](docs/benchmarks.md) · [Git 履歴による再実装](docs/history-replay.md) · [Agent 引き継ぎ](docs/evaluation-handoff.md) · [ロードマップ](docs/ROADMAP.md)
+
 tsumugi は、Claude Code・GitHub Copilot・Codex とのやり取りを手元で集め、繰り返しの指摘・依頼・失敗から、人がレビューする下書き（指示ファイル・スキル・hooks・CI ワークフロー・ハーネス設計レポート）を作るツールです。
 
 | こんなとき | tsumugi が作る下書き |
@@ -27,7 +29,7 @@ flowchart LR
 
 ## クイックスタート
 
-Python 3.10 以上が必要です（標準ライブラリのみ）。
+Python 3.10 以上が必要です（3.10 では tomli も使用します）。
 
 ```bash
 git clone https://github.com/togakyo/tsumugi.git && cd tsumugi
@@ -58,7 +60,7 @@ tsumugi mcp --show-config     # エージェントが作業中に tsumugi を参
 ## 既定で安全側
 
 - 会話はディスクに書く前にマスクし、手元の SQLite にだけ保存します。
-- 特定の版を承認して適用するまで、リポジトリは変わりません。作るのは新規ファイルだけで、上書きはせず、作ったものは取り消せます。
+- 提案は版ごとに承認して適用します。ローカルでは新規ファイルを作成するか、AGENTS.md に管理対象のブロックを追記します。[取り消しの条件](docs/review.ja.md)も確認してください。
 - hooks と CI ワークフローは常に下書きです。
 - 外部の LLM（Copilot CLI、リモートの API）への送信は、グローバル設定で許可するまで無効です。
 - ダッシュボードは `--allow-write` を付けない限り閲覧専用で、127.0.0.1 だけで待ち受け、起動ごとのトークンを要求します。
@@ -77,6 +79,14 @@ tsumugi mcp --show-config     # エージェントが作業中に tsumugi を参
 ## 表示言語
 
 CLI・ダッシュボード・生成する内容の既定は日本語です。コマンドに `--lang en` を付けるか、ダッシュボード右上で English を選ぶか、`.tsumugi/config.toml` の `[general]` に `language = "en"` を設定すると英語になります。詳しくは[表示言語](docs/reference.ja.md#表示言語)を参照してください。
+
+## 生成した指示は役立つか
+
+[合成課題の18試行](docs/benchmarks.md)で、Codex と Claude Code が規約を守ったのは指示なしで6回中3回、手書きと生成指示ではそれぞれ6回中6回でした。各課題・各条件・各エージェントにつき1試行です。
+
+[OSS の3件の変更を再実装した実験](docs/history-replay.md)では、Claude Code の車載コードの一致項目が初回の14件中6件から、指摘を2回反映した後に13件に増えました。権限注釈の違いが1件残りました。同じ課題での静的な比較で、未知の課題への効果は未確認です。
+
+`make evidence` で[公開記録](docs/history-evidence.json)の集計、`make eval` でオフラインテストを実行できます。[実モデル評価](evals/README.md)は外部 CLI を直接呼び出し、利用枠を消費します。改善作業を再開する際は[共通の引き継ぎ資料](docs/evaluation-handoff.md)を参照してください。
 
 ## 開発
 

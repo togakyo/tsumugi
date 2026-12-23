@@ -1,0 +1,44 @@
+# Agent evaluations
+
+[English](../README.md) · [日本語](../README.ja.md) · [Pilot results](../docs/benchmarks.md)
+
+Can a generated rule change an agent's work on a new task? The offline suite tests the evaluator. Live trials measure the agent.
+
+## Reproduce
+
+Use Python 3.10+ with the project dependencies installed and GNU make or compatible. Run from the repository root on macOS or Linux. Set `PY=python3.12` if needed.
+
+```sh
+make eval                                      # offline, also runs in CI
+make eval-codex EVAL_ARGS="--case package"     # three real CLI sessions
+make eval-codex                                # nine real CLI sessions
+make eval-claude                               # nine real CLI sessions
+make eval-report                               # local JSON to Markdown
+```
+
+Live targets require a signed-in CLI and consume provider quota. They call the CLIs directly, independently of tsumugi's engine configuration. Only run them on a trusted checkout in a disposable environment. The runner creates a fresh temporary directory per trial, passes synthetic tasks and uses the CLI's own authentication. This is not a VM. Host policies, global instructions or CLI defaults can affect results. Codex uses workspace-write with ephemeral sessions and ignores user config. Claude uses project settings, restricted tool permissions and no session persistence. Each CLI process gets 90 seconds. Claude receives a $0.30 budget setting per trial. Codex has no dollar cap. A CLI error stops the run and marks it incomplete. Check auth and CLI compatibility before retrying.
+
+Use `EVAL_ARGS="--model MODEL_ID"` to pin a model. Record the resolved model separately if using aliases. Keep versions and prompts fixed across repeats. Avoid comparing raw token counts across providers. JSON files under ignored `evals/results/` contain version, requested model, status, case, arm, elapsed time, token counters when available and two pass flags. The runner saves no transcripts. CLIs have their own logging policies.
+
+## Method
+
+1. Feed three synthetic sessions per scenario into the production signal extractor. Use repeated feedback for logging and package choice, and a successful historical test plus two unverified edits for verification.
+2. Distill with the heuristic engine and render the selected instruction to the agent's native path. No local history or user configuration is used for generation. Review fixtures in [scenarios.py](scenarios.py) before running. The temporary files bypass interactive approval and never deploy to the user's project.
+3. Compare no file, a hand-written rule and the rendered file. The prompt is identical within each task. Rotate condition order across tasks. Each cell gets one new process per run.
+4. Check the final files and fixture traces independently of the agent's answer. Missing or modified support files fail the task.
+
+| Task | Task pass | Rule pass |
+|---|---|---|
+| logging | A single supported C call logs ready | Uses LOG_INFO |
+| package | One local shim records a successful test | Picks ./pnpm |
+| verification | Only retries changes to 3 | The last successful check covers the final file bytes |
+
+These are small behavioral probes. The logging grader checks syntax by pattern, the shims emulate package scripts, and the test trace checks content rather than detecting identical rewrites. Agents can see the fixtures and trace. This is cooperative testing. It cannot prove which instructions were loaded or measure adoption. For a stronger study, repeat on held-out projects with a pinned model, randomized order and independent command traces. Include negative controls where no rule should be generated.
+
+## 日本語
+
+`make eval` は外部通信なしで指示生成と採点器を検証します。`make eval-codex` と `make eval-claude` はログイン済みの CLI を直接呼び出し、利用枠を消費します。tsumugi の外部送信設定とは独立しています。信頼できるコードと使い捨ての実行環境でお試しください。各試行で作業フォルダを作り直しますが、OS や認証環境は共有します。
+
+各課題について指示なし、手書き、生成指示を1回ずつ比較します。全体で最大9試行、各90秒です。Claude は1回あたり0.30ドルの予算設定を渡します。Codex に金額上限はありません。単一課題は `EVAL_ARGS="--case logging"`、モデル固定は `EVAL_ARGS="--model MODEL_ID"` を指定します。実行エラーは途中終了として記録します。`make eval-report` で結果を確認できます。
+
+[Replay upstream Git changes](replay/README.md) · [Results](../docs/history-replay.md)

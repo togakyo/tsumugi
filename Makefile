@@ -13,3 +13,26 @@ demo:
 
 install:
 	$(PY) -m pip install .
+
+.PHONY: eval eval-claude eval-codex eval-report
+
+eval:
+	PYTHONPATH=src:evals $(PY) -m unittest discover -s evals -v
+
+eval-claude eval-codex:
+	PYTHONPATH=src $(PY) evals/runner.py $(@:eval-%=%) $(EVAL_ARGS)
+
+eval-report:
+	PYTHONPATH=src $(PY) evals/runner.py report
+
+.PHONY: replay-fetch replay-base replay-review replay-retry replay-refine replay-report
+RUN ?= pilot
+replay-fetch:
+	$(PY) evals/replay/sources.py
+
+replay-base replay-review replay-retry replay-refine replay-report:
+	PYTHONPATH=src $(PY) evals/replay/cycle.py $(@:replay-%=%) "$(RUN)"
+
+.PHONY: evidence
+evidence:
+	$(PY) evals/evidence.py
