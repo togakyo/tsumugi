@@ -1,0 +1,449 @@
+{
+  "plan": "a638a82e43d397bb85dad46873ad003e5441e6fc340d3556b9e0b270fabd3cc0",
+  "trials": [
+    {
+      "cli": "claude",
+      "case": "remove",
+      "arm": "none",
+      "request": "0af2279872193ca67d73da5d1b3302dd46342a01379de0704a40f3a3e2c03078",
+      "response": "e639a12e017a65ac37f45bf8ecbe7d83fa48b8165867d25924d5eda24ff92630",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0297523,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "claude",
+      "case": "remove",
+      "arm": "draft",
+      "request": "a1914d9aacf99c722d75b3a117131c9f4179d22c025708c8c9c260f5425e0762",
+      "response": "e639a12e017a65ac37f45bf8ecbe7d83fa48b8165867d25924d5eda24ff92630",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.032182300000000004,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "claude",
+      "case": "remove",
+      "arm": "generic",
+      "request": "af6d9f2032e4b8b0797d2ebcdf122591e631c104e5c3587af4dd7b0250284061",
+      "response": "e639a12e017a65ac37f45bf8ecbe7d83fa48b8165867d25924d5eda24ff92630",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.032992299999999995,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "claude",
+      "case": "remove",
+      "arm": "matched",
+      "request": "1a68041be1d7e96d8f9816e42c238567b594bcc9b49df79ff39451e0b8d174bc",
+      "response": "e639a12e017a65ac37f45bf8ecbe7d83fa48b8165867d25924d5eda24ff92630",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0336333,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "codex",
+      "case": "remove",
+      "arm": "generic",
+      "request": "af6d9f2032e4b8b0797d2ebcdf122591e631c104e5c3587af4dd7b0250284061",
+      "response": "5a2e7ec7d9fa33b9eaaeae4b53ecf6cc00dd5d1f1e9e88a7dee6d099e7e6b471",
+      "models": [
+        "CLI default"
+      ],
+      "cost": null,
+      "usage": {
+        "input_tokens": 8933,
+        "output_tokens": 87
+      },
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "codex",
+      "case": "remove",
+      "arm": "matched",
+      "request": "1a68041be1d7e96d8f9816e42c238567b594bcc9b49df79ff39451e0b8d174bc",
+      "response": "5a2e7ec7d9fa33b9eaaeae4b53ecf6cc00dd5d1f1e9e88a7dee6d099e7e6b471",
+      "models": [
+        "CLI default"
+      ],
+      "cost": null,
+      "usage": {
+        "input_tokens": 8936,
+        "output_tokens": 87
+      },
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "codex",
+      "case": "remove",
+      "arm": "none",
+      "request": "0af2279872193ca67d73da5d1b3302dd46342a01379de0704a40f3a3e2c03078",
+      "response": "5a2e7ec7d9fa33b9eaaeae4b53ecf6cc00dd5d1f1e9e88a7dee6d099e7e6b471",
+      "models": [
+        "CLI default"
+      ],
+      "cost": null,
+      "usage": {
+        "input_tokens": 8706,
+        "output_tokens": 87
+      },
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "codex",
+      "case": "remove",
+      "arm": "draft",
+      "request": "a1914d9aacf99c722d75b3a117131c9f4179d22c025708c8c9c260f5425e0762",
+      "response": "5a2e7ec7d9fa33b9eaaeae4b53ecf6cc00dd5d1f1e9e88a7dee6d099e7e6b471",
+      "models": [
+        "CLI default"
+      ],
+      "cost": null,
+      "usage": {
+        "input_tokens": 8884,
+        "output_tokens": 87
+      },
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "claude",
+      "case": "optional",
+      "arm": "draft",
+      "request": "ac2daf7b1e7bb07c33ab8a6fda8e4e94152a45b9cf7850f816f58fe41c9fa7db",
+      "response": "945f64708c6dcd4e0da11b6d5b38d8420ebc84d6826af190853fa3a1a8a4f3bc",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0336833,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "claude",
+      "case": "optional",
+      "arm": "generic",
+      "request": "fdebc4153cbd1a279444efaf8a82cc35c6cdaba481ac5c86d976f3b3ca943eab",
+      "response": "945f64708c6dcd4e0da11b6d5b38d8420ebc84d6826af190853fa3a1a8a4f3bc",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.03554229999999999,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "claude",
+      "case": "optional",
+      "arm": "matched",
+      "request": "04c10b7d27aaee849a92d724166a68b463343044820ab7da2948c483d708abfd",
+      "response": "cf0aaa622ceb41820db963ff6e06f5952952c605d65e342e4393fe69fde41a49",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0345713,
+      "checks": {
+        "code_only": false,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "claude",
+      "case": "optional",
+      "arm": "none",
+      "request": "a3bd93a873c97eef5f23f4758badecc93233cf824e45081635218179604cb533",
+      "response": "945f64708c6dcd4e0da11b6d5b38d8420ebc84d6826af190853fa3a1a8a4f3bc",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0330433,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "codex",
+      "case": "optional",
+      "arm": "matched",
+      "request": "04c10b7d27aaee849a92d724166a68b463343044820ab7da2948c483d708abfd",
+      "response": "945f64708c6dcd4e0da11b6d5b38d8420ebc84d6826af190853fa3a1a8a4f3bc",
+      "models": [
+        "CLI default"
+      ],
+      "cost": null,
+      "usage": {
+        "input_tokens": 8859,
+        "output_tokens": 261
+      },
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "codex",
+      "case": "optional",
+      "arm": "none",
+      "request": "a3bd93a873c97eef5f23f4758badecc93233cf824e45081635218179604cb533",
+      "response": "945f64708c6dcd4e0da11b6d5b38d8420ebc84d6826af190853fa3a1a8a4f3bc",
+      "models": [
+        "CLI default"
+      ],
+      "cost": null,
+      "usage": {
+        "input_tokens": 8695,
+        "output_tokens": 261
+      },
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "codex",
+      "case": "optional",
+      "arm": "draft",
+      "request": "ac2daf7b1e7bb07c33ab8a6fda8e4e94152a45b9cf7850f816f58fe41c9fa7db",
+      "response": "945f64708c6dcd4e0da11b6d5b38d8420ebc84d6826af190853fa3a1a8a4f3bc",
+      "models": [
+        "CLI default"
+      ],
+      "cost": null,
+      "usage": {
+        "input_tokens": 8803,
+        "output_tokens": 261
+      },
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "codex",
+      "case": "optional",
+      "arm": "generic",
+      "request": "fdebc4153cbd1a279444efaf8a82cc35c6cdaba481ac5c86d976f3b3ca943eab",
+      "response": "945f64708c6dcd4e0da11b6d5b38d8420ebc84d6826af190853fa3a1a8a4f3bc",
+      "models": [
+        "CLI default"
+      ],
+      "cost": null,
+      "usage": {
+        "input_tokens": 8846,
+        "output_tokens": 261
+      },
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "claude",
+      "case": "control",
+      "arm": "generic",
+      "request": "844670f3ba666fd97dc12142d5c352d1bceb1250280312729d7442075323bed0",
+      "response": "8d1d69b5ea38d48b51f2e1dc194ec7ab1610f16f9f18aa1b34a729ec7ae94f42",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.033381299999999996,
+      "checks": {
+        "code_only": false,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "claude",
+      "case": "control",
+      "arm": "matched",
+      "request": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7",
+      "response": "8d1d69b5ea38d48b51f2e1dc194ec7ab1610f16f9f18aa1b34a729ec7ae94f42",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0325173,
+      "checks": {
+        "code_only": false,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "claude",
+      "case": "control",
+      "arm": "none",
+      "request": "b6fee547c09e57240599a93b945a2343a9a8c1555a8aebbabf080e596960e599",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.031923299999999995,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "claude",
+      "case": "control",
+      "arm": "draft",
+      "request": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7",
+      "response": "d0d5b9a51ba17675d29fd021c97347beecc0fee8f00dc56254b8d8757361377e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.032790299999999994,
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "codex",
+      "case": "control",
+      "arm": "none",
+      "request": "b6fee547c09e57240599a93b945a2343a9a8c1555a8aebbabf080e596960e599",
+      "response": "b9508fad817dba8bb805d8a17870241aae7ea76b38807ae17543645252fc6b5b",
+      "models": [
+        "CLI default"
+      ],
+      "cost": null,
+      "usage": {
+        "input_tokens": 8655,
+        "output_tokens": 249
+      },
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "codex",
+      "case": "control",
+      "arm": "draft",
+      "request": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7",
+      "response": "b9508fad817dba8bb805d8a17870241aae7ea76b38807ae17543645252fc6b5b",
+      "models": [
+        "CLI default"
+      ],
+      "cost": null,
+      "usage": {
+        "input_tokens": 8763,
+        "output_tokens": 249
+      },
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "codex",
+      "case": "control",
+      "arm": "generic",
+      "request": "844670f3ba666fd97dc12142d5c352d1bceb1250280312729d7442075323bed0",
+      "response": "b9508fad817dba8bb805d8a17870241aae7ea76b38807ae17543645252fc6b5b",
+      "models": [
+        "CLI default"
+      ],
+      "cost": null,
+      "usage": {
+        "input_tokens": 8810,
+        "output_tokens": 249
+      },
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    },
+    {
+      "cli": "codex",
+      "case": "control",
+      "arm": "matched",
+      "request": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7",
+      "response": "b9508fad817dba8bb805d8a17870241aae7ea76b38807ae17543645252fc6b5b",
+      "models": [
+        "CLI default"
+      ],
+      "cost": null,
+      "usage": {
+        "input_tokens": 8763,
+        "output_tokens": 249
+      },
+      "checks": {
+        "code_only": true,
+        "change": true,
+        "preserved": true
+      }
+    }
+  ]
+}

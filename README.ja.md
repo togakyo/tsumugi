@@ -90,6 +90,8 @@ CLI・ダッシュボード・生成する内容の既定は日本語です。�
 
 [AndroidX の検証](docs/history-02.md)では、生成した指示が旧 API の削除を妨げました。[同じ課題で矛盾を警告](docs/validation-03.md)すると、削除できた回数は以前の 0/3 から 3/3 になりました。1モデル・既知の1課題で、ビルドは未検証です。
 
+[別の3課題での24試行](docs/history-04.md)では、Claude Code と Codex は4条件すべてで変更内容と既存制約のチェックに合格しました。行を指定した警告が汎用の注意文を上回る結果は得られませんでした。Claude Code の3件で出力に Markdown の囲みが付きました。
+
 [監査の再測定](docs/validation-03.md)では、以前の17件中16件と追加5件で全候補を30秒以内に照合できました。残る1件は上限で未検査の件数を表示します。検出精度は[初回調査](docs/stale-01.md)以降、再評価していません。
 
 `make evidence` で公開記録（[history-01](docs/history-evidence.json)、[history-02](docs/history-02-evidence.json)）の集計、`make eval` でオフラインテストを実行できます。[実モデル評価](evals/README.md)は外部 CLI を直接呼び出し、利用枠を消費します。改善作業を再開する際は[共通の引き継ぎ資料](docs/evaluation-handoff.md)を参照してください。

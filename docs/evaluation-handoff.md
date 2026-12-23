@@ -6,7 +6,7 @@ Claude Code, Codex and other maintainers share this file. Keep the current state
 
 ## Current state · 2026-12-23
 
-**Question.** Does identifying specific conflicting instructions outperform a generic reminder on unseen changes?
+**Question.** How variable is output format on repeated identical prompts, and can a final output instruction improve it?
 
 | Run | Observed | What remains open |
 |---|---|---|
@@ -17,8 +17,9 @@ Claude Code, Codex and other maintainers share this file. Keep the current state
 | [stale-01](stale-01.md) · [Evidence](stale-01-evidence.json) | 17 unseen public repositories, no model. Flagged rules were stale 9 of 11 times; the 2 false alarms were single backticked words (a branch name, `sed`). 5 of 11 stale references that maintainers later fixed were flagged before the fix. Misses: directory maps in code blocks (3), lines over 500 characters (2), and one lookup timeout. In 3 of 17 repositories the name lookup hit its 30 s limit and reported nothing. | One labeller who saw the detector output. Not a random sample. Q2 counts only references maintainers fixed. |
 | [history-03](validation-03.md) | Known AndroidX task, 3 new Claude Code trials. Factory removal 0/3 → 3/3, structural checks 18/21 → 21/21. | Historical baseline. Only 2/3 code-only answers. |
 | [stale-02](validation-03.md) | Complete name checks under 30 s in 16/17 previous and 5/5 additional repositories. | One partial result. No new precision estimate. |
+| [history-04](history-04.md) | 24 trials. Both structural checks passed in all cells. Code-only 9/12 Claude Code and 12/12 Codex. | No advantage over generic. Claude lost one optionality format check relative to generic. |
 
-The synthetic runner supports both CLIs. The history runner currently uses Claude Code only. Either agent can maintain the suite, review evidence and run offline checks.
+The synthetic and history-04 runners support both CLIs. Earlier history runners use Claude Code only. See [transfer commands](../evals/README.md#history-04-transfer-pilot).
 
 ## Start from a clean checkout
 
@@ -42,7 +43,13 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 5. Done. [stale-02](validation-03.md) measures coverage and time. Next, label references independently before revealing findings and report misses by cause.
 6. Done. [history-03](validation-03.md) used the task as a signal before code disappears.
 
-## Next experiment · history-04
+## Next experiment · history-05
+
+1. Reproduce the Markdown fence failure offline. Preserve the history-04 rubric and exact control prompt hashes. The same Claude control input passed once and failed once.
+2. Pre-register repeated trials comparing only the placement of the existing code-only instruction. Keep model, task, guidance and excerpts fixed. Report format and structural outcomes separately. Confirm quota before inference.
+3. Keep conflict detection opt-in. For a separate transfer test, sample multi-step changes before seeing baseline scores. Do not discard tasks on which all arms pass.
+
+## Completed design · history-04
 
 1. Add an offline adapter test for each CLI. Freeze unseen removal, optionality and unrelated tasks across at least two projects. Record parent and target SHAs, prompts, model settings, budgets and scoring before inference. Keep the target hidden from agents.
 2. Rotate four conditions within each model and task. Use no guidance, generated guidance alone, guidance with the generic reminder always present, and guidance with the reminder and matched lines only on a hit. Keep the reminder wording identical. Score output format separately.
@@ -58,13 +65,13 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 
 ## 引き継ぎルール
 
-上のコマンドで公開記録を確認してください。[今回の検証](validation-03.md)では既知の失敗を修正できました。次は未使用の課題で、汎用の注意文を毎回出す場合と、矛盾した行を示す場合を比較します。履歴評価は現在 Claude Code 専用です。Codex 対応と各条件のオフラインテストから始めます。
+上のコマンドで公開記録を確認してください。[history-04](history-04.md) では両CLIで警告の上積みは見られず、同じ入力で出力形式が変わりました。次は形式指定の位置だけを変える試験を事前に設計します。警告の検証とは分けます。
 
 作業を終えるときは、次の欄を更新し、完了した実験は上の表に追記します。公開リンクの確認、機密情報の除外、未解決事項の明記を行います。モデル実行・外部公開の権限はその回の依頼で確認します。
 
 | Field | Latest handoff |
 |---|---|
-| Last completed | history-03 and stale-02, 2026-12-23. See [results and limitations](validation-03.md). |
+| Last completed | [history-04](history-04.md), 24/24 pilot sessions completed. The approved session count is exhausted. |
 | Blocker | None for offline work. A new sample clones public repositories (network): confirm with the user first. Any live model run needs approval for quota |
-| Next change | history-04 offline adapters and frozen controls, then a comparison with generic reminders. |
+| Next change | history-05 offline prompt placement experiment and repeated controls. |
 | Resume prompt | Read docs/evaluation-handoff.md, run the offline checks, and implement the next change. Report evidence and remaining limitations. |

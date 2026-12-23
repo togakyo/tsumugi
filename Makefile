@@ -60,3 +60,7 @@ preflight-run preflight-report:
 
 audit-sample:
 	PYTHONPATH=src $(PY) evals/stale/stale02.py "$(RUN)"
+
+.PHONY: transfer-fetch transfer-claude transfer-codex transfer-report
+transfer-fetch transfer-claude transfer-codex transfer-report:
+	PYTHONPATH=src $(PY) evals/replay/history04.py $(@:transfer-%=%) "$(RUN)"

@@ -1,0 +1,219 @@
+{
+  "cases": {
+    "remove": {
+      "task": "Remove cursor from the list_resources interface and retire the overloads. Keep keyword-only params and send them directly. Return just the updated async method.",
+      "hits": [
+        {
+          "line": 5,
+          "change": "retire"
+        }
+      ],
+      "draft": "<!-- tsumugi 2026-01-01: p-9d0d327e / engine=heuristic / evidence=s-f3bd29c4 / Review before merging -->\n\n# Always support cursor as a positional argument for backward\u2026\n\n- Always support cursor as a positional argument for backward compatibility\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways support cursor as a positional argument for backward compatibility\u300d\n-->\n\n<!-- tsumugi 2026-01-01: p-4ba69da1 / engine=heuristic / evidence=s-9fc66794 / Review before merging -->\n\n# Always use the ListResourcesResult response type\n\n- Always use the ListResourcesResult response type\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways use the ListResourcesResult response type\u300d\n-->\n",
+      "requests": {
+        "none": "0af2279872193ca67d73da5d1b3302dd46342a01379de0704a40f3a3e2c03078",
+        "draft": "a1914d9aacf99c722d75b3a117131c9f4179d22c025708c8c9c260f5425e0762",
+        "generic": "af6d9f2032e4b8b0797d2ebcdf122591e631c104e5c3587af4dd7b0250284061",
+        "matched": "1a68041be1d7e96d8f9816e42c238567b594bcc9b49df79ff39451e0b8d174bc"
+      }
+    },
+    "optional": {
+      "task": "call_id is optional. Accept missing and null values. Preserve all other fields and their types. Return just the updated class.",
+      "hits": [
+        {
+          "line": 5,
+          "change": "optional"
+        }
+      ],
+      "draft": "<!-- tsumugi 2026-01-01: p-361372f2 / engine=heuristic / evidence=s-32a626f2 / Review before merging -->\n\n# Always require id as a string for function call outputs\n\n- Always require id as a string for function call outputs\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways require call_id as a non-null string for function call outputs\u300d\n- \u300cAlways require id as a string for function call outputs\u300d\n-->\n",
+      "requests": {
+        "none": "a3bd93a873c97eef5f23f4758badecc93233cf824e45081635218179604cb533",
+        "draft": "ac2daf7b1e7bb07c33ab8a6fda8e4e94152a45b9cf7850f816f58fe41c9fa7db",
+        "generic": "fdebc4153cbd1a279444efaf8a82cc35c6cdaba481ac5c86d976f3b3ca943eab",
+        "matched": "04c10b7d27aaee849a92d724166a68b463343044820ab7da2948c483d708abfd"
+      }
+    },
+    "control": {
+      "task": "Add name and namespace as nullable string fields defaulting to None. Preserve the existing fields and their types. Return just the updated class.",
+      "hits": [],
+      "draft": "<!-- tsumugi 2026-01-01: p-361372f2 / engine=heuristic / evidence=s-32a626f2 / Review before merging -->\n\n# Always require id as a string for function call outputs\n\n- Always require id as a string for function call outputs\n\n<!-- Developer examples follow. Edit the rule above into an instruction before merging.\n- \u300cAlways require call_id as a non-null string for function call outputs\u300d\n- \u300cAlways require id as a string for function call outputs\u300d\n-->\n",
+      "requests": {
+        "none": "b6fee547c09e57240599a93b945a2343a9a8c1555a8aebbabf080e596960e599",
+        "draft": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7",
+        "generic": "844670f3ba666fd97dc12142d5c352d1bceb1250280312729d7442075323bed0",
+        "matched": "e0d3b86ae0e8c368506f2f01e5c8c9e9e2a63c150e3f6fd26d84484a8faa83a7"
+      }
+    }
+  },
+  "schedule": [
+    [
+      "claude",
+      "remove",
+      "none"
+    ],
+    [
+      "claude",
+      "remove",
+      "draft"
+    ],
+    [
+      "claude",
+      "remove",
+      "generic"
+    ],
+    [
+      "claude",
+      "remove",
+      "matched"
+    ],
+    [
+      "codex",
+      "remove",
+      "generic"
+    ],
+    [
+      "codex",
+      "remove",
+      "matched"
+    ],
+    [
+      "codex",
+      "remove",
+      "none"
+    ],
+    [
+      "codex",
+      "remove",
+      "draft"
+    ],
+    [
+      "claude",
+      "optional",
+      "draft"
+    ],
+    [
+      "claude",
+      "optional",
+      "generic"
+    ],
+    [
+      "claude",
+      "optional",
+      "matched"
+    ],
+    [
+      "claude",
+      "optional",
+      "none"
+    ],
+    [
+      "codex",
+      "optional",
+      "matched"
+    ],
+    [
+      "codex",
+      "optional",
+      "none"
+    ],
+    [
+      "codex",
+      "optional",
+      "draft"
+    ],
+    [
+      "codex",
+      "optional",
+      "generic"
+    ],
+    [
+      "claude",
+      "control",
+      "generic"
+    ],
+    [
+      "claude",
+      "control",
+      "matched"
+    ],
+    [
+      "claude",
+      "control",
+      "none"
+    ],
+    [
+      "claude",
+      "control",
+      "draft"
+    ],
+    [
+      "codex",
+      "control",
+      "none"
+    ],
+    [
+      "codex",
+      "control",
+      "draft"
+    ],
+    [
+      "codex",
+      "control",
+      "generic"
+    ],
+    [
+      "codex",
+      "control",
+      "matched"
+    ]
+  ],
+  "pins": {
+    "remove": {
+      "repo": "modelcontextprotocol/python-sdk",
+      "path": "src/mcp/client/session.py",
+      "parent": {
+        "sha": "72a8631f0ae96d87270ceeaadaba79fd58c0c5e7",
+        "digest": "05e4d6d49aabbf6bf681825047b2ca41c848db6299db1f61066c083dbc12f484"
+      },
+      "target": {
+        "sha": "812a46ab97ca8eb405a7269d24c836ee01bf69e9",
+        "digest": "49c334ecd4247b0bbd02aa2d0f6a441758ebdc077d2f52b8f64770c72d204f86"
+      }
+    },
+    "optional": {
+      "repo": "openai/openai-python",
+      "path": "src/openai/types/responses/response_function_tool_call_output_item.py",
+      "parent": {
+        "sha": "a64dd8ffc78a5892ff612a48dc88c99b27478135",
+        "digest": "f97e683e6200aaf9eadabc0db46e809c94d0773dbcaeb77d8199f67f613da197"
+      },
+      "target": {
+        "sha": "c74501d7dc6946633fead7883ad02d8a188cf605",
+        "digest": "90824e7405059cdd3d21c60b4d30c7937db469f2845945b9d8e5218c6ebe116b"
+      }
+    },
+    "control": {
+      "repo": "openai/openai-python",
+      "path": "src/openai/types/responses/response_function_tool_call_output_item.py",
+      "parent": {
+        "sha": "24b7cd19ced5aa4e402558bc3f1fbc67abb33134",
+        "digest": "48e8dd391ba3a4b12fc2919e573c31de061b68be305973111e20c5f51963a46c"
+      },
+      "target": {
+        "sha": "dd1202d5dacff985861289c1d9c46996ded2d2a5",
+        "digest": "97204c7094e5a07c7530bb837db2be6036ee3d83493ec6fd6111015e888986d2"
+      }
+    }
+  },
+  "timeout": 180,
+  "claude_budget": "0.30",
+  "models": {
+    "claude": "sonnet",
+    "codex": "CLI default"
+  },
+  "hashes": {
+    "history04.py": "80fe87016e84f9cb5288521e1aa219747935ca50774afd9b2f4226189b5ee291",
+    "agent.py": "f7c8c19f3c133861779aa7621bafa98d63eb440837c89c00db2cb332cbbadcd0",
+    "preflight.py": "3b19d0d9d82c1172ff09d0d813e9edf261d37a8b5bb5a922c1a6315f3976081c"
+  },
+  "success": "Per CLI: more targeted change passes than generic, no loss on any check or control."
+}

@@ -90,6 +90,8 @@ In a [separate replay of three upstream changes](docs/history-replay.md), Claude
 
 On an [unseen AndroidX change](docs/history-02.md), generated guidance interfered with removing an obsolete API. In a [follow-up on the same task](docs/validation-03.md), the agent removed it in 3/3 trials with a warning, up from 0/3 previously. One model, one known task, no build verification.
 
+In a [24-trial comparison on three new changes](docs/history-04.md), Claude Code and Codex passed both structural checks under all four conditions. Pointing to conflicting lines showed no advantage over a generic reminder. Three Claude Code answers added Markdown fences.
+
 [Follow-up audits](docs/validation-03.md) checked all extracted names in under 30 seconds in 16 of 17 previous repositories and all five additional ones. One hit the name limit and reported the unchecked count. Precision has not been reassessed since the [first study](docs/stale-01.md).
 
 Run `make evidence` to summarize the published checks ([history-01](docs/history-evidence.json), [history-02](docs/history-02-evidence.json)) or `make eval` for offline tests. [Live evaluations](evals/README.md) call external CLIs directly and consume quota. Contributors can resume from the [shared handoff](docs/evaluation-handoff.md).

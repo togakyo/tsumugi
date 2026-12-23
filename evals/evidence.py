@@ -1,4 +1,5 @@
 """Summarize the public history-01 and history-02 checks without raw responses or credentials."""
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -157,6 +158,36 @@ def coverage_results():
         yield name, complete, len(rows)
 
 
+def transfer_results():
+    plan = ROOT / 'evals/replay/history-04.json'
+    frozen = json.loads(plan.read_text())
+    data = json.loads((ROOT / 'docs/history-04-evidence.json').read_text())
+    if data['plan'] != hashlib.sha256(plan.read_text().encode()).hexdigest():
+        raise ValueError('history-04 plan mismatch')
+    cells = {}
+    for t in data['trials']:
+        key = t['cli'], t['case'], t['arm']
+        if (key in cells or t['request'] != frozen['cases'][key[1]]['requests'][key[2]]
+                or not re.fullmatch('[a-f0-9]{64}', t['response'])
+                or set(t['checks']) != {'change', 'preserved', 'code_only'}
+                or any(type(v) is not bool for v in t['checks'].values())
+                or 'answer' in t):
+            raise ValueError('Invalid history-04 evidence')
+        cells[key] = t['checks']
+    if list(cells) != [tuple(k) for k in frozen['schedule']]:
+        raise ValueError('Unexpected history-04 schedule')
+    for cli in frozen['models']:
+        gain = 0
+        losses = []
+        for case in frozen['cases']:
+            old, new = (cells[cli, case, arm] for arm in ('generic', 'matched'))
+            if case != 'control':
+                gain += new['change'] - old['change']
+            losses.extend(f'{case}/{k}' for k in old if old[k] and not new[k])
+        result = 'regression' if losses else 'improved' if gain > 0 else 'no advantage'
+        yield cli, result, losses
+
+
 if __name__ == '__main__':
     for case, phase, passed, total in published():
         print(f'{case:6} {phase:7} {passed}/{total}')
@@ -171,3 +202,5 @@ if __name__ == '__main__':
         print(f'history-03 {case} {passed}/{total}')
     for name, passed, total in coverage_results():
         print(f'{name} all names checked under 30 s {passed}/{total}')
+    for cli, result, losses in transfer_results():
+        print('history-04', cli, result, *losses)

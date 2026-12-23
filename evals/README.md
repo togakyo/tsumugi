@@ -52,3 +52,19 @@ These are small behavioral probes. The logging grader checks syntax by pattern, 
 - `PYTHONPATH=src python3 evals/stale/timing.py` prints JSON lines for maintainers with the original 17 clean stale01b checkouts. It checks revision and working tree before measuring.
 
 Keep raw responses and checkouts under ignored `evals/results/`. Review derived JSON before publishing. If inputs drift, start a new study.
+
+## history-04 transfer pilot
+
+[Study design and results](../docs/history-04.md) · [frozen schedule](replay/history-04.json)
+
+`make evidence` checks the public records offline. Run `make transfer-fetch` to download six individual pinned Python files over HTTPS and verify SHA-256 before caching. With those inputs, `make eval` also exercises the reference grader and a mock 24-cell run. No upstream module or generated answer is executed.
+
+For a new live replication, confirm quota first. Pick one new identifier and use it for all three commands.
+
+```sh
+make transfer-claude RUN=replica04
+make transfer-codex RUN=replica04
+make transfer-report RUN=replica04
+```
+
+Each live target starts 12 fresh sessions, 180 seconds per session. Claude Code uses Sonnet with a $0.30 cap per call. Codex uses the CLI default with no dollar cap. The third command is offline. It validates the plan, cells and response digests before writing a derived summary in `evals/results/replica04/evidence.json`. Keep originals private and inspect the summary before sharing. A failed CLI stops its batch. Retain the partial directory, document the failure and agree on remaining budget before any new batch. Preserve frozen plans and use their source revision for replication.

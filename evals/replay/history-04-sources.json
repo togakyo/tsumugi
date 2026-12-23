@@ -1,0 +1,38 @@
+{
+  "remove": {
+    "repo": "modelcontextprotocol/python-sdk",
+    "path": "src/mcp/client/session.py",
+    "parent": {
+      "sha": "72a8631f0ae96d87270ceeaadaba79fd58c0c5e7",
+      "digest": "05e4d6d49aabbf6bf681825047b2ca41c848db6299db1f61066c083dbc12f484"
+    },
+    "target": {
+      "sha": "812a46ab97ca8eb405a7269d24c836ee01bf69e9",
+      "digest": "49c334ecd4247b0bbd02aa2d0f6a441758ebdc077d2f52b8f64770c72d204f86"
+    }
+  },
+  "optional": {
+    "repo": "openai/openai-python",
+    "path": "src/openai/types/responses/response_function_tool_call_output_item.py",
+    "parent": {
+      "sha": "a64dd8ffc78a5892ff612a48dc88c99b27478135",
+      "digest": "f97e683e6200aaf9eadabc0db46e809c94d0773dbcaeb77d8199f67f613da197"
+    },
+    "target": {
+      "sha": "c74501d7dc6946633fead7883ad02d8a188cf605",
+      "digest": "90824e7405059cdd3d21c60b4d30c7937db469f2845945b9d8e5218c6ebe116b"
+    }
+  },
+  "control": {
+    "repo": "openai/openai-python",
+    "path": "src/openai/types/responses/response_function_tool_call_output_item.py",
+    "parent": {
+      "sha": "24b7cd19ced5aa4e402558bc3f1fbc67abb33134",
+      "digest": "48e8dd391ba3a4b12fc2919e573c31de061b68be305973111e20c5f51963a46c"
+    },
+    "target": {
+      "sha": "dd1202d5dacff985861289c1d9c46996ded2d2a5",
+      "digest": "97204c7094e5a07c7530bb837db2be6036ee3d83493ec6fd6111015e888986d2"
+    }
+  }
+}
