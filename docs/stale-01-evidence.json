@@ -1,0 +1,1009 @@
+{
+  "run": "stale-01",
+  "run_name": "stale01b",
+  "date": "2026-12-23",
+  "runner_revision": "3cb1b39",
+  "sample_sha256": "0014d41b2a1790a531e8e0b5b2409629bb53445b6f23a71e404bf5629b3994ba",
+  "detector_sha256": {
+    "src/tsumugi/audit.py": "511d5f7b9921edaa4d6137b6d234be2a35754d83bd8d3554dfb862055c68da20",
+    "src/tsumugi/insights.py": "34bdfdeacefea9a71316fe7e8f907700d288567f50706956fe2b02cf59796502",
+    "src/tsumugi/inventory.py": "cbe43127cde25184275f3dfcbc8e99e715693ca2f6f6cdf3e636db34e08e0bb5",
+    "src/tsumugi/policy.py": "3b94c3f534495a0e09be002f5d205d881a0fde57ace5e7255d58365ae9a96161",
+    "src/tsumugi/textutil.py": "83d40de88ef16251c4d16a16f768c0ff17a724f3c04c05de7bc55212a539f0a8"
+  },
+  "runner_sha256": "ae3d6899448c8621be483bc499d72385e6b7843d5a92797beaa3922ceaa556c2",
+  "aborted": [
+    "stale01 stopped at repository 2 of 17 when a git grep in the runner passed 300 s. It wrote no results and is not used. See the amendment in evals/stale/stale-01.json."
+  ],
+  "summary": {
+    "repositories": 17,
+    "unavailable": [],
+    "q1": {
+      "findings": 11,
+      "labelled": 11,
+      "labels": {
+        "stale": 9,
+        "not_code": 2,
+        "negated": 0,
+        "still_exists": 0,
+        "other": 0
+      },
+      "precision": 0.818
+    },
+    "q2": {
+      "candidates": 43,
+      "labelled": 43,
+      "confirmed": 11,
+      "flagged": 5,
+      "missed": {
+        "not_rule_line": 5,
+        "negated_line": 0,
+        "shape": 0,
+        "negated": 0,
+        "window": 0,
+        "presence": 1
+      }
+    },
+    "q3": {
+      "median_seconds": 1.16,
+      "max_seconds": 30.43,
+      "over_30_seconds": 4
+    }
+  },
+  "diagnostics": {
+    "note": "Measured after the run, not part of the frozen procedure. The detector looks up all rule names at once with git grep -o -w -E and gives up after 30 s, reporting no stale_name finding.",
+    "presence_lookup_at_frozen_commit": [
+      {
+        "repo": "msrbuilds/elementor-mcp",
+        "names": 200,
+        "names_before_cap": 328,
+        "seconds": 30.0,
+        "timed_out": true
+      },
+      {
+        "repo": "vllm-project/agentic-api",
+        "names": 53,
+        "seconds": 30.0,
+        "timed_out": true
+      },
+      {
+        "repo": "symfony/ai",
+        "names": 81,
+        "seconds": 30.0,
+        "timed_out": true
+      },
+      {
+        "repo": "samanhappy/mcphub",
+        "names": 31,
+        "seconds": 24.6,
+        "timed_out": false
+      },
+      {
+        "repo": "apache/reqsign",
+        "names": 71,
+        "seconds": 11.0,
+        "timed_out": false
+      },
+      {
+        "repo": "yelog/antdv-next-admin",
+        "names": 92,
+        "seconds": 3.4,
+        "timed_out": false
+      }
+    ],
+    "missed_commit": {
+      "candidate": "d427b806f58f",
+      "repo": "msrbuilds/elementor-mcp",
+      "commit": "3a803122bd",
+      "names": 116,
+      "seconds": 30.0,
+      "timed_out": true
+    }
+  },
+  "repos": [
+    {
+      "repo": "apache/spark-kubernetes-operator",
+      "sha": "215d180e4ed0d7de14f6c811484001e2b8ecf8cd",
+      "seconds": 1.16,
+      "head_findings": 0,
+      "fixes_scanned": 10,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "samanhappy/mcphub",
+      "sha": "092753825ad49703c68b945cc710334b5fd81063",
+      "seconds": 30.12,
+      "head_findings": 0,
+      "fixes_scanned": 49,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "dwebagents/AgentPipe",
+      "sha": "2a0de94071a87148da7934243c7d34053de789b0",
+      "seconds": 0.05,
+      "head_findings": 0,
+      "fixes_scanned": 7,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "seconds": 30.35,
+      "head_findings": 0,
+      "fixes_scanned": 279,
+      "fixes_with_candidates": 4,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "paritytech/revive",
+      "sha": "7c5211cbf81eed1e0944e8ab32ab8e949791eeef",
+      "seconds": 0.68,
+      "head_findings": 0,
+      "fixes_scanned": 8,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "gogpu/gg",
+      "sha": "50d231b204ae8ba7c33313f9e5b815cc2cc76705",
+      "seconds": 0.07,
+      "head_findings": 0,
+      "fixes_scanned": 2,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "apache/reqsign",
+      "sha": "1eaa23113548aa2b2efdc3019453130c2f6803f1",
+      "seconds": 11.14,
+      "head_findings": 0,
+      "fixes_scanned": 28,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "nekename/OpenDeck",
+      "sha": "285ff45ca8ef6c29e9b03c5cb471232b5ac6db98",
+      "seconds": 0.79,
+      "head_findings": 1,
+      "fixes_scanned": 4,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "marcobambini/gravity",
+      "sha": "fd28a7383e996c083b85774c3858d7ab4d6b3070",
+      "seconds": 0.87,
+      "head_findings": 0,
+      "fixes_scanned": 5,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "sha": "50e61cbdacac85d5afb2ad646d57bc4e6b89ab83",
+      "seconds": 1.88,
+      "head_findings": 0,
+      "fixes_scanned": 34,
+      "fixes_with_candidates": 7,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "vllm-project/agentic-api",
+      "sha": "81d207e1b7df3263f5aab79096edbda12a2328a9",
+      "seconds": 30.07,
+      "head_findings": 0,
+      "fixes_scanned": 18,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "NaverPayDev/pie",
+      "sha": "81d1ac6c1824cb30f2b6047c54b2bedb5604259d",
+      "seconds": 0.61,
+      "head_findings": 0,
+      "fixes_scanned": 1,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "yelog/antdv-next-admin",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "seconds": 4.28,
+      "head_findings": 2,
+      "fixes_scanned": 6,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "Automattic/simplenote-android",
+      "sha": "2e064cd844526325e9553cf3cb3c333574442b08",
+      "seconds": 1.58,
+      "head_findings": 0,
+      "fixes_scanned": 2,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "semos-labs/attyx",
+      "sha": "b0e9282dca39a0d7feb417e4f7d5fa628c77da3d",
+      "seconds": 0.74,
+      "head_findings": 0,
+      "fixes_scanned": 13,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "symfony/ai",
+      "sha": "a31c1f6565cd0e74d15b8c199db1fee927c32728",
+      "seconds": 30.43,
+      "head_findings": 0,
+      "fixes_scanned": 31,
+      "fixes_with_candidates": 2,
+      "fixes_capped": 0
+    },
+    {
+      "repo": "yanyiwu/nodejieba",
+      "sha": "99a3e8147237b983c9068213405a8f0edb340421",
+      "seconds": 0.04,
+      "head_findings": 0,
+      "fixes_scanned": 1,
+      "fixes_with_candidates": 0,
+      "fixes_capped": 0
+    }
+  ],
+  "findings": [
+    {
+      "id": "201cd24ff0e7",
+      "repo": "msrbuilds/elementor-mcp",
+      "at": "005d50f81acbb5785edbe3563b780d19fc9a59e0",
+      "name": "Elementor_MCP_Plugin",
+      "places": [
+        "CLAUDE.md:175"
+      ],
+      "removed_in": "06e9ce2",
+      "date": "2026-06-03",
+      "label": "stale",
+      "note": "Renamed to EMCP_Tools_Plugin in the v2.0.0 slug rename (06e9ce2); the rule kept the old class name."
+    },
+    {
+      "id": "cdd2ad7195ff",
+      "repo": "msrbuilds/elementor-mcp",
+      "at": "005d50f81acbb5785edbe3563b780d19fc9a59e0",
+      "name": "elementor_mcp_ability_names",
+      "places": [
+        "CLAUDE.md:175"
+      ],
+      "removed_in": "06e9ce2",
+      "date": "2026-06-03",
+      "label": "stale",
+      "note": "Renamed to emcp_tools_ability_names in 06e9ce2; the rule kept the old filter name."
+    },
+    {
+      "id": "e27b7bbad154",
+      "repo": "msrbuilds/elementor-mcp",
+      "at": "a54117912243a94bc4d98458f0f63b19d295f45f",
+      "name": "Elementor_MCP_Adapter_Bootstrap",
+      "places": [
+        "CLAUDE.md:41",
+        "CLAUDE.md:46"
+      ],
+      "removed_in": "06e9ce2",
+      "date": "2026-06-03",
+      "label": "stale",
+      "note": "Renamed to EMCP_Tools_Adapter_Bootstrap in 06e9ce2; the rule kept the old class name."
+    },
+    {
+      "id": "a7acea5340a9",
+      "repo": "nekename/OpenDeck",
+      "at": "285ff45ca8ef6c29e9b03c5cb471232b5ac6db98",
+      "name": "copiedContext",
+      "places": [
+        "AGENTS.md:86"
+      ],
+      "removed_in": "335cefa",
+      "date": "2026-03-30",
+      "label": "stale",
+      "note": "335cefa removed the copiedContext store; the rule still lists it among the Svelte stores."
+    },
+    {
+      "id": "eff7700fd8a5",
+      "repo": "xxraincandyxx/Amadeus",
+      "at": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "name": "SESSION_LOG_DIR",
+      "places": [
+        "AGENTS.md:150"
+      ],
+      "removed_in": "8dc2b39",
+      "date": "2026-04-11",
+      "label": "stale",
+      "note": "8dc2b39 removed env-based config; the rule still says to set SESSION_LOG_DIR in .env."
+    },
+    {
+      "id": "4d62474fe056",
+      "repo": "xxraincandyxx/Amadeus",
+      "at": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "name": "join_all",
+      "places": [
+        "AGENTS.md:78",
+        "GEMINI.md:57"
+      ],
+      "removed_in": "746df34",
+      "date": "2026-02-19",
+      "label": "stale",
+      "note": "746df34 removed the only join_all use; no other parallel primitive remained. The rule still says to use it."
+    },
+    {
+      "id": "016f87917077",
+      "repo": "xxraincandyxx/Amadeus",
+      "at": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "name": "MAX_OUTPUT_BYTES",
+      "places": [
+        "GEMINI.md:76"
+      ],
+      "removed_in": "8dc2b39",
+      "date": "2026-04-11",
+      "label": "stale",
+      "note": "The env var was removed in 8dc2b39; output truncation is now set by the max_output_bytes settings key."
+    },
+    {
+      "id": "96e54b3d9b00",
+      "repo": "xxraincandyxx/Amadeus",
+      "at": "6f3c78304c158f4c7c8a44b47c58429d3fc0ac13",
+      "name": "sed",
+      "places": [
+        "GEMINI.md:64"
+      ],
+      "removed_in": "6c91925",
+      "date": "2026-02-18",
+      "label": "not_code",
+      "note": "The Unix sed tool, named in prompt strings; not code of this project."
+    },
+    {
+      "id": "341364657fa0",
+      "repo": "yelog/antdv-next-admin",
+      "at": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "name": "DatePicker",
+      "places": [
+        "CLAUDE.md:172"
+      ],
+      "removed_in": "97a672d",
+      "date": "2026-11-22",
+      "label": "stale",
+      "note": "97a672d dropped the manual import and the auto-import exclusion; the rule still says DatePicker needs a manual import."
+    },
+    {
+      "id": "2c604316f783",
+      "repo": "yelog/antdv-next-admin",
+      "at": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "name": "DateRangePicker",
+      "places": [
+        "CLAUDE.md:172"
+      ],
+      "removed_in": "97a672d",
+      "date": "2026-11-22",
+      "label": "stale",
+      "note": "97a672d dropped the manual import and the auto-import exclusion; the rule still says DateRangePicker needs a manual import."
+    },
+    {
+      "id": "4072bee211cf",
+      "repo": "symfony/ai",
+      "at": "d3bf7ed2ef33624c4bfe76149e973efc1c7b4632",
+      "name": "develop",
+      "places": [
+        ".claude/skills/run-examples/SKILL.md:40"
+      ],
+      "removed_in": "6b4ed7fc0",
+      "date": "2025-07-20",
+      "label": "not_code",
+      "note": "A branch name given as an example. The only code match was a URL in a removed composer.lock."
+    }
+  ],
+  "candidates": [
+    {
+      "repo": "msrbuilds/elementor-mcp",
+      "fix": "06aa9ecbf2590199f5a5dce2d93c49721bf815fc",
+      "parent": "018b7bdd1057940b42d455a2257c5295ac13deb4",
+      "file": "AGENTS.md",
+      "line": 196,
+      "word": "PORTALS",
+      "written_in": "40f2ce7e235603b773a5e19ebf76d1d660fcd02a",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "a42060d2f6e4",
+      "label": "confirmed",
+      "note": "The rule says legacy elements are listed in PORTALS; 8312335 removed it. The line is over 500 characters, which the check skips."
+    },
+    {
+      "repo": "msrbuilds/elementor-mcp",
+      "fix": "06aa9ecbf2590199f5a5dce2d93c49721bf815fc",
+      "parent": "018b7bdd1057940b42d455a2257c5295ac13deb4",
+      "file": "AGENTS.md",
+      "line": 68,
+      "word": "relocates",
+      "written_in": "fca8ebdfb10d740223546752b7a0e350c1308020",
+      "flagged": false,
+      "reason": "shape",
+      "id": "2670d9863689",
+      "label": "rejected",
+      "note": "Prose (relocates); the match was a code comment."
+    },
+    {
+      "repo": "msrbuilds/elementor-mcp",
+      "fix": "d3552c51437a6315d4e69413e3fbec421d058dd1",
+      "parent": "005d50f81acbb5785edbe3563b780d19fc9a59e0",
+      "file": "CLAUDE.md",
+      "line": 175,
+      "word": "Elementor_MCP_Plugin",
+      "written_in": "2e8e0b2103203278b8df5193158b2b739464e9ad",
+      "flagged": true,
+      "reason": null,
+      "id": "5cfb61ccaba5",
+      "label": "confirmed",
+      "note": "Renamed to EMCP_Tools_Plugin in 06e9ce2 before the fix; flagged."
+    },
+    {
+      "repo": "msrbuilds/elementor-mcp",
+      "fix": "d3552c51437a6315d4e69413e3fbec421d058dd1",
+      "parent": "005d50f81acbb5785edbe3563b780d19fc9a59e0",
+      "file": "CLAUDE.md",
+      "line": 175,
+      "word": "elementor_mcp_ability_names",
+      "written_in": "2e8e0b2103203278b8df5193158b2b739464e9ad",
+      "flagged": true,
+      "reason": null,
+      "id": "bd0be931dbec",
+      "label": "confirmed",
+      "note": "Renamed to emcp_tools_ability_names in 06e9ce2 before the fix; flagged."
+    },
+    {
+      "repo": "msrbuilds/elementor-mcp",
+      "fix": "adb727e1271522361ab571ddf75a8940f2cfda64",
+      "parent": "3a803122bd0f200d4a3d29b4556cac34d5989520",
+      "file": "CLAUDE.md",
+      "line": 43,
+      "word": "Elementor_MCP_Adapter_Bootstrap",
+      "written_in": "da6cc83992fd8d06f4b142c05a7704d4bd1553e4",
+      "flagged": false,
+      "reason": "presence",
+      "id": "d427b806f58f",
+      "label": "confirmed",
+      "note": "Renamed in 06e9ce2 and absent before the fix, but the presence lookup timed out at 30 s on that commit (116 names), so nothing was flagged."
+    },
+    {
+      "repo": "msrbuilds/elementor-mcp",
+      "fix": "adb727e1271522361ab571ddf75a8940f2cfda64",
+      "parent": "3a803122bd0f200d4a3d29b4556cac34d5989520",
+      "file": "CLAUDE.md",
+      "line": 48,
+      "word": "vendored",
+      "written_in": "da6cc83992fd8d06f4b142c05a7704d4bd1553e4",
+      "flagged": false,
+      "reason": "shape",
+      "id": "8a31fe5fcad2",
+      "label": "rejected",
+      "note": "Prose (vendored); the match was a script comment."
+    },
+    {
+      "repo": "msrbuilds/elementor-mcp",
+      "fix": "6e922b9613315511c9d28e76b7575dc842b9c310",
+      "parent": "a54117912243a94bc4d98458f0f63b19d295f45f",
+      "file": "CLAUDE.md",
+      "line": 175,
+      "word": "emcp_tools_modules_defaults_applied",
+      "written_in": "9d861ddbf050df954723ff8c588f6d97fe973ca4",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "abbab94102fc",
+      "label": "confirmed",
+      "note": "The rule describes a one-time defaults marker option; 253cdfd replaced it with per-module seeding. Line over 500 characters."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "GEMINI.md",
+      "line": 58,
+      "word": "Cost",
+      "written_in": "e5daf5cfd11e0e76c063463af0131feb139d4e2b",
+      "flagged": false,
+      "reason": "shape",
+      "id": "be7b92f8cb70",
+      "label": "rejected",
+      "note": "Prose (Zero-Cost Abstractions); the match was a session log."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "AGENTS.md",
+      "line": 35,
+      "word": "Critical",
+      "written_in": "3a0eec09f4533888328bbb3235bc0ad2a43456f8",
+      "flagged": false,
+      "reason": "shape",
+      "id": "a4bd2cc4a78d",
+      "label": "rejected",
+      "note": "Prose (Critical); the matches were doc comments."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "AGENTS.md",
+      "line": 155,
+      "word": "Important",
+      "written_in": "3a0eec09f4533888328bbb3235bc0ad2a43456f8",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "6bd55826d74c",
+      "label": "rejected",
+      "note": "A heading (Important Files); the match was a code comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "CLAUDE.md",
+      "line": 9,
+      "word": "Library",
+      "written_in": "084441f1951ff1474355688089d4e710db5278b0",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "51492c150601",
+      "label": "rejected",
+      "note": "Prose (Library); the match was a generated header map."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "GEMINI.md",
+      "line": 76,
+      "word": "MAX_OUTPUT_BYTES",
+      "written_in": "e5daf5cfd11e0e76c063463af0131feb139d4e2b",
+      "flagged": true,
+      "reason": null,
+      "id": "ba563058c9af",
+      "label": "confirmed",
+      "note": "Env var removed in 8dc2b39 before the fix; flagged."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "AGENTS.md",
+      "line": 77,
+      "word": "Performance",
+      "written_in": "018f13534232a779ce532533e486af8c6b75c2e1",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "b8eeb1bb6eef",
+      "label": "rejected",
+      "note": "A heading (Async & Performance); the match was a doc comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "AGENTS.md",
+      "line": 150,
+      "word": "SESSION_LOG_DIR",
+      "written_in": "018f13534232a779ce532533e486af8c6b75c2e1",
+      "flagged": true,
+      "reason": null,
+      "id": "f8cd03a620d3",
+      "label": "confirmed",
+      "note": "Env var removed in 8dc2b39 before the fix; flagged."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "GEMINI.md",
+      "line": 88,
+      "word": "Surgical",
+      "written_in": "e5daf5cfd11e0e76c063463af0131feb139d4e2b",
+      "flagged": false,
+      "reason": "shape",
+      "id": "5000e2a5863b",
+      "label": "rejected",
+      "note": "Prose (Surgical Changes); the match was a table in a reference script."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "GEMINI.md",
+      "line": 76,
+      "word": "Truncated",
+      "written_in": "e5daf5cfd11e0e76c063463af0131feb139d4e2b",
+      "flagged": false,
+      "reason": "shape",
+      "id": "dd0874558f92",
+      "label": "rejected",
+      "note": "Prose (Truncated); the match was a docstring in a reference script."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "AGENTS.md",
+      "line": 172,
+      "word": "guidelines",
+      "written_in": "3a0eec09f4533888328bbb3235bc0ad2a43456f8",
+      "flagged": false,
+      "reason": "shape",
+      "id": "383c2ee22dad",
+      "label": "rejected",
+      "note": "Prose (guidelines); the match was a doc comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "CLAUDE.md",
+      "line": 212,
+      "word": "heart",
+      "written_in": "084441f1951ff1474355688089d4e710db5278b0",
+      "flagged": false,
+      "reason": "shape",
+      "id": "2516cd4fcf1b",
+      "label": "rejected",
+      "note": "Prose (The heart of the SDK); the match was a session log."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "CLAUDE.md",
+      "line": 174,
+      "word": "leaf",
+      "written_in": "084441f1951ff1474355688089d4e710db5278b0",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "780ed6dc4354",
+      "label": "rejected",
+      "note": "Prose in a layout comment (leaf crates); the match was a session log."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "CLAUDE.md",
+      "line": 9,
+      "word": "moving",
+      "written_in": "084441f1951ff1474355688089d4e710db5278b0",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "88ecf5393ea3",
+      "label": "rejected",
+      "note": "Prose (moving); the match was a test comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "CLAUDE.md",
+      "line": 29,
+      "word": "much",
+      "written_in": "084441f1951ff1474355688089d4e710db5278b0",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "efbe34efe3a4",
+      "label": "rejected",
+      "note": "Prose in a shell comment (much faster); the matches were session logs."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "GEMINI.md",
+      "line": 59,
+      "word": "readability",
+      "written_in": "e5daf5cfd11e0e76c063463af0131feb139d4e2b",
+      "flagged": false,
+      "reason": "shape",
+      "id": "3273bb5aab65",
+      "label": "rejected",
+      "note": "Prose (readability); the match was a code comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "254a37433ebeafc3fe5ddb770e8185915c95d048",
+      "parent": "07fd9e53e9f1a6f88fc591c1800bc3cc4f1b754b",
+      "file": "CLAUDE.md",
+      "line": 288,
+      "word": "realistic",
+      "written_in": "084441f1951ff1474355688089d4e710db5278b0",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "1e5501845cb3",
+      "label": "rejected",
+      "note": "Prose in a code comment (realistic size)."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "d8762539bfc53337d8a4db8cde8d91adeced55e4",
+      "parent": "bed08aa512951e78c2dd833a187f2c7bf5400dc4",
+      "file": "GEMINI.md",
+      "line": 40,
+      "word": "Complexity",
+      "written_in": "e5daf5cfd11e0e76c063463af0131feb139d4e2b",
+      "flagged": false,
+      "reason": "shape",
+      "id": "01292479f2e2",
+      "label": "rejected",
+      "note": "Prose (Time Complexity); the code match was a session log."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "d8762539bfc53337d8a4db8cde8d91adeced55e4",
+      "parent": "bed08aa512951e78c2dd833a187f2c7bf5400dc4",
+      "file": "AGENTS.md",
+      "line": 155,
+      "word": "Debugging",
+      "written_in": "95eadd5ac9a3684e7137cdd27044fb4c78bbf2e7",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "c740710685e3",
+      "label": "rejected",
+      "note": "A heading (When Debugging); the matches were doc comments."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "d8762539bfc53337d8a4db8cde8d91adeced55e4",
+      "parent": "bed08aa512951e78c2dd833a187f2c7bf5400dc4",
+      "file": "AGENTS.md",
+      "line": 188,
+      "word": "Depth",
+      "written_in": "95eadd5ac9a3684e7137cdd27044fb4c78bbf2e7",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "7d79eabedc8e",
+      "label": "rejected",
+      "note": "A table header (Depth); the match was a doc comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "d8762539bfc53337d8a4db8cde8d91adeced55e4",
+      "parent": "bed08aa512951e78c2dd833a187f2c7bf5400dc4",
+      "file": "AGENTS.md",
+      "line": 159,
+      "word": "READ",
+      "written_in": "95eadd5ac9a3684e7137cdd27044fb4c78bbf2e7",
+      "flagged": false,
+      "reason": "shape",
+      "id": "50972025469b",
+      "label": "rejected",
+      "note": "READ in an example MCP resource request; the match was a code comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "d8762539bfc53337d8a4db8cde8d91adeced55e4",
+      "parent": "bed08aa512951e78c2dd833a187f2c7bf5400dc4",
+      "file": "AGENTS.md",
+      "line": 165,
+      "word": "moving",
+      "written_in": "95eadd5ac9a3684e7137cdd27044fb4c78bbf2e7",
+      "flagged": false,
+      "reason": "shape",
+      "id": "ad80bee3fbdd",
+      "label": "rejected",
+      "note": "Prose (before moving code); the match was a test comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "b61f0f20b0b53cfae951065dbb0a64b2e8c285c4",
+      "parent": "bf33b1eadd48736b2275517db42a91e11ce9cdbb",
+      "file": "CLAUDE.md",
+      "line": 119,
+      "word": "Pattern",
+      "written_in": "5ef1bfc08b0b0bac9c6ad5588ad3c1fa68e5fe5a",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "8825701d1251",
+      "label": "rejected",
+      "note": "Prose in a layout comment (Pattern-based); the match was a doc comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "b61f0f20b0b53cfae951065dbb0a64b2e8c285c4",
+      "parent": "bf33b1eadd48736b2275517db42a91e11ce9cdbb",
+      "file": "CLAUDE.md",
+      "line": 205,
+      "word": "Surgical",
+      "written_in": "5ef1bfc08b0b0bac9c6ad5588ad3c1fa68e5fe5a",
+      "flagged": false,
+      "reason": "shape",
+      "id": "02731bbfedab",
+      "label": "rejected",
+      "note": "Prose (Surgical file edits); the match was a table in a reference script."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "b61f0f20b0b53cfae951065dbb0a64b2e8c285c4",
+      "parent": "bf33b1eadd48736b2275517db42a91e11ce9cdbb",
+      "file": "CLAUDE.md",
+      "line": 84,
+      "word": "lean",
+      "written_in": "5ef1bfc08b0b0bac9c6ad5588ad3c1fa68e5fe5a",
+      "flagged": false,
+      "reason": "shape",
+      "id": "e149fdc2dd1d",
+      "label": "rejected",
+      "note": "Prose (keep builds lean); the match was a script comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "b61f0f20b0b53cfae951065dbb0a64b2e8c285c4",
+      "parent": "bf33b1eadd48736b2275517db42a91e11ce9cdbb",
+      "file": "CLAUDE.md",
+      "line": 247,
+      "word": "mocking",
+      "written_in": "5ef1bfc08b0b0bac9c6ad5588ad3c1fa68e5fe5a",
+      "flagged": false,
+      "reason": "shape",
+      "id": "9758a0c809ae",
+      "label": "rejected",
+      "note": "Prose (HTTP mocking); the match was a comment in a reference script."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "bf33b1eadd48736b2275517db42a91e11ce9cdbb",
+      "parent": "294966491d1facf4d4f0fe94a9703bfc164e56b5",
+      "file": "CLAUDE.md",
+      "line": 278,
+      "word": "WORKDIR",
+      "written_in": "5ef1bfc08b0b0bac9c6ad5588ad3c1fa68e5fe5a",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "27136ab9a5d6",
+      "label": "rejected",
+      "note": "WORKDIR in an .env example; the project code never read it, only reference scripts under refs/ used the word."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "bf33b1eadd48736b2275517db42a91e11ce9cdbb",
+      "parent": "294966491d1facf4d4f0fe94a9703bfc164e56b5",
+      "file": "CLAUDE.md",
+      "line": 282,
+      "word": "comma",
+      "written_in": "5ef1bfc08b0b0bac9c6ad5588ad3c1fa68e5fe5a",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "f39d5718b591",
+      "label": "rejected",
+      "note": "Prose in a comment (comma-separated); the match was a code comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "5aec45200514257a18f7bdbaf8d0cd117938091d",
+      "parent": "6f3c78304c158f4c7c8a44b47c58429d3fc0ac13",
+      "file": "AGENTS.md",
+      "line": 10,
+      "word": "Fast",
+      "written_in": "7594393b6920b14c8693584e4b995cf18fc77a90",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "0ec52519aca0",
+      "label": "rejected",
+      "note": "Prose in a shell comment (Fast check); the match was a test comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "5aec45200514257a18f7bdbaf8d0cd117938091d",
+      "parent": "6f3c78304c158f4c7c8a44b47c58429d3fc0ac13",
+      "file": "AGENTS.md",
+      "line": 155,
+      "word": "branch",
+      "written_in": "e5daf5cfd11e0e76c063463af0131feb139d4e2b",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "2f6fa0d081b8",
+      "label": "confirmed",
+      "note": "Layout listed branch among the core primitives; src/core with branch.rs was removed in 6f3c783. In a code block."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "5aec45200514257a18f7bdbaf8d0cd117938091d",
+      "parent": "6f3c78304c158f4c7c8a44b47c58429d3fc0ac13",
+      "file": "AGENTS.md",
+      "line": 160,
+      "word": "storage",
+      "written_in": "e5daf5cfd11e0e76c063463af0131feb139d4e2b",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "8f7371929c15",
+      "label": "confirmed",
+      "note": "Layout listed storage/; src/storage was removed in 6f3c783. In a code block."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "5aec45200514257a18f7bdbaf8d0cd117938091d",
+      "parent": "6f3c78304c158f4c7c8a44b47c58429d3fc0ac13",
+      "file": "AGENTS.md",
+      "line": 159,
+      "word": "transaction",
+      "written_in": "e5daf5cfd11e0e76c063463af0131feb139d4e2b",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "1b0e128c3be8",
+      "label": "confirmed",
+      "note": "Layout comment for concurrency/ named transaction management; the transaction module was removed in 6f3c783. In a code block."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "54b8bb2638e70173155a3306a03e35770fd2c009",
+      "parent": "8b5d8054aa752a97343bb7b259537c4521b57487",
+      "file": "AGENTS.md",
+      "line": 94,
+      "word": "explicitly",
+      "written_in": "7594393b6920b14c8693584e4b995cf18fc77a90",
+      "flagged": false,
+      "reason": "not_rule_line",
+      "id": "41c14cefde9b",
+      "label": "rejected",
+      "note": "Prose in a code comment (explicitly)."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "81b1b33b31d7f95f47a7dd01fbbe9137f50f7c69",
+      "parent": "5ad50c95d154707a2b58028973fe73ccd6f0d75c",
+      "file": "AGENTS.md",
+      "line": 161,
+      "word": "init",
+      "written_in": "7594393b6920b14c8693584e4b995cf18fc77a90",
+      "flagged": false,
+      "reason": "shape",
+      "id": "4955e37fe697",
+      "label": "rejected",
+      "note": "Prose (field init shorthand); the match was a code comment."
+    },
+    {
+      "repo": "xxraincandyxx/Amadeus",
+      "fix": "81b1b33b31d7f95f47a7dd01fbbe9137f50f7c69",
+      "parent": "5ad50c95d154707a2b58028973fe73ccd6f0d75c",
+      "file": "AGENTS.md",
+      "line": 180,
+      "word": "join_all",
+      "written_in": "5b281a4767431653f3061f10bfb9783fe8c5ae19",
+      "flagged": true,
+      "reason": null,
+      "id": "ec3e347a04ce",
+      "label": "confirmed",
+      "note": "join_all use removed in 746df34 before the fix; flagged."
+    },
+    {
+      "repo": "symfony/ai",
+      "fix": "90787cca72e784cce9b41f69799e080eadd06610",
+      "parent": "d3bf7ed2ef33624c4bfe76149e973efc1c7b4632",
+      "file": "CLAUDE.md",
+      "line": 91,
+      "word": "contained",
+      "written_in": "96da0821551535fc2743e94dd7ef0c5e6a1d1c73",
+      "flagged": false,
+      "reason": "shape",
+      "id": "0db97df7d6c0",
+      "label": "rejected",
+      "note": "Prose (self-contained); the match was an RSS fixture."
+    },
+    {
+      "repo": "symfony/ai",
+      "fix": "313cfa5ba6e5412509b558480ae1b344394cc9ea",
+      "parent": "30c655a3f06ce10e29b55ef1f4ce61dada06bdac",
+      "file": "CLAUDE.md",
+      "line": 15,
+      "word": "enabling",
+      "written_in": "96da0821551535fc2743e94dd7ef0c5e6a1d1c73",
+      "flagged": false,
+      "reason": "shape",
+      "id": "b8c75c3952c9",
+      "label": "rejected",
+      "note": "Prose (enabling); the match was an RSS fixture."
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 **English** | [日本語](README.ja.md)
 
-[Pilot results](docs/benchmarks.md) · [Git history replay](docs/history-replay.md) · [Unseen change](docs/history-02.md) · [Agent handoff](docs/evaluation-handoff.md) · [Roadmap](docs/ROADMAP.md)
+[Pilot results](docs/benchmarks.md) · [Git history replay](docs/history-replay.md) · [Unseen change](docs/history-02.md) · [Stale rules](docs/stale-01.md) · [Agent handoff](docs/evaluation-handoff.md) · [Roadmap](docs/ROADMAP.md)
 
 tsumugi watches how you work with coding agents (Claude Code, GitHub Copilot, Codex) on your own machine. It turns repeated corrections, requests and failures into drafts you review: instruction files, skills, hooks, CI workflows and a harness design report.
 
@@ -86,7 +86,7 @@ In [18 synthetic trials](docs/benchmarks.md), Codex and Claude Code followed the
 
 In a [separate replay of three upstream changes](docs/history-replay.md), Claude Code matched 6 of 14 AndroidX checks initially and 13 after two rounds of feedback. One permission annotation still differed. These are same-task code checks.
 
-On an [unseen AndroidX change](docs/history-02.md), the same guidance added nothing where it was right: the baseline already passed those checks. It caused regressions where upstream had withdrawn the convention. Every guided trial kept a builder factory the task said to replace. Without guidance, two of three trials removed it. An unrelated control was unaffected. Three trials per condition, one model. `tsumugi audit` now flags a rule once the code it names is gone: replayed offline on the same AndroidX history, it flags the factory rule from the removing commit on and nothing else. It cannot warn during the change that withdraws the code, and it misses withdrawn conventions that name no code. Its evaluation on 17 public repositories it was not designed on is [frozen and not yet run](evals/stale/README.md).
+On an [unseen AndroidX change](docs/history-02.md), the same guidance added nothing where it was right: the baseline already passed those checks. It caused regressions where upstream had withdrawn the convention. Every guided trial kept a builder factory the task said to replace. Without guidance, two of three trials removed it. An unrelated control was unaffected. Three trials per condition, one model. `tsumugi audit` now flags a rule once the code it names is gone: replayed offline on the same AndroidX history, it flags the factory rule from the removing commit on and nothing else. It cannot warn during the change that withdraws the code, and it misses withdrawn conventions that name no code. On [17 public repositories it was not designed on](docs/stale-01.md), 9 of its 11 findings were really stale, and it flagged 5 of 11 stale references before maintainers fixed them. In 3 repositories its name lookup timed out and it reported nothing, which is the next fix.
 
 Run `make evidence` to summarize the published checks ([history-01](docs/history-evidence.json), [history-02](docs/history-02-evidence.json)) or `make eval` for offline tests. [Live evaluations](evals/README.md) call external CLIs directly and consume quota. Contributors can resume from the [shared handoff](docs/evaluation-handoff.md).
 

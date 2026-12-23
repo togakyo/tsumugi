@@ -1,6 +1,6 @@
 # stale-01 · 古い規則の検出の評価
 
-[引き継ぎ](../../docs/evaluation-handoff.md) · [検出の説明](../../docs/review.ja.md#ルールの健康診断) · [凍結した計画](stale-01.json) · [標本](sample.json)
+[結果](../../docs/stale-01.md) · [引き継ぎ](../../docs/evaluation-handoff.md) · [検出の説明](../../docs/review.ja.md#ルールの健康診断) · [凍結した計画](stale-01.json) · [標本](sample.json)
 
 `tsumugi audit` の「コードから消えた名前を使う規則」を、検出の設計に使っていない公開リポジトリで確かめます。モデルは使いません。標本、手順、判定の基準、検出器とこのスクリプトのハッシュを、実行前に [stale-01.json](stale-01.json) に凍結しました。
 

@@ -70,9 +70,46 @@ def published_heldout():
     return heldout(data, plan)
 
 
+def stale(data, plan):
+    """stale-01: the frozen digests, valid labels with notes, and a summary that the labelled items reproduce."""
+    for key in ('sample_sha256', 'runner_sha256', 'detector_sha256'):
+        if data[key] != plan[key]:
+            raise ValueError(f'Published stale-01 does not match the plan: {key}')
+    if any('text' in c for c in data['candidates']):
+        raise ValueError('Published stale-01 must not carry rule text')
+    sample = {r['repo'] for r in plan['sample']['repos']}
+    if not {r['repo'] for r in data['repos']} <= sample:
+        raise ValueError('stale-01 audited a repository outside the sample')
+    for kind, items in (('findings', data['findings']), ('candidates', data['candidates'])):
+        for item in items:
+            if 'label' in item and (item['label'] not in plan['labels'][kind] or not item['note'].strip()):
+                raise ValueError(f'Invalid stale-01 label in {kind} {item["id"]}')
+    labels = [f['label'] for f in data['findings'] if 'label' in f]
+    confirmed = [c for c in data['candidates'] if c['label'] == 'confirmed']
+    q1 = dict(findings=len(data['findings']), labelled=len(labels),
+              labels={k: labels.count(k) for k in plan['labels']['findings']},
+              precision=round(labels.count('stale') / len(labels), 3) if labels else None)
+    q2 = dict(candidates=data['summary']['q2']['candidates'], labelled=len(data['candidates']), confirmed=len(confirmed),
+              flagged=sum(c['flagged'] for c in confirmed),
+              missed={r: sum(c['reason'] == r for c in confirmed) for r in plan['miss_reasons']})
+    if (q1, q2, len(data['repos'])) != (data['summary']['q1'], data['summary']['q2'], data['summary']['repositories']):
+        raise ValueError('stale-01 summary does not match the labelled items')
+    return q1, q2, data['summary']['q3']
+
+
+def published_stale():
+    data = json.loads((ROOT / 'docs/stale-01-evidence.json').read_text())
+    plan = json.loads((ROOT / 'evals/stale/stale-01.json').read_text())
+    return stale(data, plan)
+
+
 if __name__ == '__main__':
     for case, phase, passed, total in published():
         print(f'{case:6} {phase:7} {passed}/{total}')
     print('history-02')
     for case, condition, passed, total in published_heldout():
         print(f'{case:9} {condition:7} {passed}/{total}')
+    q1, q2, q3 = published_stale()
+    print('stale-01')
+    print(f"precision {q1['labels']['stale']}/{q1['labelled']} · maintainer fixes flagged {q2['flagged']}/{q2['confirmed']} · "
+          f"audits at 30 s {q3['over_30_seconds']}/{len(json.loads((ROOT / 'docs/stale-01-evidence.json').read_text())['repos'])}")

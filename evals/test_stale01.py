@@ -55,6 +55,13 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(set(fixture['labels']), {'findings', 'candidates'})
         self.assertEqual(sorted(fixture['detector_sha256']), sorted(stale01.DETECTOR))
 
+    def test_published_stale01(self):
+        import evidence
+        q1, q2, q3 = evidence.published_stale()
+        self.assertEqual((q1['labels']['stale'], q1['labels']['not_code'], q1['labelled'], q1['precision']), (9, 2, 11, 0.818))
+        self.assertEqual((q2['confirmed'], q2['flagged'], q2['missed']['not_rule_line'], q2['missed']['presence']), (11, 5, 5, 1))
+        self.assertEqual(q3['over_30_seconds'], 4)
+
     def test_a_changed_detector_stops_a_run(self):
         fixture = json.loads(stale01.FIXTURE.read_text())
         fixture['detector_sha256'] = dict.fromkeys(fixture['detector_sha256'], '0' * 64)
