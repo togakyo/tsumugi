@@ -98,4 +98,4 @@ A live batch refuses an existing domain directory and stops on a CLI or provenan
 
 [Rubric and review questions](../docs/history-07-rubric.md) · [Fixtures](replay/history-07-fixtures.json) · [Grader](replay/checks07.py)
 
-`make eval` grades the 20 fixtures offline. No model is called and no source download is needed. With the history-06 sources fetched (`make domains-fetch`), it also checks a doubled PaneTemplate fragment against the cached car target. The rubric is not frozen. An independent reviewer answers the questions in the rubric first. Freeze the grader digest with prompts, model settings and budget before any inference. Never rescore history-06 in place.
+`make eval` grades the 38 fixtures offline. No model is called and no source download is needed. With the history-06 sources fetched (`make domains-fetch`), it also checks a doubled PaneTemplate fragment and every upstream parent and target fragment. The rubric has been reviewed independently, but it is not frozen. Decide the open items in the rubric. Then freeze the grader digest with prompts, model settings and budget before any inference. Never rescore history-06 in place.
