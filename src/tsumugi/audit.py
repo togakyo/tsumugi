@@ -1,4 +1,4 @@
-"""Rule health check: duplicated, contradictory, dead and costly guidance in the existing harness.
+"""Rule health check: duplicated, contradictory, dead and costly guidance, and rules naming code that is gone.
 
 Read-only. Rule files are never edited; every finding names a file and line to review by hand."""
 from __future__ import annotations
@@ -244,6 +244,144 @@ def _stale_commands(repo: Path, text: str, targets, scripts):
                     yield number, command, f"script:{name}"
 
 
+_URLISH = re.compile(r"[a-z][a-z0-9+.-]*://\S+")
+_PATHISH = re.compile(r"[\w.@~-]*(?:/[\w.@*~-]+)+/?")
+# An identifier, or a naming pattern such as create<Name>ActionBuilder or test_{module}.
+_NAME = re.compile(r"(?<![A-Za-z0-9_$])[A-Za-z_][A-Za-z0-9_]*(?:(?:<[A-Za-z][A-Za-z0-9]*>(?=[A-Za-z0-9_])"
+                   r"|\{[A-Za-z][A-Za-z0-9_]*\})[A-Za-z0-9_]*)*(?![A-Za-z0-9_])")
+_PLACEHOLDER = re.compile(r"<[A-Za-z][A-Za-z0-9]*>|\{[A-Za-z][A-Za-z0-9_]*\}")
+_CLAUSE = re.compile(r"[;:,.!?、。]")
+# A name the rule forbids or replaces is meant to be absent: never, instead of, ではなく ...
+_NEGATED_BEFORE = re.compile(r"(?:^|\s)(?:no|not|never|avoid|without|instead\s+of|rather\s+than|replace[sd]?|deprecated|"
+                             r"removed?|legacy|old|don't|doesn't|cannot|can't)(?=\s|$)", re.I)
+_NEGATED_AFTER = re.compile(r"^\W*(?:\S+\s+){0,3}?(?:deprecated|removed|obsolete|legacy|gone|not|never|no\s+longer)\b|"
+                            r"ではなく|代わり|禁止|ない|避け|廃止|非推奨|不要", re.I)
+NAME_LIMIT = 200      # names judged per audit
+NAME_HISTORY = 2000   # recent commits searched for the removal
+# Documentation may still mention removed code, and tsumugi's own records quote the rules.
+NOT_CODE = ("*.md", "*.mdx", "*.markdown", "*.rst", "*.adoc", ".tsumugi")
+
+
+def _shaped(token: str, call: bool) -> bool:
+    """Code-shaped words only: a pattern, snake or CONSTANT case, camelCase, two humps, or a call such as Builder(."""
+    if _PLACEHOLDER.search(token):
+        return True
+    return len(token) >= 4 and bool("_" in token.strip("_") or re.match(r"[a-z]+[0-9]*[A-Z]", token)
+                                    or re.match(r"[A-Z][a-z0-9]+[A-Z][a-z0-9]", token) or call)
+
+
+def names(line: str) -> list[tuple[str, str]]:
+    """(name, extended regex) for the code a rule line tells agents to use, in order. Single identifiers in
+    backticks count whatever their shape. Paths, URLs and names the line forbids or replaces are left out."""
+    masked = _URLISH.sub(lambda m: " " * len(m.group()), line)
+    masked = _PATHISH.sub(lambda m: " " * len(m.group()), masked)
+    found = []
+    for m in _CODE.finditer(masked):
+        span = m.group(1).strip().removesuffix("()")
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{2,}", span):
+            found.append((m.start(), m.end(), span))
+            masked = masked[:m.start()] + " " * (m.end() - m.start()) + masked[m.end():]
+    found += [(m.start(), m.end(), m.group()) for m in _NAME.finditer(masked)
+              if _shaped(m.group(), masked[m.end():m.end() + 1] == "(")]
+    found.sort()
+    out = []
+    for i, (start, end, name) in enumerate(found):
+        before = _CLAUSE.split(line[found[i - 1][1] if i else 0:start])[-1].split()[-4:]
+        after = _CLAUSE.split(line[end:found[i + 1][0] if i + 1 < len(found) else len(line)])[0]
+        if _NEGATED_BEFORE.search(" ".join(before)) or _NEGATED_AFTER.search(after):
+            continue
+        out.append((name, _PLACEHOLDER.sub("[A-Za-z0-9_]+", name)))
+    return out
+
+
+def _code_pathspec() -> list[str]:
+    return ["--", "."] + [f":(exclude){p}" for p in NOT_CODE]
+
+
+def _git(repo: Path, args: list[str], timeout: int, stdin: str | None = None):
+    try:
+        proc = subprocess.run(["git", *args], cwd=repo, input=stdin, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return proc
+
+
+def _present(repo: Path, patterns: dict[str, str]) -> set[str] | None:
+    """Names that occur as whole words in the project's tracked or untracked files, documentation aside."""
+    proc = _git(repo, ["grep", "-I", "-h", "-o", "-w", "-E", "--untracked", "-f", "-", *_code_pathspec()], 30,
+                "\n".join(patterns.values()) + "\n")
+    if proc is None or proc.returncode not in (0, 1):
+        return None
+    matched = set(proc.stdout.split("\n"))
+    return {n for n, p in patterns.items() if any(re.fullmatch(p, m) for m in matched)}
+
+
+def _removed(repo: Path, patterns: dict[str, str]) -> dict[str, tuple[str, str]]:
+    """For names gone from the files: the newest recent commit that changed a line naming them. It removed them,
+    unless it also added some, which leaves only uncommitted changes ("", ""). A name no recent commit
+    touched never existed there, or left long ago, and is not judged."""
+    if not patterns:
+        return {}
+    count = _git(repo, ["rev-list", "--count", "--first-parent", "HEAD"], 30)  # HEAD~N follows first parents
+    if count is None or count.returncode != 0:
+        return {}
+    since = [f"HEAD~{NAME_HISTORY}..HEAD"] if int(count.stdout.strip() or 0) > NAME_HISTORY else ["HEAD"]
+    edge = "[^A-Za-z0-9_]"
+    proc = _git(repo, ["log", "--no-color", "--no-ext-diff", "--no-textconv", "--date=short", "--format=%x00%h%x09%cd",
+                       "-U0", "-p", "-G", f"(^|{edge})({'|'.join(patterns.values())})({edge}|$)", *since,
+                       *_code_pathspec()], 60)
+    if proc is None or proc.returncode != 0:
+        return {}
+    words = {n: re.compile(rf"(?<![A-Za-z0-9_])(?:{p})(?![A-Za-z0-9_])") for n, p in patterns.items()}
+    result: dict[str, tuple[str, str]] = {}
+    header, hunk, signs = ("", ""), False, defaultdict(set)
+
+    def close():
+        for name, seen in signs.items():
+            result.setdefault(name, ("", "") if "+" in seen else header)
+        signs.clear()
+
+    for line in proc.stdout.split("\n"):
+        if line.startswith("\x00"):
+            close()
+            commit, _, date = line[1:].partition("\t")
+            header, hunk = (commit, date), False
+        elif line.startswith("diff --git "):
+            hunk = False
+        elif line.startswith("@@"):
+            hunk = True
+        elif hunk and line[:1] in ("+", "-"):
+            for name, word in words.items():
+                if name not in result and word.search(line, 1):
+                    signs[name].add(line[0])
+    close()
+    return result
+
+
+def _stale_names(repo: Path, files: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Rules that tell agents to use code that is gone. Renaming the code may have withdrawn the convention
+    with it (history-02: a factory pattern kept after upstream removed every factory)."""
+    places: dict[str, list[str]] = defaultdict(list)
+    patterns: dict[str, str] = {}
+    for f in files:
+        for number, _, negative, line in rule_lines(f["text"]):
+            if negative:
+                continue
+            for name, pattern in names(line):
+                if name not in patterns and len(patterns) >= NAME_LIMIT:
+                    continue
+                patterns.setdefault(name, pattern)
+                if f"{f['path']}:{number}" not in places[name]:
+                    places[name].append(f"{f['path']}:{number}")
+    present = _present(repo, patterns) if patterns else None
+    if present is None:
+        return []
+    removed = _removed(repo, {n: p for n, p in patterns.items() if n not in present})
+    return [dict(kind="stale_name", name=n, places=places[n], removed_in=commit, date=date)
+            for n, (commit, date) in removed.items()]
+
+
 def run(repo: Path) -> dict[str, Any]:
     repo = Path(repo).resolve()
     files = collect(repo)
@@ -278,6 +416,7 @@ def run(repo: Path) -> dict[str, Any]:
     ignored = _ignored(repo, sorted({ref for _, _, ref, _ in dead}))
     findings += [dict(kind="dead_path", places=[f"{path}:{number}"], ref=ref, moved_to=moved)
                  for path, number, ref, moved in dead if ref not in ignored]
+    findings += _stale_names(repo, files)
     for f in files:
         for number, command, missing in _stale_commands(repo, f["text"], targets, scripts):
             findings.append(dict(kind="stale_command", places=[f"{f['path']}:{number}"], command=command, missing=missing))
@@ -295,7 +434,7 @@ def run(repo: Path) -> dict[str, Any]:
         if f["always"] and size > FILE_LIMIT:
             findings.append(dict(kind="long", places=[f["path"]], tokens=size))
     always = sum(f["tokens"] for f in files if f["always"])
-    order = ["conflict", "duplicate", "dead_path", "dead_scope", "stale_command", "long", "no_scope", "no_description"]
+    order = ["conflict", "duplicate", "dead_path", "stale_name", "dead_scope", "stale_command", "long", "no_scope", "no_description"]
     findings.sort(key=lambda x: (order.index(x["kind"]), x.get("cross_agent", False), x["places"][0]))
     return dict(rules=len(rules), skills=sum(f["kind"] == "skill" for f in files),
                 prompts=sum(f["kind"] == "prompt" for f in files),
@@ -307,6 +446,7 @@ def run(repo: Path) -> dict[str, Any]:
 TITLES = {
     "conflict": ("矛盾候補", "Possible contradictions"), "duplicate": ("重複", "Duplicates"),
     "dead_path": ("削除・移動されたファイルやリンク切れの参照", "References to deleted or moved files and broken links"),
+    "stale_name": ("コードから消えた名前を使う規則", "Rules naming code that no longer exists"),
     "dead_scope": ("一致するファイルがない適用範囲", "Scopes that match no files"),
     "stale_command": ("古いコマンドの参照", "Outdated commands"),
     "long": ("常に読み込まれる長い指示", "Long always-loaded guidance"),
@@ -338,6 +478,10 @@ def describe(result: dict[str, Any], cfg=None) -> list[str]:
             elif kind == "dead_path":
                 moved = local(cfg, "（{0} に移動）", " (moved to {0})").format(f["moved_to"]) if f.get("moved_to") else ""
                 lines.append(f"  - {where} → {f['ref']}{moved}")
+            elif kind == "stale_name":
+                when = (local(cfg, "（{0} · {1} で削除）", " (removed in {0} · {1})").format(f["removed_in"], f["date"])
+                        if f["removed_in"] else local(cfg, "（未コミットの変更で削除）", " (removed by uncommitted changes)"))
+                lines.append(f"  - {where} → {f['name']}{when}")
             elif kind == "dead_scope":
                 lines.append(f"  - {where} · {f['key']}: {f['pattern']}" + local(
                     cfg, "（これから作るファイル向けなら問題なし）", " (fine if the files are yet to be created)"))
@@ -358,6 +502,11 @@ def describe(result: dict[str, Any], cfg=None) -> list[str]:
     if "conflict" in groups:
         advice.append(local(cfg, "矛盾候補はどちらが正しいか確認し、片方を直してください。",
                             "For each possible contradiction, decide which rule is right and fix the other."))
+    if "stale_name" in groups:
+        advice.append(local(cfg, "コードが消えた規則は、名前だけでなく規約そのものが撤回された可能性があります。"
+                                 "名前を書き換える前に、削除したコミットを読んで規則を残すか決めてください。",
+                            "When the code a rule names is gone, the convention itself may have been withdrawn. "
+                            "Read the commit that removed it before renaming the code in the rule or keeping the rule."))
     if {"dead_path", "dead_scope", "stale_command"} & set(groups):
         advice.append(local(cfg, "参照先やコマンドを現在のものに直すか、不要な記述を削除してください。",
                             "Update references and commands to current ones, or remove what no longer applies."))

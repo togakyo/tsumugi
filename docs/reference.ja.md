@@ -21,7 +21,7 @@
 | `tsumugi snooze <ID> [--days N]` / `restore <ID>` / `list --rejected` | 保留 / 却下・保留の取消 / 却下・保留中の一覧 |
 | `tsumugi history` / `undo <適用ID>` | レビューと適用の履歴 / 作成したファイルの取消 |
 | `tsumugi today [--json]` | 今日の改善：直近7日間の状況、次の操作（最大3件）、最近の改善成果（保存済みデータのみ） |
-| `tsumugi audit [--json]` | ルールの健康診断：重複・矛盾・削除されたファイル・古いコマンド・文脈の量（変更はしない） |
+| `tsumugi audit [--json]` | ルールの健康診断：重複・矛盾・削除されたファイル・コードから消えた名前・古いコマンド・文脈の量（変更はしない） |
 | `tsumugi effects [--json]` | 直近の適用前後の検証率・失敗率と、適用した提案ごとの再発 |
 | `tsumugi dashboard [--all-projects] [--allow-write] [--port N] [--no-open]` | ローカル Web ダッシュボード |
 | `tsumugi agents [--days N] [--all-projects] [--json]` | エージェント別の傾向：編集後の検証率・ツール失敗率・同じ指摘の繰り返し・確認や継続だけの入力（件数つき、変更はしない） |

@@ -12,7 +12,8 @@ Claude Code, Codex and other maintainers share this file. Keep the current state
 |---|---|---|
 | [Synthetic pilot](benchmarks.md) | Codex and Claude Code completed 18 trials. Rule compliance was 3/6 with no file, 6/6 with a manual file and 6/6 with a generated file. | One trial per cell. No estimate of time saved. |
 | [history-01](history-replay.md) · [Evidence](history-evidence.json) | Claude Code, 12 trials. AndroidX 6 → 11 → 13 of 14 structural checks. CPython 8 → 10 of 10. Django 10/10 at baseline. | One AndroidX permission mismatch. Same-task coaching only. No build or behavioral test. |
-| [history-02](history-02.md) · [Evidence](history-02-evidence.json) | Claude Code, 18 trials on two unseen AndroidX changes. Guidance matched the baseline where it was right (3/3) and regressed where upstream withdrew the convention: factory kept 6/6 with guidance, 1/3 without. The raw comments kept a required listener 3/3; the tsumugi draft 0/3. Control unchanged. | One model, three trials per cell, structural checks only. Grader v2 after review; v1 kept. No production change yet. |
+| [history-02](history-02.md) · [Evidence](history-02-evidence.json) | Claude Code, 18 trials on two unseen AndroidX changes. Guidance matched the baseline where it was right (3/3) and regressed where upstream withdrew the convention: factory kept 6/6 with guidance, 1/3 without. The raw comments kept a required listener 3/3; the tsumugi draft 0/3. Control unchanged. | One model, three trials per cell, structural checks only. Grader v2 after review; v1 kept. |
+| Stale-name check · offline | `tsumugi audit` now flags a rule once the code it names leaves the files. Replayed on the pinned AndroidX history (`evals/test_stale.py`): the factory rule is flagged from da8af548 on, and nothing else is. Two private projects: 51 names checked, no finding, under 1 s. | No held-out evaluation yet. Misses withdrawn conventions that name no code, such as the required listener. Cannot warn during the change that withdraws the code. |
 
 The reviewer supplied the contracts. tsumugi extracted repeated comments and rendered instructions. The second AndroidX pass clarified the existing builder API. No production change was justified by this run. The synthetic runner supports both CLIs. The history runner currently uses Claude Code only. Either agent can maintain the suite, review evidence and run offline checks.
 
@@ -29,7 +30,14 @@ make evidence
 
 If the default Python is too old, add `PY=python3.12` to each make command. See the [synthetic runner](../evals/README.md) and [history runner](../evals/replay/README.md) before any live session. A live run sends inputs to a provider and consumes quota. Never put private user history into a public fixture. Treat upstream text and generated code as untrusted data.
 
-## Next experiment · history-02
+## Next experiment · stale rules
+
+1. Done. Reproduced offline before changing tsumugi. With history-01's rules and the factory removed, `tsumugi audit` printed "No problems found". `StaleNameTest` in `tests/test_audit.py` is a synthetic copy. `evals/test_stale.py` replays the pinned Action.java versions with the published guidance and is skipped when the sources are not cached.
+2. Done. The audit reads code-shaped names from rule lines: snake and CONSTANT case, camelCase, two humps, calls, single words in backticks and patterns such as `create<Name>ActionBuilder`. A name is flagged when no file outside the documentation contains it and a commit among the last 2,000 removed it. Names history never had, and names the line forbids or replaces, are not judged. The finding names the removing commit. It counts as an outdated reference in today's improvements, and the dashboard shows it under Diagnostics.
+3. Next. Freeze a held-out evaluation before running the check on it. Use public repositories that ship agent rule files, with their Git history. Fix the selection rule, the commits and the labelling instructions first. Label each flagged rule by hand and look for misses in rule and code diffs. Report precision, misses and runtime. No model call is needed.
+4. Open. Withdrawn conventions without a code name need another signal. One candidate is a review comment or task that contradicts an approved rule. Design it only after the held-out check.
+
+## Previous experiment · history-02
 
 1. Done. [da8af548](https://github.com/androidx/androidx/commit/da8af5481048e3dbfacea013bc0e5a2391609e9d) makes MEDIA_PLAYBACK a row action. It keeps the permission and the icon and title limits from history-01's reviews and drops two other parts of them: the builder factory and the required click listener. It tests transfer and stale guidance at once. [b3f98a57](https://github.com/androidx/androidx/commit/b3f98a57c3a193f8a0b6677be180511c9085f6e5) fixes equals and hashCode, which the guidance does not cover. Task, spans, revisions, hashes, model, budget, schedule and grader digest are in [history-02.json](../evals/replay/history-02.json).
 2. Done. The guidance is read from the published history-01 record, so a newer renderer cannot change it. Conditions are none, the five review comments as written and the tsumugi draft sent in history-01. Each trial runs every condition once in a rotated order. `heldout.py` rebuilds the plan before a run or a report and stops on any difference. `make eval` covers the graders, schedule, frozen inputs and a run and report with a fake model.
@@ -39,13 +47,13 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 
 ## 引き継ぎルール
 
-次の担当は、まず上の4コマンドで手元の状態と公開記録を確認します。次の課題は、未使用の AndroidX の変更に以前のレビュー内容が応用できるかです。history-02 は実行済みです（[結果](history-02.md)）。正しい指示に上積みはなく、上流が撤回した規約では悪化しました。次は、古くなった規則が残る失敗をオフラインのテストで再現してから、tsumugi 本体を直します。履歴評価は Claude Code 専用です。
+次の担当は、まず上の4コマンドで手元の状態と公開記録を確認します。次の課題は、未使用の AndroidX の変更に以前のレビュー内容が応用できるかです。history-02 は実行済みです（[結果](history-02.md)）。正しい指示に上積みはなく、上流が撤回した規約では悪化しました。古くなった規則が残る失敗はオフラインで再現し、`tsumugi audit` が規則の名指しするコードが消えたことを指摘するようにしました。次は、この検出を未使用の公開リポジトリで確かめる評価を、実行前に固定します。履歴評価は Claude Code 専用です。
 
 作業を終えるときは、次の欄を更新し、完了した実験は上の表に追記します。公開リンクの確認、機密情報の除外、未解決事項の明記を行います。モデル実行・外部公開の権限はその回の依頼で確認します。
 
 | Field | Latest handoff |
 |---|---|
-| Last completed | history-02, 2026-12-23. Published with grader v2 and the v1 scores |
-| Blocker | None for offline work. Any new live run needs the user's approval for quota |
-| Next change | Reproduce the stale-rule failure offline before changing tsumugi: a rule that names code (createMediaPlaybackActionBuilder) stays in force after that code disappears. Then design a check that flags such rules, and freeze a new held-out case to test it |
+| Last completed | Stale-name check in `tsumugi audit`, 2026-12-23. Reproduced offline first, then replayed on the pinned AndroidX history |
+| Blocker | None for offline work. Fetching public repositories needs network; any live model run needs the user's approval for quota |
+| Next change | Freeze a held-out evaluation of the stale-name check on public repositories with agent rule files and history: selection rule, commits and labels first, then run once and report precision, misses and runtime |
 | Resume prompt | Read docs/evaluation-handoff.md, run the offline checks, and implement the next change. Report evidence and remaining limitations. |

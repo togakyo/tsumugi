@@ -119,3 +119,108 @@ class AuditTest(TsumugiTestCase):
         from tsumugi.insights import rule_lines
         table = '| 項目 | 内容 |\n|---|---|\n| テスト | 必ず実行する |\n'
         self.assertEqual(list(rule_lines(table)), [])
+
+
+ACTION = '''package demo;
+
+public final class Action {
+    public static final int TYPE_APP_ICON = 1;
+    @RequiresPermission(MEDIA_TEMPLATES)
+    public static final int TYPE_MEDIA_PLAYBACK = 2;
+%s
+    public static final class Builder {
+        Builder(Action action) {}
+    }
+}
+'''
+FACTORY = '''
+    @RequiresPermission(MEDIA_TEMPLATES)
+    public static Builder createMediaPlaybackActionBuilder() {
+        return new Builder(new Action(TYPE_MEDIA_PLAYBACK));
+    }
+'''
+# The guidance history-01 rendered from review comments (docs/history-evidence.json), as a Claude rule.
+MEDIA_RULES = ('# Media actions\n\n'
+               '- Always use the create<Name>ActionBuilder naming pattern and wrap the typed Action in Builder\n'
+               '- Always declare MEDIA_TEMPLATES permission on both media action constants and factories\n'
+               '- The factory must take no arguments and use the existing Builder(Action) constructor'
+               ' because Builder has no setType method\n')
+
+
+class StaleNameTest(TsumugiTestCase):
+    """A rule that names code stays in force after the code is gone (history-02, AndroidX da8af548)."""
+
+    def setUp(self):
+        super().setUp()
+        self.repo = self.make_repo(self.tmp / 'car', {'src/Action.java': ACTION % FACTORY,
+                                                      '.claude/rules/media.md': MEDIA_RULES})
+
+    def commit(self, message):
+        self.git(self.repo, 'add', '-A')
+        self.git(self.repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-qm', message)
+        return self.git(self.repo, 'log', '-1', '--format=%h %cd', '--date=short').split()
+
+    def stale(self):
+        return [f for f in run(self.repo)['findings'] if f['kind'] == 'stale_name']
+
+    def test_a_rule_naming_removed_code_is_flagged(self):
+        self.assertEqual(self.stale(), [])  # every name the rules use still exists
+        (self.repo / 'src/Action.java').write_text(ACTION % '')
+        (self.repo / 'CHANGELOG.md').write_text('- Removed createMediaPlaybackActionBuilder\n')  # docs are not code
+        commit, date = self.commit('Make MEDIA_PLAYBACK a row action')
+        finding, = self.stale()
+        self.assertEqual(finding, dict(kind='stale_name', name='create<Name>ActionBuilder',
+                                       places=['.claude/rules/media.md:3'], removed_in=commit, date=date))
+        with redirect_stdout(io.StringIO()) as out:
+            main(['audit', '--repo', str(self.repo)])
+        self.assertIn(f'.claude/rules/media.md:3 → create<Name>ActionBuilder（{commit} · {date} で削除）', out.getvalue())
+        self.assertIn('規約そのものが撤回された', out.getvalue())
+        with redirect_stdout(io.StringIO()) as out:
+            main(['audit', '--lang', 'en', '--repo', str(self.repo)])
+        self.assertIn(f'create<Name>ActionBuilder (removed in {commit} · {date})', out.getvalue())
+
+    def test_uncommitted_removal_and_code_moved_elsewhere(self):
+        (self.repo / 'src/Action.java').write_text(ACTION % '')
+        finding, = self.stale()
+        self.assertEqual((finding['removed_in'], finding['date']), ('', ''))
+        (self.repo / 'src/Factories.java').write_text('class Factories {' + FACTORY + '}\n')
+        self.assertEqual(self.stale(), [])  # moved, not removed
+
+    def test_prohibited_replaced_and_never_written_names_are_not_judged(self):
+        (self.repo / 'src/Old.java').write_text('class Old { void legacyStart() {} void oldLoad() {} void plainStop() {} }\n')
+        self.commit('old api')
+        with open(self.repo / '.claude/rules/media.md', 'a') as f:
+            f.write('- Never call `legacyStart` from row actions\n'
+                    '- Use `loadAsync` instead of `oldLoad`\n'
+                    '- `plainStop` ではなく `stopNow` を使う\n'
+                    '- New helpers follow `makeWidgetHelper`\n'
+                    '- See [notes](https://example.invalid/plainStop) and `src/plainStop/README`\n')
+        (self.repo / 'src/Old.java').unlink()
+        self.commit('drop old api')
+        self.assertEqual(self.stale(), [])
+
+    def test_names_in_the_rule_text_are_extracted_by_shape(self):
+        from tsumugi.audit import names
+        line = ('- Always use the create<Name>ActionBuilder naming pattern, `pytest`, Builder(Action), '
+                'MEDIA_TEMPLATES, extract_signals and OnClickListener; no setType, not the Builder or Action words')
+        self.assertEqual([n for n, _ in names(line)],
+                         ['create<Name>ActionBuilder', 'pytest', 'Builder', 'MEDIA_TEMPLATES', 'extract_signals', 'OnClickListener'])
+        self.assertEqual([n for n, _ in names('- `foo_bar` を使い、`old_thing` は使わない')], ['foo_bar'])
+
+    def test_removals_before_the_searched_history_are_not_judged(self):
+        from unittest.mock import patch
+        from tsumugi import audit
+        (self.repo / 'src/Action.java').write_text(ACTION % '')
+        self.commit('withdraw the factory')
+        for i in range(3):
+            (self.repo / 'src/Other.java').write_text(f'class Other{i} {{}}\n')
+            self.commit(f'other {i}')
+        with patch.object(audit, 'NAME_HISTORY', 2):
+            self.assertEqual(self.stale(), [])
+        self.assertEqual([f['name'] for f in self.stale()], ['create<Name>ActionBuilder'])
+
+    def test_a_folder_without_git_has_no_name_findings(self):
+        plain = self.tmp / 'plain'
+        (plain / '.claude/rules').mkdir(parents=True)
+        (plain / '.claude/rules/media.md').write_text(MEDIA_RULES)
+        self.assertEqual([f for f in run(plain)['findings'] if f['kind'] == 'stale_name'], [])

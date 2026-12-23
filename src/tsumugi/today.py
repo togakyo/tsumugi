@@ -65,7 +65,7 @@ def _cleanup(audit: dict[str, Any] | None) -> dict[str, Any] | None:
         return None
     kinds = Counter(f["kind"] for f in audit["findings"])
     duplicates = sum(f["kind"] == "duplicate" and not f["cross_agent"] for f in audit["findings"])
-    stale = kinds["dead_path"] + kinds["stale_command"]
+    stale = kinds["dead_path"] + kinds["stale_command"] + kinds["stale_name"]
     if not (kinds["conflict"] or duplicates or stale):
         return None
     topic = "conflict" if kinds["conflict"] else "duplicate" if duplicates else "stale"

@@ -49,7 +49,7 @@ tsumugi dashboard             # review in the browser (read-only), or use tsumug
 tsumugi accept <ID> --revision <SHA256>
 tsumugi apply --id <ID> --mode write    # create the new files
 tsumugi undo <deployment-ID>            # take them back
-tsumugi audit                 # check your existing rules for duplicates, stale references and length
+tsumugi audit                 # check your existing rules for duplicates, stale references, removed code and length
 tsumugi common                # rules and proposals your projects share, for your user-level instructions
 tsumugi agents                # how work with Claude Code, Codex and Copilot differs, with counts
 tsumugi mcp --show-config     # let agents ask tsumugi while they work (read-only MCP server)
@@ -86,7 +86,7 @@ In [18 synthetic trials](docs/benchmarks.md), Codex and Claude Code followed the
 
 In a [separate replay of three upstream changes](docs/history-replay.md), Claude Code matched 6 of 14 AndroidX checks initially and 13 after two rounds of feedback. One permission annotation still differed. These are same-task code checks.
 
-On an [unseen AndroidX change](docs/history-02.md), the same guidance added nothing where it was right: the baseline already passed those checks. It caused regressions where upstream had withdrawn the convention. Every guided trial kept a builder factory the task said to replace. Without guidance, two of three trials removed it. An unrelated control was unaffected. Three trials per condition, one model.
+On an [unseen AndroidX change](docs/history-02.md), the same guidance added nothing where it was right: the baseline already passed those checks. It caused regressions where upstream had withdrawn the convention. Every guided trial kept a builder factory the task said to replace. Without guidance, two of three trials removed it. An unrelated control was unaffected. Three trials per condition, one model. `tsumugi audit` now flags a rule once the code it names is gone: replayed offline on the same AndroidX history, it flags the factory rule from the removing commit on and nothing else. It cannot warn during the change that withdraws the code, and it misses withdrawn conventions that name no code.
 
 Run `make evidence` to summarize the published checks ([history-01](docs/history-evidence.json), [history-02](docs/history-02-evidence.json)) or `make eval` for offline tests. [Live evaluations](evals/README.md) call external CLIs directly and consume quota. Contributors can resume from the [shared handoff](docs/evaluation-handoff.md).
 

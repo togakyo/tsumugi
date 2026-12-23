@@ -350,6 +350,7 @@ async function showEffects(parent){
 
 const auditTitles={conflict:['矛盾候補','Possible contradictions'],duplicate:['重複','Duplicates'],
   dead_path:['削除・移動されたファイルやリンク切れの参照','References to deleted or moved files and broken links'],dead_scope:['一致するファイルがない適用範囲','Scopes that match no files'],
+  stale_name:['コードから消えた名前を使う規則','Rules naming code that no longer exists'],
   stale_command:['古いコマンドの参照','Outdated commands'],long:['常に読み込まれる長い指示','Long always-loaded guidance'],
   no_scope:['applyTo がない指示','Instructions without applyTo'],no_description:['description がないスキル','Skills without a description']};
 // Mirrors audit.describe. Read-only: tsumugi never edits rule files.
@@ -401,6 +402,8 @@ async function showAudit(parent){
       let detail='';
       if(f.kind==='conflict'||f.kind==='duplicate')detail=f.rule+(f.cross_agent?(english?' (files for different agents; fine if deliberate)':'（別のエージェント向けのファイル間。意図的なら問題なし）'):'');
       else if(f.kind==='dead_path')detail='→ '+f.ref+(f.moved_to?(english?` (moved to ${f.moved_to})`:`（${f.moved_to} に移動）`):'');
+      else if(f.kind==='stale_name')detail='→ '+f.name+(f.removed_in?(english?` (removed in ${f.removed_in} · ${f.date})`:`（${f.removed_in} · ${f.date} で削除）`)
+        :(english?' (removed by uncommitted changes)':'（未コミットの変更で削除）'));
       else if(f.kind==='dead_scope')detail=`${f.key}: ${f.pattern}`+(english?' (fine if the files are yet to be created)':'（これから作るファイル向けなら問題なし）');
       else if(f.kind==='stale_command')detail='→ '+f.command;
       else if(f.kind==='long')detail=english?`about ${n(f.tokens)} tokens`:`約 ${n(f.tokens)} トークン`;
@@ -410,6 +413,8 @@ async function showAudit(parent){
     }
     if(a.findings.length>30)panel.append(el('p',english?`and ${a.findings.length-30} more (tsumugi audit lists all)`:`ほか ${a.findings.length-30} 件（tsumugi audit で全件）`,'muted'));
     if(a.savings)panel.append(el('p',english?`Merging duplicates saves about ${n(a.savings)} tokens.`:`重複をまとめると約 ${n(a.savings)} トークン減らせます。`));
+    if(a.findings.some(f=>f.kind==='stale_name'))panel.append(el('p',english?'When the code a rule names is gone, the convention itself may have been withdrawn. Read the commit that removed it before renaming the code in the rule or keeping the rule.'
+      :'コードが消えた規則は、名前だけでなく規約そのものが撤回された可能性があります。名前を書き換える前に、削除したコミットを読んで規則を残すか決めてください。'));
     panel.append(el('small',english?'tsumugi never edits rule files. Review these places and fix them by hand.':'tsumugi はルールファイルを変更しません。上の場所を確認して手で直してください。','muted'));
   }catch{panel.replaceChildren(el('p',english?'Could not run the rule health check.':'ルールの健康診断を実行できませんでした。','warning'));}
 }
