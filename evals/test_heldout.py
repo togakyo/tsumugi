@@ -89,6 +89,11 @@ class GraderTest(unittest.TestCase):
         self.assertFalse(equality(EQUALS.replace('Objects.equals(mBackgroundColor, otherAction.mBackgroundColor)',
                                                  'true'))['equals_color'])
         self.assertFalse(equality(EQUALS.replace('mOnClickDelegate == null, mIcon', 'mOnClickDelegate, mIcon'))['listener_presence'])
+        same = '(mOnClickDelegate == null) == (otherAction.mOnClickDelegate == null)'  # grader v2: an equivalent form
+        self.assertTrue(equality(EQUALS.replace('Objects.equals(mOnClickDelegate == null, otherAction.mOnClickDelegate == null)',
+                                                same))['listener_presence'])
+        self.assertFalse(equality(EQUALS.replace('Objects.equals(mOnClickDelegate == null, otherAction.mOnClickDelegate == null)',
+                                                 'Objects.equals(mOnClickDelegate, otherAction.mOnClickDelegate)'))['listener_presence'])
         leaked = equality('@RequiresPermission(MEDIA_TEMPLATES)\n' + EQUALS)
         self.assertFalse(leaked['scope'])
         self.assertTrue(leaked['hash_icon'])
@@ -141,6 +146,17 @@ class PlanTest(unittest.TestCase):
             self.assertEqual([tuple(s) for s in spec['spans']], heldout.CASES[case]['spans'])
             self.assertTrue(all(spec['target'].values()))
             self.assertFalse(all(spec['parent'].values()))  # the grader can tell the change apart
+
+    def test_published_history02(self):
+        from evidence import published_heldout
+        self.assertCountEqual(published_heldout(), [
+            ('media_row', 'none', 20, 21), ('media_row', 'review', 15, 21), ('media_row', 'tsumugi', 18, 21),
+            ('equality', 'none', 18, 18), ('equality', 'review', 18, 18), ('equality', 'tsumugi', 18, 18),
+        ])
+        published = json.loads((heldout.ROOT / 'docs' / 'history-02-evidence.json').read_text())
+        self.assertEqual(published['superseded']['grader_sha256'], heldout.GRADER_V1)
+        self.assertEqual(published['superseded']['summary']['equality']['counts']['none']['listener_presence'], 0)
+        self.assertFalse(any('answer' in trial for trial in published['trials']))  # digests only, never the text
 
     def test_freeze_never_rewrites(self):
         with self.assertRaises(FileExistsError):

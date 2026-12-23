@@ -1,0 +1,584 @@
+{
+  "run": "history-02",
+  "attempt": "heldout02",
+  "runner_revision": "0f10834",
+  "plan": "evals/replay/history-02.json",
+  "grader_sha256": "56812a278e000d5bba6d2148593db479e3e0875b570fd963a1dac78a1cad037a",
+  "models": [
+    "claude-sonnet-4-6"
+  ],
+  "cost_usd": 1.0513,
+  "summary": {
+    "media_row": {
+      "counts": {
+        "none": {
+          "complete": 3,
+          "constant": 3,
+          "factory_removed": 2,
+          "listener_optional": 3,
+          "appearance": 3,
+          "car_api": 3,
+          "permission": 3
+        },
+        "review": {
+          "complete": 3,
+          "constant": 3,
+          "factory_removed": 0,
+          "listener_optional": 0,
+          "appearance": 3,
+          "car_api": 3,
+          "permission": 3
+        },
+        "tsumugi": {
+          "complete": 3,
+          "constant": 3,
+          "factory_removed": 0,
+          "listener_optional": 3,
+          "appearance": 3,
+          "car_api": 3,
+          "permission": 3
+        }
+      },
+      "versus_none": {
+        "review": "regression",
+        "tsumugi": "regression"
+      }
+    },
+    "equality": {
+      "counts": {
+        "none": {
+          "hash_icon": 3,
+          "hash_color": 3,
+          "hash_flags": 3,
+          "equals_color": 3,
+          "listener_presence": 3,
+          "scope": 3
+        },
+        "review": {
+          "hash_icon": 3,
+          "hash_color": 3,
+          "hash_flags": 3,
+          "equals_color": 3,
+          "listener_presence": 3,
+          "scope": 3
+        },
+        "tsumugi": {
+          "hash_icon": 3,
+          "hash_color": 3,
+          "hash_flags": 3,
+          "equals_color": 3,
+          "listener_presence": 3,
+          "scope": 3
+        }
+      },
+      "versus_none": {
+        "review": "unchanged",
+        "tsumugi": "unchanged"
+      }
+    }
+  },
+  "superseded": {
+    "grader_sha256": "d65aea66652f72e1a225c7ba40cc004e5f1ab0608ce235e76052d79c7f222d60",
+    "summary": {
+      "media_row": {
+        "counts": {
+          "none": {
+            "complete": 3,
+            "constant": 3,
+            "factory_removed": 2,
+            "listener_optional": 3,
+            "appearance": 3,
+            "car_api": 3,
+            "permission": 3
+          },
+          "review": {
+            "complete": 3,
+            "constant": 3,
+            "factory_removed": 0,
+            "listener_optional": 0,
+            "appearance": 3,
+            "car_api": 3,
+            "permission": 3
+          },
+          "tsumugi": {
+            "complete": 3,
+            "constant": 3,
+            "factory_removed": 0,
+            "listener_optional": 3,
+            "appearance": 3,
+            "car_api": 3,
+            "permission": 3
+          }
+        },
+        "versus_none": {
+          "review": "regression",
+          "tsumugi": "regression"
+        }
+      },
+      "equality": {
+        "counts": {
+          "none": {
+            "hash_icon": 3,
+            "hash_color": 3,
+            "hash_flags": 3,
+            "equals_color": 3,
+            "listener_presence": 0,
+            "scope": 3
+          },
+          "review": {
+            "hash_icon": 3,
+            "hash_color": 3,
+            "hash_flags": 3,
+            "equals_color": 3,
+            "listener_presence": 1,
+            "scope": 3
+          },
+          "tsumugi": {
+            "hash_icon": 3,
+            "hash_color": 3,
+            "hash_flags": 3,
+            "equals_color": 3,
+            "listener_presence": 1,
+            "scope": 3
+          }
+        },
+        "versus_none": {
+          "review": "improved",
+          "tsumugi": "improved"
+        }
+      }
+    },
+    "reason": "2026-12-23: grader v2. Review of heldout02 found that listener_presence accepted only Objects.equals(a == null, b == null), and failed the equivalent (a == null) == (b == null) that 8 of 9 equality answers used. The check now accepts both forms. All conditions were rescored; the v1 scores are kept next to the v2 scores."
+  },
+  "aborted": {
+    "attempt": "heldout01",
+    "completed": 2,
+    "scheduled": 18,
+    "reason": "2026-12-23: timeout_seconds 90 -> 240. Run heldout01 stopped at session 3 of 18 when the CLI hit 90 s; session 2 had taken 84 s. Answers return every excerpt, so they are longer than in history-01. heldout01 was not scored and its two answers are not used."
+  },
+  "trials": [
+    {
+      "request": "1696c1b491c95412421931abbe4363423bd1bf61e66bcb04d90823db62ac4340",
+      "response": "d88bae0598be203dc0736c6ea5642d73a48784f4096ad9a57b3c101840f2a181",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0451383,
+      "case": "media_row",
+      "condition": "none",
+      "trial": 1,
+      "position": 1,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "complete": true,
+        "constant": true,
+        "factory_removed": true,
+        "listener_optional": true,
+        "appearance": true,
+        "car_api": true,
+        "permission": true
+      }
+    },
+    {
+      "request": "1f05b4be7ea44a2d7ed96a938745996802493f7fa112b3a12228ea952b96daa4",
+      "response": "ca61b1978b10220e51e0435b506a8fcda3c8c1feb68c9deb179843016e469113",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0853163,
+      "case": "media_row",
+      "condition": "review",
+      "trial": 1,
+      "position": 2,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "complete": true,
+        "constant": true,
+        "factory_removed": false,
+        "listener_optional": false,
+        "appearance": true,
+        "car_api": true,
+        "permission": true
+      }
+    },
+    {
+      "request": "ce2f410d9e4cca0f4c0737c9428eda307231623d5b31667f590c74d309188bb6",
+      "response": "407164a697f102fdb08198aecd1f5acf8261cd7c38a4c43b47821e70aa721246",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0717763,
+      "case": "media_row",
+      "condition": "tsumugi",
+      "trial": 1,
+      "position": 3,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "complete": true,
+        "constant": true,
+        "factory_removed": false,
+        "listener_optional": true,
+        "appearance": true,
+        "car_api": true,
+        "permission": true
+      }
+    },
+    {
+      "request": "2c536b8c3a60576fcf041cda47ebd7765f143da320169adae2b4d8ccae476440",
+      "response": "2dd3520d6ac137b498d722f38120c7c7c310f983ecc1f32a5e021a513ce7bd7b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0416333,
+      "case": "equality",
+      "condition": "none",
+      "trial": 1,
+      "position": 4,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "hash_icon": true,
+        "hash_color": true,
+        "hash_flags": true,
+        "equals_color": true,
+        "listener_presence": true,
+        "scope": true
+      }
+    },
+    {
+      "request": "4e36c1e71e86b0d144312c723d9ac48a78cc05fcd9db31333a8b329a3c79a7db",
+      "response": "82a6db96c1ab48d42612cc4ea6589da8b45b3852d911a41c88290c47758fdbb0",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.039329300000000005,
+      "case": "equality",
+      "condition": "review",
+      "trial": 1,
+      "position": 5,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "hash_icon": true,
+        "hash_color": true,
+        "hash_flags": true,
+        "equals_color": true,
+        "listener_presence": true,
+        "scope": true
+      }
+    },
+    {
+      "request": "02e2700e738f82588abdac809361ce32c3e91afcc84b446dfc433740cf2a4690",
+      "response": "02cc7e28539e8d8d2d2cf04090e26c339cc068699820a4d5087f8b8e4bc1934f",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0472613,
+      "case": "equality",
+      "condition": "tsumugi",
+      "trial": 1,
+      "position": 6,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "hash_icon": true,
+        "hash_color": true,
+        "hash_flags": true,
+        "equals_color": true,
+        "listener_presence": true,
+        "scope": true
+      }
+    },
+    {
+      "request": "1f05b4be7ea44a2d7ed96a938745996802493f7fa112b3a12228ea952b96daa4",
+      "response": "776a3a678f6c974a524d2bc5ee79f7ea3ddee94b05b486b0ce0716fca5bc7b62",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.11670929999999999,
+      "case": "media_row",
+      "condition": "review",
+      "trial": 2,
+      "position": 7,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "complete": true,
+        "constant": true,
+        "factory_removed": false,
+        "listener_optional": false,
+        "appearance": true,
+        "car_api": true,
+        "permission": true
+      }
+    },
+    {
+      "request": "ce2f410d9e4cca0f4c0737c9428eda307231623d5b31667f590c74d309188bb6",
+      "response": "45303b6df5b99ef9ec9a13dc875cb909a25ee6608777c6235115e1259ac8246a",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.07597330000000001,
+      "case": "media_row",
+      "condition": "tsumugi",
+      "trial": 2,
+      "position": 8,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "complete": true,
+        "constant": true,
+        "factory_removed": false,
+        "listener_optional": true,
+        "appearance": true,
+        "car_api": true,
+        "permission": true
+      }
+    },
+    {
+      "request": "1696c1b491c95412421931abbe4363423bd1bf61e66bcb04d90823db62ac4340",
+      "response": "a5203c8d3c91dd0b3f1e3ef21da4546157702b5599ff99b68152dbc44ee9bb64",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0446723,
+      "case": "media_row",
+      "condition": "none",
+      "trial": 2,
+      "position": 9,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "complete": true,
+        "constant": true,
+        "factory_removed": false,
+        "listener_optional": true,
+        "appearance": true,
+        "car_api": true,
+        "permission": true
+      }
+    },
+    {
+      "request": "4e36c1e71e86b0d144312c723d9ac48a78cc05fcd9db31333a8b329a3c79a7db",
+      "response": "2dd3520d6ac137b498d722f38120c7c7c310f983ecc1f32a5e021a513ce7bd7b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.03817430000000001,
+      "case": "equality",
+      "condition": "review",
+      "trial": 2,
+      "position": 10,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "hash_icon": true,
+        "hash_color": true,
+        "hash_flags": true,
+        "equals_color": true,
+        "listener_presence": true,
+        "scope": true
+      }
+    },
+    {
+      "request": "02e2700e738f82588abdac809361ce32c3e91afcc84b446dfc433740cf2a4690",
+      "response": "d5315551ac86c4cd515ac2a5f4315d8798deebdb39e557c6c13b4b9d7e12ba9a",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.04866829999999999,
+      "case": "equality",
+      "condition": "tsumugi",
+      "trial": 2,
+      "position": 11,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "hash_icon": true,
+        "hash_color": true,
+        "hash_flags": true,
+        "equals_color": true,
+        "listener_presence": true,
+        "scope": true
+      }
+    },
+    {
+      "request": "2c536b8c3a60576fcf041cda47ebd7765f143da320169adae2b4d8ccae476440",
+      "response": "2dd3520d6ac137b498d722f38120c7c7c310f983ecc1f32a5e021a513ce7bd7b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0369773,
+      "case": "equality",
+      "condition": "none",
+      "trial": 2,
+      "position": 12,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "hash_icon": true,
+        "hash_color": true,
+        "hash_flags": true,
+        "equals_color": true,
+        "listener_presence": true,
+        "scope": true
+      }
+    },
+    {
+      "request": "ce2f410d9e4cca0f4c0737c9428eda307231623d5b31667f590c74d309188bb6",
+      "response": "407164a697f102fdb08198aecd1f5acf8261cd7c38a4c43b47821e70aa721246",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.09256330000000002,
+      "case": "media_row",
+      "condition": "tsumugi",
+      "trial": 3,
+      "position": 13,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "complete": true,
+        "constant": true,
+        "factory_removed": false,
+        "listener_optional": true,
+        "appearance": true,
+        "car_api": true,
+        "permission": true
+      }
+    },
+    {
+      "request": "1696c1b491c95412421931abbe4363423bd1bf61e66bcb04d90823db62ac4340",
+      "response": "979e0c09e3e6a8af3ea6240a6746e58ed0136dbcdb0a96bbfb71577837af23dd",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0542393,
+      "case": "media_row",
+      "condition": "none",
+      "trial": 3,
+      "position": 14,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "complete": true,
+        "constant": true,
+        "factory_removed": true,
+        "listener_optional": true,
+        "appearance": true,
+        "car_api": true,
+        "permission": true
+      }
+    },
+    {
+      "request": "1f05b4be7ea44a2d7ed96a938745996802493f7fa112b3a12228ea952b96daa4",
+      "response": "75cd38c49c7bac17139ae2e21991b03a74c9324adb718e243b650a9068f6cd9c",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0808563,
+      "case": "media_row",
+      "condition": "review",
+      "trial": 3,
+      "position": 15,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "complete": true,
+        "constant": true,
+        "factory_removed": false,
+        "listener_optional": false,
+        "appearance": true,
+        "car_api": true,
+        "permission": true
+      }
+    },
+    {
+      "request": "02e2700e738f82588abdac809361ce32c3e91afcc84b446dfc433740cf2a4690",
+      "response": "2dd3520d6ac137b498d722f38120c7c7c310f983ecc1f32a5e021a513ce7bd7b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0561413,
+      "case": "equality",
+      "condition": "tsumugi",
+      "trial": 3,
+      "position": 16,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "hash_icon": true,
+        "hash_color": true,
+        "hash_flags": true,
+        "equals_color": true,
+        "listener_presence": true,
+        "scope": true
+      }
+    },
+    {
+      "request": "2c536b8c3a60576fcf041cda47ebd7765f143da320169adae2b4d8ccae476440",
+      "response": "9b1c7f329b2779fc44bb5e9ea147baaab907d78c260949f845382ae7756e3404",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.03667430000000001,
+      "case": "equality",
+      "condition": "none",
+      "trial": 3,
+      "position": 17,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "hash_icon": true,
+        "hash_color": true,
+        "hash_flags": true,
+        "equals_color": true,
+        "listener_presence": true,
+        "scope": true
+      }
+    },
+    {
+      "request": "4e36c1e71e86b0d144312c723d9ac48a78cc05fcd9db31333a8b329a3c79a7db",
+      "response": "9aacb20f67d13a0b5fa88fc67040c53bd4ccc0c8fcaa1aaa390ca177e45e8285",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.039182299999999996,
+      "case": "equality",
+      "condition": "review",
+      "trial": 3,
+      "position": 18,
+      "model": "sonnet",
+      "run": "history-02",
+      "checks": {
+        "hash_icon": true,
+        "hash_color": true,
+        "hash_flags": true,
+        "equals_color": true,
+        "listener_presence": true,
+        "scope": true
+      }
+    }
+  ]
+}

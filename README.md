@@ -2,7 +2,7 @@
 
 **English** | [日本語](README.ja.md)
 
-[Pilot results](docs/benchmarks.md) · [Git history replay](docs/history-replay.md) · [Agent handoff](docs/evaluation-handoff.md) · [Roadmap](docs/ROADMAP.md)
+[Pilot results](docs/benchmarks.md) · [Git history replay](docs/history-replay.md) · [Unseen change](docs/history-02.md) · [Agent handoff](docs/evaluation-handoff.md) · [Roadmap](docs/ROADMAP.md)
 
 tsumugi watches how you work with coding agents (Claude Code, GitHub Copilot, Codex) on your own machine. It turns repeated corrections, requests and failures into drafts you review: instruction files, skills, hooks, CI workflows and a harness design report.
 
@@ -84,9 +84,11 @@ The CLI, dashboard and generated content default to Japanese. Add `--lang en` to
 
 In [18 synthetic trials](docs/benchmarks.md), Codex and Claude Code followed the project rule in 3 of 6 trials without instructions and 6 of 6 with either manual or generated instructions. Each condition ran once per task and agent.
 
-In a [separate replay of three upstream changes](docs/history-replay.md), Claude Code matched 6 of 14 AndroidX checks initially and 13 after two rounds of feedback. One permission annotation still differed. These are same-task code checks. Transfer to new tasks remains open.
+In a [separate replay of three upstream changes](docs/history-replay.md), Claude Code matched 6 of 14 AndroidX checks initially and 13 after two rounds of feedback. One permission annotation still differed. These are same-task code checks.
 
-Run `make evidence` to summarize the [published checks](docs/history-evidence.json) or `make eval` for offline tests. [Live evaluations](evals/README.md) call external CLIs directly and consume quota. Contributors can resume from the [shared handoff](docs/evaluation-handoff.md).
+On an [unseen AndroidX change](docs/history-02.md), the same guidance added nothing where it was right: the baseline already passed those checks. It caused regressions where upstream had withdrawn the convention. Every guided trial kept a builder factory the task said to replace. Without guidance, two of three trials removed it. An unrelated control was unaffected. Three trials per condition, one model.
+
+Run `make evidence` to summarize the published checks ([history-01](docs/history-evidence.json), [history-02](docs/history-02-evidence.json)) or `make eval` for offline tests. [Live evaluations](evals/README.md) call external CLIs directly and consume quota. Contributors can resume from the [shared handoff](docs/evaluation-handoff.md).
 
 ## Development
 

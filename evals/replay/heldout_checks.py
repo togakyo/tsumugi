@@ -92,13 +92,16 @@ def equality(text):
     equals = compact.partition('publicbooleanequals(')[2].partition('publicinthashCode(')[0]
     color = ('Objects.equals(mBackgroundColor,otherAction.mBackgroundColor)', 'Objects.equals(otherAction.mBackgroundColor,mBackgroundColor)',
              'mBackgroundColor.equals(otherAction.mBackgroundColor)')
+    presence = ('Objects.equals(mOnClickDelegate==null,otherAction.mOnClickDelegate==null)',
+                '(mOnClickDelegate==null)==(otherAction.mOnClickDelegate==null)',
+                '(otherAction.mOnClickDelegate==null)==(mOnClickDelegate==null)')
     return {
         'hash_icon': 'mIcon' in args and 'mIcon==null' not in args,
         'hash_color': 'mBackgroundColor' in args,
         'hash_flags': 'mFlags' in args,
         'equals_color': any(c in equals for c in color),
         'listener_presence': 'mOnClickDelegate==null' in args
-                             and 'mOnClickDelegate==null,otherAction.mOnClickDelegate==null' in equals
+                             and any(p in equals for p in presence)
                              and 'mOnClickDelegate' not in args - {'mOnClickDelegate==null'},
         'scope': not any(word in compact for word in ('@RequiresPermission', 'MEDIA_TEMPLATES', 'MEDIA_PLAYBACK',
                                                        'ActionBuilder')),

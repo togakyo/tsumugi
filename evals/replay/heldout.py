@@ -35,7 +35,12 @@ AMENDMENTS = [
     '2026-12-23: timeout_seconds 90 -> 240. Run heldout01 stopped at session 3 of 18 when the CLI hit 90 s; '
     'session 2 had taken 84 s. Answers return every excerpt, so they are longer than in history-01. '
     'heldout01 was not scored and its two answers are not used.',
+    '2026-12-23: grader v2. Review of heldout02 found that listener_presence accepted only '
+    'Objects.equals(a == null, b == null), and failed the equivalent (a == null) == (b == null) that 8 of 9 '
+    'equality answers used. The check now accepts both forms. All conditions were rescored; the v1 scores are '
+    'kept next to the v2 scores.',
 ]
+GRADER_V1 = 'd65aea66652f72e1a225c7ba40cc004e5f1ab0608ce235e76052d79c7f222d60'
 
 CASES = {
     'media_row': dict(

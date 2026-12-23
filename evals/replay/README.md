@@ -26,7 +26,7 @@ Use a new run ID for each experiment. Live targets call the signed-in Claude CLI
 
 ## history-02 · 未使用の変更での比較
 
-history-01 の指摘が、同じプロジェクトの別の変更でも役立つかを調べます。課題、抜粋範囲、指示、採点器、取得元の版とハッシュを [history-02.json](history-02.json) に凍結しています。初回の試行より前に固定しました。
+history-01 の指摘が、同じプロジェクトの別の変更でも役立つかを調べます。[結果](../../docs/history-02.md)。課題、抜粋範囲、指示、採点器、取得元の版とハッシュを [history-02.json](history-02.json) に凍結しています。初回の試行より前に固定しました。
 
 ```sh
 make eval                             # 凍結内容・採点器・実行と集計をモデルなしで検証

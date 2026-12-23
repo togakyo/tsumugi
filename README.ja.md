@@ -2,7 +2,7 @@
 
 [English](README.md) | **日本語**
 
-[評価結果](docs/benchmarks.md) · [Git 履歴による再実装](docs/history-replay.md) · [Agent 引き継ぎ](docs/evaluation-handoff.md) · [ロードマップ](docs/ROADMAP.md)
+[評価結果](docs/benchmarks.md) · [Git 履歴による再実装](docs/history-replay.md) · [未使用の変更での比較](docs/history-02.md) · [Agent 引き継ぎ](docs/evaluation-handoff.md) · [ロードマップ](docs/ROADMAP.md)
 
 tsumugi は、Claude Code・GitHub Copilot・Codex とのやり取りを手元で集め、繰り返しの指摘・依頼・失敗から、人がレビューする下書き（指示ファイル・スキル・hooks・CI ワークフロー・ハーネス設計レポート）を作るツールです。
 
@@ -84,9 +84,11 @@ CLI・ダッシュボード・生成する内容の既定は日本語です。�
 
 [合成課題の18試行](docs/benchmarks.md)で、Codex と Claude Code が規約を守ったのは指示なしで6回中3回、手書きと生成指示ではそれぞれ6回中6回でした。各課題・各条件・各エージェントにつき1試行です。
 
-[OSS の3件の変更を再実装した実験](docs/history-replay.md)では、Claude Code の車載コードの一致項目が初回の14件中6件から、指摘を2回反映した後に13件に増えました。権限注釈の違いが1件残りました。同じ課題での静的な比較で、未知の課題への効果は未確認です。
+[OSS の3件の変更を再実装した実験](docs/history-replay.md)では、Claude Code の車載コードの一致項目が初回の14件中6件から、指摘を2回反映した後に13件に増えました。権限注釈の違いが1件残りました。同じ課題での静的な比較です。
 
-`make evidence` で[公開記録](docs/history-evidence.json)の集計、`make eval` でオフラインテストを実行できます。[実モデル評価](evals/README.md)は外部 CLI を直接呼び出し、利用枠を消費します。改善作業を再開する際は[共通の引き継ぎ資料](docs/evaluation-handoff.md)を参照してください。
+[未使用の AndroidX の変更での比較](docs/history-02.md)では、同じ指示は、正しい項目でも上積みがありませんでした（指示なしでも合格）。上流が撤回した規約では悪化を招きました。指示ありでは6回すべてで、課題が置き換えを求めた生成メソッドを残しました。指示なしでは3回中2回が削除しました。無関係な対照課題には影響がありませんでした。1モデル・各条件3試行です。
+
+`make evidence` で公開記録（[history-01](docs/history-evidence.json)、[history-02](docs/history-02-evidence.json)）の集計、`make eval` でオフラインテストを実行できます。[実モデル評価](evals/README.md)は外部 CLI を直接呼び出し、利用枠を消費します。改善作業を再開する際は[共通の引き継ぎ資料](docs/evaluation-handoff.md)を参照してください。
 
 ## 開発
 
