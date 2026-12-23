@@ -294,7 +294,10 @@
       ".tsumugi"
     ]
   },
-  "runner_sha256": "48861f6a394348165883edf309a5372c0ba78a6a8e91de8d516617f531250289",
+  "runner_sha256": "ae3d6899448c8621be483bc499d72385e6b7843d5a92797beaa3922ceaa556c2",
+  "amendments": [
+    "2026-12-23: present() reads the code files of a commit with git cat-file and compares whole words in Python. Run stale01 stopped at repository 2 of 17 (samanhappy/mcphub): git grep -o -w -F with the 258 words of one maintainer fix took over 300 s on one commit, and over 300 s without -o too, while one grep per word took 7 s. The new form returned the same words as one grep per word (258 of 258 there) and as the old form on the first repository. A binary file is now one with a NUL byte in its first 8,000 bytes; .gitattributes is not read. stale01 wrote no results and is not used; the run restarts as stale01b. The detector uses the same git grep form and is unchanged; its runtime is reported under Q3."
+  ],
   "procedure": {
     "origin": "https://github.com/{repo}.git",
     "fix_window": 2000,

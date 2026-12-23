@@ -45,6 +45,16 @@ FIX_CAP = 30            # newest fixes with candidates audited per repository
 LABEL_CAP = dict(findings=100, candidates=150)  # beyond this, a seeded random subset is labelled
 SEED = 20261223
 UNAVAILABLE_LIMIT = 5   # more unavailable repositories than this stops the run
+# Changes made after freezing, with the reason. Only before any result is seen.
+AMENDMENTS = [
+    '2026-12-23: present() reads the code files of a commit with git cat-file and compares whole words in Python. '
+    'Run stale01 stopped at repository 2 of 17 (samanhappy/mcphub): git grep -o -w -F with the 258 words of one '
+    'maintainer fix took over 300 s on one commit, and over 300 s without -o too, while one grep per word took 7 s. '
+    'The new form returned the same words as one grep per word (258 of 258 there) and as the old form on the first '
+    'repository. A binary file is now one with a NUL byte in its first 8,000 bytes; .gitattributes is not read. '
+    'stale01 wrote no results and is not used; the run restarts as stale01b. The detector uses the same git grep '
+    'form and is unchanged; its runtime is reported under Q3.',
+]
 RULE_PATHS = (*audit.ROOT_FILES, ':(glob).github/instructions/**/*.instructions.md', ':(glob).claude/rules/**/*.md',
               ':(glob).github/skills/*/SKILL.md', ':(glob).claude/skills/*/SKILL.md', ':(glob).agents/skills/*/SKILL.md',
               ':(glob).github/prompts/*.prompt.md')
@@ -93,7 +103,7 @@ def plan():
         'detector_sha256': {p: sha256((ROOT / p).read_bytes()) for p in DETECTOR},
         'detector_settings': dict(name_limit=audit.NAME_LIMIT, name_history=audit.NAME_HISTORY,
                                   not_code=list(audit.NOT_CODE)),
-        'runner_sha256': sha256(Path(__file__).read_bytes()),
+        'runner_sha256': sha256(Path(__file__).read_bytes()), 'amendments': AMENDMENTS,
         'procedure': dict(origin=ORIGIN, fix_window=FIX_WINDOW, fix_cap=FIX_CAP, label_cap=LABEL_CAP, seed=SEED,
                           rule_paths=list(RULE_PATHS), word=WORD.pattern, unavailable_limit=UNAVAILABLE_LIMIT),
         'labels': LABELS, 'miss_reasons': MISS_REASONS,
@@ -195,11 +205,37 @@ def code_spec():
     return ['--', '.'] + [f':(exclude){p}' for p in audit.NOT_CODE]
 
 
+_VOCAB = {}  # rev -> every word in its code files; cleared for each repository
+
+
+def vocabulary(repo, rev):
+    """Every WORD in the text files at rev outside the documentation (audit.NOT_CODE). git grep with hundreds of
+    words took minutes on one commit; reading the blobs once is predictable."""
+    if rev not in _VOCAB:
+        env = {**os.environ, 'GIT_TERMINAL_PROMPT': '0'}
+        run = lambda args, data=None: subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', *args], cwd=repo,
+                                                     input=data, capture_output=True, env=env, check=True,
+                                                     timeout=600).stdout
+        docs = tuple(p[1:] for p in audit.NOT_CODE if p.startswith('*'))
+        names = run(['ls-tree', '-r', '-z', '--name-only', rev]).decode('utf-8', 'surrogateescape').split('\0')
+        paths = [p for p in names if p and not p.endswith(docs) and p.split('/')[0] not in audit.NOT_CODE]
+        out = run(['cat-file', '--batch'], ''.join(f'{rev}:{p}\n' for p in paths).encode('utf-8', 'surrogateescape'))
+        words, i = set(), 0
+        while i < len(out):
+            end = out.index(b'\n', i)
+            header, i = out[i:end].split(), end + 1
+            if len(header) < 3 or header[-1] == b'missing':
+                continue
+            blob, i = out[i:i + int(header[2])], i + int(header[2]) + 1
+            if header[1] == b'blob' and b'\0' not in blob[:8000]:
+                words |= set(WORD.findall(blob.decode('utf-8', 'replace')))
+        _VOCAB[rev] = words
+    return _VOCAB[rev]
+
+
 def present(repo, rev, words):
     """Words that occur as whole words in the code (documentation aside) at rev."""
-    out = git(repo, 'grep', '-I', '-h', '-o', '-w', '-F', '-f', '-', rev, *code_spec(),
-              stdin='\n'.join(words) + '\n', check=False).stdout
-    return set(out.split('\n')) & set(words)
+    return vocabulary(repo, rev) & set(words)
 
 
 def written(repo, parent, path, numbers):
@@ -257,6 +293,7 @@ def stale(result):
 
 
 def audit_repo(entry, repo):
+    _VOCAB.clear()
     started = time.monotonic()
     head = stale(audit.run(repo))
     seconds = round(time.monotonic() - started, 2)

@@ -100,6 +100,20 @@ class OfflineRunTest(unittest.TestCase):
             self.assertNotIn('text', json.dumps(evidence['candidates']))
             self.assertNotIn('legacy_example()', json.dumps(evidence))
 
+    def test_code_words_leave_out_documentation_and_binary_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            git(repo, 'init', '-q', '-b', 'main')
+            (repo / 'docs').mkdir()
+            (repo / 'docs/guide.md').write_text('only_in_docs\n')
+            (repo / 'logo.bin').write_bytes(b'only_in_binary\0' + b'x' * 100)
+            (repo / 'long.json').write_text('{"a": "start_engine-value"}' * 5000 + '\n')
+            git(repo, 'add', '-A')
+            git(repo, 'commit', '-qm', 'files')
+            stale01._VOCAB.clear()
+            words = ['only_in_docs', 'only_in_binary', 'start_engine', 'missing_word']
+            self.assertEqual(stale01.present(repo, 'HEAD', words), {'start_engine'})
+
     def test_a_run_needs_a_new_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / 'old').mkdir()
