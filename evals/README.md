@@ -109,4 +109,4 @@ make rubric-blind RUN=rubric07     # responses with an undecided check, arm and 
 make rubric-report RUN=rubric07
 ```
 
-Label `blind-labels.json` without looking up the arm. Each label needs a note. The report adds the resolved counts as a secondary measure.
+Label `blind-labels.json` without looking up the arm. Each label needs a note. The report adds the resolved counts as a secondary measure. Run rubric07 is published as [history-07](../docs/history-07.md); `make evidence` verifies it against the frozen plan.

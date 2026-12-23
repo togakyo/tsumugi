@@ -117,6 +117,30 @@ class HistorySixTest(unittest.TestCase):
 
 
 
+
+class PublishedTest(unittest.TestCase):
+    def test_published_history07(self):
+        import evidence
+        counts, decisions = evidence.rubric_results()
+        primary = lambda case: [counts[case][arm]['primary'] for arm in history06.ARMS]
+        self.assertEqual((primary('car'), primary('hash'), primary('widget'), primary('markdown')),
+                         ([1, 3, 3], [3, 3, 3], [3, 3, 3], [3, 3, 3]))
+        self.assertEqual([counts['widget'][arm]['syntax'] for arm in history06.ARMS], [0, 0, 0])
+        self.assertEqual([counts['widget'][arm]['checks06'] for arm in history06.ARMS], [0, 0, 0])
+        self.assertFalse(any(d['improved'] for d in decisions.values()))
+
+    def test_published_history07_rejects_answers_and_edits(self):
+        import evidence
+        data = json.loads((evidence.ROOT / 'docs/history-07-evidence.json').read_text())
+        data['trials'][0]['answer'] = 'private'
+        with self.assertRaises(ValueError):
+            evidence.rubric_results(data)
+        del data['trials'][0]['answer']
+        data['summary']['car']['none']['primary'] = 3
+        with self.assertRaises(ValueError):
+            evidence.rubric_results(data)
+
+
 @unittest.skipUnless(CACHED, 'requires domains-fetch')
 class RunnerTest(unittest.TestCase):
     def test_plan_keeps_history06_prompts_and_settings(self):

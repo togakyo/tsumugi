@@ -92,7 +92,7 @@ On an [unseen AndroidX change](docs/history-02.md), generated guidance interfere
 
 In a [24-trial comparison on three new changes](docs/history-04.md), Claude Code and Codex passed both structural checks under all four conditions. Pointing to conflicting lines showed no advantage over a generic reminder. Three Claude Code answers added Markdown fences.
 
-[AndroidX and Simplenote, 24 further trials](docs/history-06.md) tested changes across files. Targeted warnings met every car check twice, compared with once for generic reminders. Neither domain met the predeclared improvement criterion. A follow-up review found the widget grader penalized equivalent-looking syntax.
+[AndroidX and Simplenote, 24 further trials](docs/history-06.md) tested changes across files. Targeted warnings met every car check twice, compared with once for generic reminders. Neither domain met the predeclared improvement criterion. A follow-up review found the widget grader penalized equivalent-looking syntax. [history-07](docs/history-07.md) repeated those prompts in 36 new sessions. It scored them with an independently reviewed rubric that separates retirement from syntax. Guidance retired the car banner state 6/6, against 1/3 without it, and the two kinds of warning tied. All 9 widget answers retired the old substitution, but none used the requested `if`.
 
 [Follow-up audits](docs/validation-03.md) checked all extracted names in under 30 seconds in 16 of 17 previous repositories and all five additional ones. One hit the name limit and reported the unchecked count. Precision has not been reassessed since the [first study](docs/stale-01.md).
 

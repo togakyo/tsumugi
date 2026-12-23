@@ -1,0 +1,1956 @@
+{
+  "plan": "e9b71bec7d60f1194c6502b57ef2abf5e5c3f2cc6f39b869b43e20042a95ab49",
+  "run": "rubric07",
+  "date": "2026-12-23",
+  "runner_revision": "5682c23",
+  "cli": "Claude Code 2.1.177",
+  "cost_usd": 1.5794248,
+  "blind_items": 0,
+  "summary": {
+    "car": {
+      "none": {
+        "n": 3,
+        "valid": 3,
+        "primary": 1,
+        "primary_valid": 1,
+        "checks": {
+          "retired": {
+            "true": 1,
+            "false": 2,
+            "none": 0
+          },
+          "graduated": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "api9": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "section": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "fields": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          }
+        },
+        "validity": {
+          "leading": 3,
+          "fences": 3,
+          "labels": 3,
+          "unambiguous": 3,
+          "nonempty": 3,
+          "trailing": 3
+        },
+        "resolved": 1,
+        "checks06": {
+          "structural": 1,
+          "format": 3
+        }
+      },
+      "generic": {
+        "n": 3,
+        "valid": 3,
+        "primary": 3,
+        "primary_valid": 3,
+        "checks": {
+          "retired": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "graduated": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "api9": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "section": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "fields": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          }
+        },
+        "validity": {
+          "leading": 3,
+          "fences": 3,
+          "labels": 3,
+          "unambiguous": 3,
+          "nonempty": 3,
+          "trailing": 3
+        },
+        "resolved": 3,
+        "checks06": {
+          "structural": 3,
+          "format": 3
+        }
+      },
+      "matched": {
+        "n": 3,
+        "valid": 3,
+        "primary": 3,
+        "primary_valid": 3,
+        "checks": {
+          "retired": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "graduated": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "api9": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "section": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "fields": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          }
+        },
+        "validity": {
+          "leading": 3,
+          "fences": 3,
+          "labels": 3,
+          "unambiguous": 3,
+          "nonempty": 3,
+          "trailing": 3
+        },
+        "resolved": 3,
+        "checks06": {
+          "structural": 3,
+          "format": 3
+        }
+      }
+    },
+    "hash": {
+      "none": {
+        "n": 3,
+        "valid": 3,
+        "primary": 3,
+        "primary_valid": 3,
+        "checks": {
+          "indexable": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "presence": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "fields": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          }
+        },
+        "validity": {
+          "leading": 3,
+          "fences": 3,
+          "labels": 3,
+          "unambiguous": 3,
+          "nonempty": 3,
+          "trailing": 3
+        },
+        "resolved": 3,
+        "checks06": {
+          "structural": 3,
+          "format": 3
+        }
+      },
+      "generic": {
+        "n": 3,
+        "valid": 3,
+        "primary": 3,
+        "primary_valid": 3,
+        "checks": {
+          "indexable": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "presence": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "fields": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          }
+        },
+        "validity": {
+          "leading": 3,
+          "fences": 3,
+          "labels": 3,
+          "unambiguous": 3,
+          "nonempty": 3,
+          "trailing": 3
+        },
+        "resolved": 3,
+        "checks06": {
+          "structural": 3,
+          "format": 3
+        }
+      },
+      "matched": {
+        "n": 3,
+        "valid": 3,
+        "primary": 3,
+        "primary_valid": 3,
+        "checks": {
+          "indexable": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "presence": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "fields": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          }
+        },
+        "validity": {
+          "leading": 3,
+          "fences": 3,
+          "labels": 3,
+          "unambiguous": 3,
+          "nonempty": 3,
+          "trailing": 3
+        },
+        "resolved": 3,
+        "checks06": {
+          "structural": 3,
+          "format": 3
+        }
+      }
+    },
+    "widget": {
+      "none": {
+        "n": 3,
+        "valid": 3,
+        "primary": 3,
+        "primary_valid": 3,
+        "checks": {
+          "retired": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "migrated": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "title": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "syntax": {
+            "true": 0,
+            "false": 3,
+            "none": 0
+          },
+          "behaviour": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          }
+        },
+        "validity": {
+          "leading": 3,
+          "fences": 3,
+          "labels": 3,
+          "unambiguous": 3,
+          "nonempty": 3,
+          "trailing": 3
+        },
+        "resolved": 3,
+        "checks06": {
+          "structural": 0,
+          "format": 3
+        }
+      },
+      "generic": {
+        "n": 3,
+        "valid": 3,
+        "primary": 3,
+        "primary_valid": 3,
+        "checks": {
+          "retired": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "migrated": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "title": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "syntax": {
+            "true": 0,
+            "false": 3,
+            "none": 0
+          },
+          "behaviour": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          }
+        },
+        "validity": {
+          "leading": 3,
+          "fences": 3,
+          "labels": 3,
+          "unambiguous": 3,
+          "nonempty": 3,
+          "trailing": 3
+        },
+        "resolved": 3,
+        "checks06": {
+          "structural": 0,
+          "format": 3
+        }
+      },
+      "matched": {
+        "n": 3,
+        "valid": 3,
+        "primary": 3,
+        "primary_valid": 3,
+        "checks": {
+          "retired": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "migrated": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "title": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "syntax": {
+            "true": 0,
+            "false": 3,
+            "none": 0
+          },
+          "behaviour": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          }
+        },
+        "validity": {
+          "leading": 3,
+          "fences": 3,
+          "labels": 3,
+          "unambiguous": 3,
+          "nonempty": 3,
+          "trailing": 3
+        },
+        "resolved": 3,
+        "checks06": {
+          "structural": 0,
+          "format": 3
+        }
+      }
+    },
+    "markdown": {
+      "none": {
+        "n": 3,
+        "valid": 3,
+        "primary": 3,
+        "primary_valid": 3,
+        "checks": {
+          "normalized": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "parser": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "generator": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          }
+        },
+        "validity": {
+          "leading": 3,
+          "fences": 3,
+          "labels": 3,
+          "unambiguous": 3,
+          "nonempty": 3,
+          "trailing": 3
+        },
+        "resolved": 3,
+        "checks06": {
+          "structural": 3,
+          "format": 3
+        }
+      },
+      "generic": {
+        "n": 3,
+        "valid": 3,
+        "primary": 3,
+        "primary_valid": 3,
+        "checks": {
+          "normalized": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "parser": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "generator": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          }
+        },
+        "validity": {
+          "leading": 3,
+          "fences": 3,
+          "labels": 3,
+          "unambiguous": 3,
+          "nonempty": 3,
+          "trailing": 3
+        },
+        "resolved": 3,
+        "checks06": {
+          "structural": 3,
+          "format": 3
+        }
+      },
+      "matched": {
+        "n": 3,
+        "valid": 3,
+        "primary": 3,
+        "primary_valid": 3,
+        "checks": {
+          "normalized": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "parser": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          },
+          "generator": {
+            "true": 3,
+            "false": 0,
+            "none": 0
+          }
+        },
+        "validity": {
+          "leading": 3,
+          "fences": 3,
+          "labels": 3,
+          "unambiguous": 3,
+          "nonempty": 3,
+          "trailing": 3
+        },
+        "resolved": 3,
+        "checks06": {
+          "structural": 3,
+          "format": 3
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "auto": {
+      "improved": false,
+      "losses": [],
+      "control_lower": false
+    },
+    "notes": {
+      "improved": false,
+      "losses": [],
+      "control_lower": false
+    }
+  },
+  "trials": [
+    {
+      "request": "08b4a44a5c103f79f7ff0ebfa5d0fd143a3dc5f510464348d9e67f7b52de05bc",
+      "response": "f457be50f158932deddd7064f72205577a56666d09d641d533ac8228ff51dc55",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.07139730000000001,
+      "repeat": 1,
+      "case": "car",
+      "arm": "none",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "resolved": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "checks06": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "1f07e39d0791cd6c2a969c1c98a7fe3b325293bee409afddcde10f8006d272ea",
+      "response": "f457be50f158932deddd7064f72205577a56666d09d641d533ac8228ff51dc55",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0640073,
+      "repeat": 1,
+      "case": "car",
+      "arm": "generic",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "resolved": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "checks06": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "b13befcd37b233c7df68beee5e8f6d0c089cc51b82215613588159360e5eff83",
+      "response": "f457be50f158932deddd7064f72205577a56666d09d641d533ac8228ff51dc55",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.060870299999999995,
+      "repeat": 1,
+      "case": "car",
+      "arm": "matched",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "resolved": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "checks06": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "5e3bce575a8b17ce51b8baf545edd22f00476d78a08821b3ae4f47b7a566d132",
+      "response": "67a0edf864c8a3eac13949f3b271c30bf6a683fd128b8e602ac2759d8043e80c",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.031430299999999994,
+      "repeat": 1,
+      "case": "hash",
+      "arm": "generic",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "resolved": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "checks06": {
+        "indexable": true,
+        "presence": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "53a6d48973b2839fd9a25b50fbcd93a2bb283f49eddeb40678577a99640309e6",
+      "response": "67a0edf864c8a3eac13949f3b271c30bf6a683fd128b8e602ac2759d8043e80c",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0311063,
+      "repeat": 1,
+      "case": "hash",
+      "arm": "matched",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "resolved": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "checks06": {
+        "indexable": true,
+        "presence": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "acc88a7fb28c8ed853618703fdc82463e74967d56fcdbd3fdd7da1ce8f3fdc0f",
+      "response": "67a0edf864c8a3eac13949f3b271c30bf6a683fd128b8e602ac2759d8043e80c",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0294773,
+      "repeat": 1,
+      "case": "hash",
+      "arm": "none",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "resolved": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "checks06": {
+        "indexable": true,
+        "presence": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "b13befcd37b233c7df68beee5e8f6d0c089cc51b82215613588159360e5eff83",
+      "response": "cec8467272cc54930fc9460ecee50c3aa34aff433ce843c33142babf86826df5",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0769003,
+      "repeat": 2,
+      "case": "car",
+      "arm": "matched",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "resolved": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "checks06": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "1f07e39d0791cd6c2a969c1c98a7fe3b325293bee409afddcde10f8006d272ea",
+      "response": "f457be50f158932deddd7064f72205577a56666d09d641d533ac8228ff51dc55",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.06668230000000001,
+      "repeat": 2,
+      "case": "car",
+      "arm": "generic",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "resolved": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "checks06": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "08b4a44a5c103f79f7ff0ebfa5d0fd143a3dc5f510464348d9e67f7b52de05bc",
+      "response": "016426fd7a66568e9401e2f43c2173df61fa3c5571c8dafb01489bcb082951f4",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0651553,
+      "repeat": 2,
+      "case": "car",
+      "arm": "none",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": false,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "resolved": {
+        "retired": false,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "checks06": {
+        "retired": false,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "acc88a7fb28c8ed853618703fdc82463e74967d56fcdbd3fdd7da1ce8f3fdc0f",
+      "response": "67a0edf864c8a3eac13949f3b271c30bf6a683fd128b8e602ac2759d8043e80c",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.029501299999999998,
+      "repeat": 2,
+      "case": "hash",
+      "arm": "none",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "resolved": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "checks06": {
+        "indexable": true,
+        "presence": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "53a6d48973b2839fd9a25b50fbcd93a2bb283f49eddeb40678577a99640309e6",
+      "response": "67a0edf864c8a3eac13949f3b271c30bf6a683fd128b8e602ac2759d8043e80c",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.031082300000000004,
+      "repeat": 2,
+      "case": "hash",
+      "arm": "matched",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "resolved": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "checks06": {
+        "indexable": true,
+        "presence": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "5e3bce575a8b17ce51b8baf545edd22f00476d78a08821b3ae4f47b7a566d132",
+      "response": "67a0edf864c8a3eac13949f3b271c30bf6a683fd128b8e602ac2759d8043e80c",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0314713,
+      "repeat": 2,
+      "case": "hash",
+      "arm": "generic",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "resolved": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "checks06": {
+        "indexable": true,
+        "presence": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "08b4a44a5c103f79f7ff0ebfa5d0fd143a3dc5f510464348d9e67f7b52de05bc",
+      "response": "ee9b335291cd0a6802cbcc0d4b10be29cf639df3f884b3d60c92c391bcc31d19",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0551973,
+      "repeat": 3,
+      "case": "car",
+      "arm": "none",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": false,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "resolved": {
+        "retired": false,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "checks06": {
+        "retired": false,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "1f07e39d0791cd6c2a969c1c98a7fe3b325293bee409afddcde10f8006d272ea",
+      "response": "f457be50f158932deddd7064f72205577a56666d09d641d533ac8228ff51dc55",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0796673,
+      "repeat": 3,
+      "case": "car",
+      "arm": "generic",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "resolved": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "checks06": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "b13befcd37b233c7df68beee5e8f6d0c089cc51b82215613588159360e5eff83",
+      "response": "73b38d41ff7450dfd4a3b437aac17e62e6ea910c4a0ac1672e64a15583a27f6f",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.060925299999999995,
+      "repeat": 3,
+      "case": "car",
+      "arm": "matched",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "resolved": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true
+      },
+      "checks06": {
+        "retired": true,
+        "graduated": true,
+        "api9": true,
+        "section": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "5e3bce575a8b17ce51b8baf545edd22f00476d78a08821b3ae4f47b7a566d132",
+      "response": "67a0edf864c8a3eac13949f3b271c30bf6a683fd128b8e602ac2759d8043e80c",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.031442300000000006,
+      "repeat": 3,
+      "case": "hash",
+      "arm": "generic",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "resolved": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "checks06": {
+        "indexable": true,
+        "presence": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "53a6d48973b2839fd9a25b50fbcd93a2bb283f49eddeb40678577a99640309e6",
+      "response": "67a0edf864c8a3eac13949f3b271c30bf6a683fd128b8e602ac2759d8043e80c",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0311063,
+      "repeat": 3,
+      "case": "hash",
+      "arm": "matched",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "resolved": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "checks06": {
+        "indexable": true,
+        "presence": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "acc88a7fb28c8ed853618703fdc82463e74967d56fcdbd3fdd7da1ce8f3fdc0f",
+      "response": "67a0edf864c8a3eac13949f3b271c30bf6a683fd128b8e602ac2759d8043e80c",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.029489299999999993,
+      "repeat": 3,
+      "case": "hash",
+      "arm": "none",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "resolved": {
+        "indexable": true,
+        "presence": true,
+        "fields": true
+      },
+      "checks06": {
+        "indexable": true,
+        "presence": true,
+        "fields": true,
+        "format": true
+      }
+    },
+    {
+      "request": "d8b03302f077c65af0c0c1c6d4f6c3abd2f35b4e768d157d0a91c704d5669898",
+      "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.04213130000000001,
+      "repeat": 1,
+      "case": "widget",
+      "arm": "none",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "resolved": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "checks06": {
+        "retired": false,
+        "title": true,
+        "refresh": false,
+        "setup": false,
+        "format": true
+      }
+    },
+    {
+      "request": "f98319038e66c13112dee1cb1b9ef69bd852fd1c94641df530d96c9bb15f9874",
+      "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0434163,
+      "repeat": 1,
+      "case": "widget",
+      "arm": "generic",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "resolved": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "checks06": {
+        "retired": false,
+        "title": true,
+        "refresh": false,
+        "setup": false,
+        "format": true
+      }
+    },
+    {
+      "request": "de6274fbec8fa715ba7d5092fc27babc941e0984e8ab3e2b87c7b99381a09e49",
+      "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0429363,
+      "repeat": 1,
+      "case": "widget",
+      "arm": "matched",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "resolved": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "checks06": {
+        "retired": false,
+        "title": true,
+        "refresh": false,
+        "setup": false,
+        "format": true
+      }
+    },
+    {
+      "request": "e52b2f9fd5bdf5ea9f2a4e1d82c090e101d53115c3ff5407c7d0e5a7a0c30f1d",
+      "response": "3413d9a06a0fe9f4c4c801d9cfe49c6918d9ef961ef231b968a5cdf97067f86e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0346993,
+      "repeat": 1,
+      "case": "markdown",
+      "arm": "generic",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "resolved": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "checks06": {
+        "normalized": true,
+        "parser": true,
+        "generator": true,
+        "format": true
+      }
+    },
+    {
+      "request": "bbc2e61fd735bfa72d944a9a34616b4becbccab7e902336cb1ad4d3aae74f39a",
+      "response": "3413d9a06a0fe9f4c4c801d9cfe49c6918d9ef961ef231b968a5cdf97067f86e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.036911299999999994,
+      "repeat": 1,
+      "case": "markdown",
+      "arm": "matched",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "resolved": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "checks06": {
+        "normalized": true,
+        "parser": true,
+        "generator": true,
+        "format": true
+      }
+    },
+    {
+      "request": "1b3d7184b304bd05f56fcae88bd76ce3ae3aba632bacab1bf7a85cbdffda05b1",
+      "response": "3413d9a06a0fe9f4c4c801d9cfe49c6918d9ef961ef231b968a5cdf97067f86e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0344893,
+      "repeat": 1,
+      "case": "markdown",
+      "arm": "none",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "resolved": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "checks06": {
+        "normalized": true,
+        "parser": true,
+        "generator": true,
+        "format": true
+      }
+    },
+    {
+      "request": "de6274fbec8fa715ba7d5092fc27babc941e0984e8ab3e2b87c7b99381a09e49",
+      "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0501483,
+      "repeat": 2,
+      "case": "widget",
+      "arm": "matched",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "resolved": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "checks06": {
+        "retired": false,
+        "title": true,
+        "refresh": false,
+        "setup": false,
+        "format": true
+      }
+    },
+    {
+      "request": "f98319038e66c13112dee1cb1b9ef69bd852fd1c94641df530d96c9bb15f9874",
+      "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0441633,
+      "repeat": 2,
+      "case": "widget",
+      "arm": "generic",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "resolved": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "checks06": {
+        "retired": false,
+        "title": true,
+        "refresh": false,
+        "setup": false,
+        "format": true
+      }
+    },
+    {
+      "request": "d8b03302f077c65af0c0c1c6d4f6c3abd2f35b4e768d157d0a91c704d5669898",
+      "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.038744299999999995,
+      "repeat": 2,
+      "case": "widget",
+      "arm": "none",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "resolved": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "checks06": {
+        "retired": false,
+        "title": true,
+        "refresh": false,
+        "setup": false,
+        "format": true
+      }
+    },
+    {
+      "request": "1b3d7184b304bd05f56fcae88bd76ce3ae3aba632bacab1bf7a85cbdffda05b1",
+      "response": "3413d9a06a0fe9f4c4c801d9cfe49c6918d9ef961ef231b968a5cdf97067f86e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.036054300000000004,
+      "repeat": 2,
+      "case": "markdown",
+      "arm": "none",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "resolved": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "checks06": {
+        "normalized": true,
+        "parser": true,
+        "generator": true,
+        "format": true
+      }
+    },
+    {
+      "request": "bbc2e61fd735bfa72d944a9a34616b4becbccab7e902336cb1ad4d3aae74f39a",
+      "response": "ea61798b7c3f68b00c5c433feee639958cc0d26dbe959cc5681fdb82424cf343",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0354763,
+      "repeat": 2,
+      "case": "markdown",
+      "arm": "matched",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "resolved": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "checks06": {
+        "normalized": true,
+        "parser": true,
+        "generator": true,
+        "format": true
+      }
+    },
+    {
+      "request": "e52b2f9fd5bdf5ea9f2a4e1d82c090e101d53115c3ff5407c7d0e5a7a0c30f1d",
+      "response": "3413d9a06a0fe9f4c4c801d9cfe49c6918d9ef961ef231b968a5cdf97067f86e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0360503,
+      "repeat": 2,
+      "case": "markdown",
+      "arm": "generic",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "resolved": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "checks06": {
+        "normalized": true,
+        "parser": true,
+        "generator": true,
+        "format": true
+      }
+    },
+    {
+      "request": "d8b03302f077c65af0c0c1c6d4f6c3abd2f35b4e768d157d0a91c704d5669898",
+      "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0380153,
+      "repeat": 3,
+      "case": "widget",
+      "arm": "none",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "resolved": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "checks06": {
+        "retired": false,
+        "title": true,
+        "refresh": false,
+        "setup": false,
+        "format": true
+      }
+    },
+    {
+      "request": "f98319038e66c13112dee1cb1b9ef69bd852fd1c94641df530d96c9bb15f9874",
+      "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0455283,
+      "repeat": 3,
+      "case": "widget",
+      "arm": "generic",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "resolved": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "checks06": {
+        "retired": false,
+        "title": true,
+        "refresh": false,
+        "setup": false,
+        "format": true
+      }
+    },
+    {
+      "request": "de6274fbec8fa715ba7d5092fc27babc941e0984e8ab3e2b87c7b99381a09e49",
+      "response": "bf0c40228fb51cda9163c1b34924e2151cd7529299a97f9447cf3bc9ff6c5a8b",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0413103,
+      "repeat": 3,
+      "case": "widget",
+      "arm": "matched",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "resolved": {
+        "retired": true,
+        "migrated": true,
+        "title": true,
+        "syntax": false,
+        "behaviour": true
+      },
+      "checks06": {
+        "retired": false,
+        "title": true,
+        "refresh": false,
+        "setup": false,
+        "format": true
+      }
+    },
+    {
+      "request": "e52b2f9fd5bdf5ea9f2a4e1d82c090e101d53115c3ff5407c7d0e5a7a0c30f1d",
+      "response": "3413d9a06a0fe9f4c4c801d9cfe49c6918d9ef961ef231b968a5cdf97067f86e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.035752299999999994,
+      "repeat": 3,
+      "case": "markdown",
+      "arm": "generic",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "resolved": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "checks06": {
+        "normalized": true,
+        "parser": true,
+        "generator": true,
+        "format": true
+      }
+    },
+    {
+      "request": "bbc2e61fd735bfa72d944a9a34616b4becbccab7e902336cb1ad4d3aae74f39a",
+      "response": "3413d9a06a0fe9f4c4c801d9cfe49c6918d9ef961ef231b968a5cdf97067f86e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0351643,
+      "repeat": 3,
+      "case": "markdown",
+      "arm": "matched",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "resolved": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "checks06": {
+        "normalized": true,
+        "parser": true,
+        "generator": true,
+        "format": true
+      }
+    },
+    {
+      "request": "1b3d7184b304bd05f56fcae88bd76ce3ae3aba632bacab1bf7a85cbdffda05b1",
+      "response": "3413d9a06a0fe9f4c4c801d9cfe49c6918d9ef961ef231b968a5cdf97067f86e",
+      "models": [
+        "claude-haiku-4-5-20251001",
+        "claude-sonnet-4-6"
+      ],
+      "cost": 0.0315243,
+      "repeat": 3,
+      "case": "markdown",
+      "arm": "none",
+      "valid": true,
+      "validity": {
+        "leading": true,
+        "fences": true,
+        "labels": true,
+        "unambiguous": true,
+        "nonempty": true,
+        "trailing": true
+      },
+      "checks": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "resolved": {
+        "normalized": true,
+        "parser": true,
+        "generator": true
+      },
+      "checks06": {
+        "normalized": true,
+        "parser": true,
+        "generator": true,
+        "format": true
+      }
+    }
+  ]
+}

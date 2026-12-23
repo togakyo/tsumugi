@@ -268,6 +268,52 @@ def widget_results():
     return totals
 
 
+
+def rubric_results(data=None):
+    """history-07: the frozen schedule and requests, and primary counts and decisions that the trials reproduce."""
+    plan = ROOT / 'evals/replay/history-07.json'
+    frozen = json.loads(plan.read_text())
+    if data is None:
+        data = json.loads((ROOT / 'docs/history-07-evidence.json').read_text())
+    order = [cell for schedule in frozen['schedule'].values() for cell in schedule]
+    if data['plan'] != hashlib.sha256(plan.read_text().encode()).hexdigest() or len(data['trials']) != len(order):
+        raise ValueError('Invalid history-07 evidence')
+    keys = {'repeat', 'case', 'arm', 'cost', 'models', 'request', 'response', 'valid', 'validity', 'checks',
+            'resolved', 'checks06'}
+    counts = {}
+    for cell, row in zip(order, data['trials']):
+        repeat, case, arm = cell
+        spec = frozen['cases'][case]
+        if (set(row) != keys or [row['repeat'], row['case'], row['arm']] != cell
+                or row['request'] != spec['requests'][arm] or frozen['model'] not in row['models']
+                or not re.fullmatch('[a-f0-9]{64}', row['response'])
+                or set(row['checks']) != set(spec['references']['target']['checks'])
+                or any(v not in (True, False, None) for v in row['checks'].values())
+                or row['valid'] != all(row['validity'].values())):
+            raise ValueError('Invalid history-07 trial')
+        totals = counts.setdefault(case, {}).setdefault(arm, dict(n=0, primary=0, syntax=0, checks06=0))
+        totals['n'] += 1
+        totals['primary'] += all(row['checks'][k] is True for k in spec['primary'])
+        totals['syntax'] += row['checks'].get('syntax') is True
+        totals['checks06'] += all(v for k, v in row['checks06'].items() if k != 'format')
+    decisions = {}
+    for domain, schedule in frozen['schedule'].items():
+        task, control = dict.fromkeys(cell[1] for cell in schedule)
+        for case in (task, control):
+            for arm, totals in counts[case].items():
+                if totals['primary'] != data['summary'][case][arm]['primary']:
+                    raise ValueError(f'history-07 summary does not match trials in {case}/{arm}')
+        g, m = data['summary'][task]['generic'], data['summary'][task]['matched']
+        losses = [k for k in m['checks'] if m['checks'][k]['true'] < g['checks'][k]['true']]
+        losses += [f'validity/{k}' for k in m['validity'] if m['validity'][k] < g['validity'][k]]
+        lower = counts[control]['matched']['primary'] < counts[control]['generic']['primary']
+        decisions[domain] = dict(improved=m['primary'] > g['primary'] and not losses and not lower, losses=losses,
+                                 control_lower=lower)
+    if decisions != data['verdicts']:
+        raise ValueError('history-07 verdicts do not match the trials')
+    return counts, decisions
+
+
 if __name__ == '__main__':
     for case, phase, passed, total in published():
         print(f'{case:6} {phase:7} {passed}/{total}')
@@ -294,3 +340,11 @@ if __name__ == '__main__':
     for domain, decision in decisions.items():
         print('history-06', domain, 'improved' if decision['improved'] else 'no advantage', *decision['losses'])
     print('history-06 post-hoc widget fragments', widget_results())
+    counts, decisions = rubric_results()
+    for case, conditions in counts.items():
+        for arm, totals in conditions.items():
+            syntax = f" syntax {totals['syntax']}/{totals['n']}" if case == 'widget' else ''
+            print(f"history-07 {case} {arm} primary {totals['primary']}/{totals['n']}{syntax} "
+                  f"checks06 {totals['checks06']}/{totals['n']}")
+    for domain, decision in decisions.items():
+        print('history-07', domain, 'improved' if decision['improved'] else 'no advantage', *decision['losses'])
