@@ -20,6 +20,7 @@ Claude Code, Codex and other maintainers share this file. Keep the current state
 | [history-04](history-04.md) | 24 trials. Both structural checks passed in all cells. Code-only 9/12 Claude Code and 12/12 Codex. | No advantage over generic. Claude lost one optionality format check relative to generic. |
 | [history-05](history-05.md) | Claude Code, 12 trials. Code only 5/6 early and 6/6 last. Structural checks passed throughout. | Only one discordant pair. Keep defaults. |
 | [history-06](history-06.md) | Independent contract review and 24 Claude Code trials. Car structure tied at 2/2. Widget structure 1/2 generic and 0/2 matched. | All widget answers used the helper. Five used ternaries despite the requested if. A car answer duplicated a section. |
+| [history-07 rubric](history-07-rubric.md) · draft | Offline only. 20 fixtures written from the contract, none from model answers. Validity, retirement, migration, title, the requested `if` and modelled behaviour are scored separately. A label repeated with different code is not scored. The history-06 grader scored a doubled PaneTemplate fragment. | Not frozen. No independent review yet. No inference. Behaviour covers four recognised forms; others return None. |
 
 The synthetic and history-04 runners support both CLIs. Earlier history runners use Claude Code only. See [transfer commands](../evals/README.md#history-04-transfer-pilot).
 
@@ -47,9 +48,9 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 
 ## Next experiment · history-07
 
-1. Keep history-06 and its supplementary review immutable. Build independent offline fixtures with a valid if, an equivalent ternary, a retained replacement, a missing receiver and contradictory duplicate labels.
-2. Track retirement, syntax requirements and response validity separately. Reject ambiguous duplicates before using the extracted code. Recheck examples with repeated titles, title-only content and consecutive blank lines.
-3. Freeze an independently reviewed rubric before any new inference. Keep prompts and model settings fixed if comparing graders. A post-hoc rescore cannot demonstrate that the model improved.
+1. Done. history-06, `checks06.py` and the supplementary review are unchanged; a test compares the grader with its frozen digest. [20 fixtures](../evals/replay/history-07-fixtures.json) include a valid if, equivalent ternaries, a retained replacement, a missing and a swapped receiver and contradictory duplicate labels. They come from the task contract and the upstream target and were written without reading any history-06 answer.
+2. Done. [`checks07.py`](../evals/replay/checks07.py) scores validity (leading, fences, labels, unambiguous, nonempty), retirement, migration, title, syntax and behaviour separately, as True, False or None. Ambiguous duplicates yield None for every code check. Behaviour models four recognised forms in Python against repeated title text, a title-only note, consecutive blank lines and the title inside the body. Targeted mutations fail only the matching fixtures.
+3. Next. Someone who has not seen the history-06 answers answers the six questions in the [rubric draft](history-07-rubric.md). Apply the changes, each with a fixture. Then freeze the grader digest with prompts, model settings, repeats and budget before any new inference. Keep prompts and model settings fixed if comparing graders. A post-hoc rescore cannot show that the model improved.
 
 ## Completed design · history-06
 
@@ -81,13 +82,13 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 
 ## 引き継ぎルール
 
-上のコマンドで公開記録を確認してください。[history-06](history-06.md) は24試行完了。次は、重複した断片と三項演算子を含む人工例で採点方法を検証します。元の点数は維持し、採点修正とモデル性能の向上を区別します。
+上のコマンドで公開記録を確認してください。[history-06](history-06.md) は24試行完了。history-07 の採点基準の案（[説明と質問](history-07-rubric.md)）を、モデルの回答を使わない20件の例で検証しました。形式、撤回、移行、タイトル、指定の if 文、動作を別々に判定し、食い違う重複は採点しません。次は、history-06 の回答を見ていない担当者による独立レビューです。その後、推論の前に凍結します。元の点数は維持し、採点修正とモデル性能の向上を区別します。
 
 作業を終えるときは、次の欄を更新し、完了した実験は上の表に追記します。公開リンクの確認、機密情報の除外、未解決事項の明記を行います。モデル実行・外部公開の権限はその回の依頼で確認します。
 
 | Field | Latest handoff |
 |---|---|
-| Last completed | [history-06](history-06.md), 24/24 sessions. No approved calls remain. |
+| Last completed | [history-07 rubric draft](history-07-rubric.md), 2026-12-23: 20 offline fixtures, separate validity, retirement, syntax and behaviour checks. Not frozen |
 | Blocker | None for offline work. A new sample clones public repositories (network): confirm with the user first. Any live model run needs approval for quota |
-| Next change | history-07 offline rubric tests, then independent review. |
+| Next change | Independent review of the history-07 rubric without model output (six questions in the draft), then freeze it before any inference |
 | Resume prompt | Read docs/evaluation-handoff.md, run the offline checks, and implement the next change. Report evidence and remaining limitations. |

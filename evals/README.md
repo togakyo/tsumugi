@@ -93,3 +93,9 @@ make domains-review RUN=replica06
 ```
 
 A live batch refuses an existing domain directory and stops on a CLI or provenance failure. Do not replace partial runs. Check remaining budget before starting a new batch. Keep answers under ignored `evals/results/`. Inspect only the derived `evidence.json` and `widget-review.json` for publication. The latter is a separate follow-up and must never replace the original scores. Reproduce the frozen run from its corresponding revision.
+
+## history-07 rubric (draft)
+
+[Rubric and review questions](../docs/history-07-rubric.md) · [Fixtures](replay/history-07-fixtures.json) · [Grader](replay/checks07.py)
+
+`make eval` grades the 20 fixtures offline. No model is called and no source download is needed. With the history-06 sources fetched (`make domains-fetch`), it also checks a doubled PaneTemplate fragment against the cached car target. The rubric is not frozen. An independent reviewer answers the questions in the rubric first. Freeze the grader digest with prompts, model settings and budget before any inference. Never rescore history-06 in place.

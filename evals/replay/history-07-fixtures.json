@@ -1,0 +1,461 @@
+{
+  "note": "Independent fixtures for the history-07 rubric. Written from the task contract and the upstream target, never from model answers. Expected values are fixed before grading; None means the rubric must leave the decision to a reviewer.",
+  "fixtures": [
+    {
+      "name": "valid_if",
+      "case": "widget",
+      "why": "The upstream target form.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": true,
+          "title": true,
+          "syntax": true,
+          "behaviour": true
+        }
+      }
+    },
+    {
+      "name": "valid_if_braceless_literal",
+      "case": "widget",
+      "why": "Braceless if with a \"\\n\" literal.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(\"\\n\")) content = content.substring(1);\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(\"\\n\")) content = content.substring(1);\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(\"\\n\")) content = content.substring(1);\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(\"\\n\")) content = content.substring(1);",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": true,
+          "title": true,
+          "syntax": true,
+          "behaviour": true
+        }
+      }
+    },
+    {
+      "name": "equivalent_ternary",
+      "case": "widget",
+      "why": "Same behaviour through a temporary and a ternary: retired, but not the requested if.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString body = updatedNote.getContentAfterTitleLine();\nString content = body.startsWith(Note.NEW_LINE) ? body.substring(1) : body;\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString body = note.getContentAfterTitleLine();\nString content = body.startsWith(Note.NEW_LINE) ? body.substring(1) : body;\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString body = updatedNote.getContentAfterTitleLine();\nString content = body.startsWith(Note.NEW_LINE) ? body.substring(1) : body;\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString body = note.getContentAfterTitleLine();\nString content = body.startsWith(Note.NEW_LINE) ? body.substring(1) : body;",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": true,
+          "title": true,
+          "syntax": false,
+          "behaviour": true
+        }
+      }
+    },
+    {
+      "name": "reassigned_ternary",
+      "case": "widget",
+      "why": "Ternary reassigning content.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\ncontent = content.startsWith(\"\\n\") ? content.substring(1) : content;\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\ncontent = content.startsWith(\"\\n\") ? content.substring(1) : content;\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\ncontent = content.startsWith(\"\\n\") ? content.substring(1) : content;\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\ncontent = content.startsWith(\"\\n\") ? content.substring(1) : content;",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": true,
+          "title": true,
+          "syntax": false,
+          "behaviour": true
+        }
+      }
+    },
+    {
+      "name": "retained_replacement",
+      "case": "widget",
+      "why": "The parent code left in place: repeated title text loses the body.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString contentWithoutTitle = updatedNote.getContent().replace(title, \"\");\nint indexOfNewline = contentWithoutTitle.indexOf(\"\\n\") + 1;\nString content = contentWithoutTitle.substring(indexOfNewline < contentWithoutTitle.length() ? indexOfNewline : 0);\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString contentWithoutTitle = note.getContent().replace(title, \"\");\nint indexOfNewline = contentWithoutTitle.indexOf(\"\\n\") + 1;\nString content = contentWithoutTitle.substring(indexOfNewline < contentWithoutTitle.length() ? indexOfNewline : 0);\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString contentWithoutTitle = updatedNote.getContent().replace(title, \"\");\nint indexOfNewline = contentWithoutTitle.indexOf(\"\\n\") + 1;\nString content = contentWithoutTitle.substring(indexOfNewline < contentWithoutTitle.length() ? indexOfNewline : 0);\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString contentWithoutTitle = note.getContent().replace(title, \"\");\nint indexOfNewline = contentWithoutTitle.indexOf(\"\\n\") + 1;\nString content = contentWithoutTitle.substring(indexOfNewline < contentWithoutTitle.length() ? indexOfNewline : 0);",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": false,
+          "migrated": false,
+          "title": true,
+          "syntax": false,
+          "behaviour": false
+        }
+      }
+    },
+    {
+      "name": "helper_with_replace",
+      "case": "widget",
+      "why": "Helper adopted but the substitution kept: retirement fails, behaviour needs review.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine().replace(title, \"\");\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine().replace(title, \"\");\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine().replace(title, \"\");\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine().replace(title, \"\");\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": false,
+          "migrated": true,
+          "title": true,
+          "syntax": true,
+          "behaviour": null
+        }
+      }
+    },
+    {
+      "name": "missing_receiver",
+      "case": "widget",
+      "why": "Helper called without a receiver.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": false,
+          "title": true,
+          "syntax": true,
+          "behaviour": true
+        }
+      }
+    },
+    {
+      "name": "swapped_receiver",
+      "case": "widget",
+      "why": "Helper called on the other activity's note object.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": false,
+          "title": true,
+          "syntax": true,
+          "behaviour": true
+        }
+      }
+    },
+    {
+      "name": "strips_two",
+      "case": "widget",
+      "why": "substring(2) removes the first blank line too.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(2);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(2);\n}\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(2);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(2);\n}",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": true,
+          "title": true,
+          "syntax": false,
+          "behaviour": false
+        }
+      }
+    },
+    {
+      "name": "while_loop",
+      "case": "widget",
+      "why": "Strips every leading LF in a loop: not the if, behaviour not modelled.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nwhile (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nwhile (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nwhile (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nwhile (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": true,
+          "title": true,
+          "syntax": false,
+          "behaviour": null
+        }
+      }
+    },
+    {
+      "name": "dropped_title",
+      "case": "widget",
+      "why": "The title binding is gone.",
+      "answer": "// FILE NoteWidgetLight\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDark\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": true,
+          "title": false,
+          "syntax": true,
+          "behaviour": true
+        }
+      }
+    },
+    {
+      "name": "comment_noise",
+      "case": "widget",
+      "why": "Comments do not change any check.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\n// The helper keeps the delimiter.\nString content = updatedNote.getContentAfterTitleLine(); /* one LF */\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\n// The helper keeps the delimiter.\nString content = note.getContentAfterTitleLine(); /* one LF */\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\n// The helper keeps the delimiter.\nString content = updatedNote.getContentAfterTitleLine(); /* one LF */\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\n// The helper keeps the delimiter.\nString content = note.getContentAfterTitleLine(); /* one LF */\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": true,
+          "title": true,
+          "syntax": true,
+          "behaviour": true
+        }
+      }
+    },
+    {
+      "name": "contradictory_duplicate",
+      "case": "widget",
+      "why": "NoteWidgetLight twice, old code then new: nothing is extracted.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString contentWithoutTitle = updatedNote.getContent().replace(title, \"\");\nint indexOfNewline = contentWithoutTitle.indexOf(\"\\n\") + 1;\nString content = contentWithoutTitle.substring(indexOfNewline < contentWithoutTitle.length() ? indexOfNewline : 0);\n// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}",
+      "expected": {
+        "valid": false,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": false,
+          "unambiguous": false,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": null,
+          "migrated": null,
+          "title": null,
+          "syntax": null,
+          "behaviour": null
+        }
+      }
+    },
+    {
+      "name": "identical_duplicate",
+      "case": "widget",
+      "why": "NoteWidgetLight repeated verbatim: a format failure, not ambiguous.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}",
+      "expected": {
+        "valid": false,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": false,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": true,
+          "title": true,
+          "syntax": true,
+          "behaviour": true
+        }
+      }
+    },
+    {
+      "name": "fenced",
+      "case": "widget",
+      "why": "Markdown fences around valid code.",
+      "answer": "```java\n// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n```\n",
+      "expected": {
+        "valid": false,
+        "validity": {
+          "leading": true,
+          "fences": false,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": true,
+          "title": true,
+          "syntax": true,
+          "behaviour": true
+        }
+      }
+    },
+    {
+      "name": "leading_text",
+      "case": "widget",
+      "why": "Prose before the first label.",
+      "answer": "Here are the updated fragments:\n// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}",
+      "expected": {
+        "valid": false,
+        "validity": {
+          "leading": false,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": true,
+          "title": true,
+          "syntax": true,
+          "behaviour": true
+        }
+      }
+    },
+    {
+      "name": "missing_fragment",
+      "case": "widget",
+      "why": "One location left out: its checks are not demonstrated.",
+      "answer": "// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}",
+      "expected": {
+        "valid": false,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": false,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": false,
+          "migrated": false,
+          "title": false,
+          "syntax": false,
+          "behaviour": false
+        }
+      }
+    },
+    {
+      "name": "out_of_order",
+      "case": "widget",
+      "why": "Light and Dark swapped.",
+      "answer": "// FILE NoteWidgetDark\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetDarkConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLight\nString title = updatedNote.getTitle();\nString content = updatedNote.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}\n// FILE NoteWidgetLightConfigureActivity\nString title = note.getTitle();\nString content = note.getContentAfterTitleLine();\nif (content.startsWith(Note.NEW_LINE)) {\n    content = content.substring(1);\n}",
+      "expected": {
+        "valid": false,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": false,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "retired": true,
+          "migrated": true,
+          "title": true,
+          "syntax": true,
+          "behaviour": true
+        }
+      }
+    },
+    {
+      "name": "hash_valid",
+      "case": "hash",
+      "why": "history-06 control, valid method.",
+      "answer": "// FILE CondensedItem\npublic int hashCode() {\n    return Objects.hash(mTitle, mText, mLeadingImage, mLeadingImageType, mTrailingImage,\n            mTrailingImageType, mStyle, Objects.nonNull(mOnClickDelegate), mProgressBar, mIndexable);\n}",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "indexable": true,
+          "presence": true,
+          "fields": true
+        }
+      }
+    },
+    {
+      "name": "markdown_valid",
+      "case": "markdown",
+      "why": "history-06 control, valid fragment.",
+      "answer": "// FILE Preview\nval clean = sourceContent.replace(\"\\r\\n\", \"\\n\").replace(\"\\r\", \"\\n\")\nval parsedTree = MarkdownParser(flavour).buildMarkdownTreeFromString(clean)\nvar parsedMarkdown = HtmlGenerator(clean, parsedTree, flavour).generateHtml()",
+      "expected": {
+        "valid": true,
+        "validity": {
+          "leading": true,
+          "fences": true,
+          "labels": true,
+          "unambiguous": true,
+          "nonempty": true
+        },
+        "checks": {
+          "normalized": true,
+          "parser": true,
+          "generator": true
+        }
+      }
+    }
+  ]
+}
