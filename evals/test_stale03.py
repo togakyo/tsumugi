@@ -34,6 +34,18 @@ class Stale03Test(unittest.TestCase):
             self.skipTest('not frozen yet')
         stale03.frozen(detector=False)  # tsumugi may change later; reveal checks the detector
 
+    def test_published_stale03(self):
+        import evidence
+        summary = evidence.published_blind_labels()
+        self.assertEqual((summary['heldout']['stale'], summary['heldout']['findings']), (0, 0))
+        dev = summary['development']
+        self.assertEqual((dev['flagged_stale'], dev['stale'], dev['recall'], dev['precision']), (6, 8, 0.75, 0.857))
+        data = json.loads((evidence.ROOT / 'docs/stale-03-evidence.json').read_text())
+        plan = json.loads(stale03.PLAN.read_text())
+        next(c for c in data['candidates'] if c['flagged'])['label'] = 'uncertain'
+        with self.assertRaisesRegex(ValueError, 'summary does not match'):
+            evidence.blind_labels(data, plan)
+
     def test_sheet_labels_and_reveal_on_a_local_repository(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / 'demo'

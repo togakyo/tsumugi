@@ -104,6 +104,52 @@ def published_stale():
     return stale(data, plan)
 
 
+def blind_labels(data, plan):
+    """stale-03: the frozen digests, one label and note per candidate, and a summary the items reproduce."""
+    for key in ('run', 'detector_sha256', 'runner_sha256'):
+        if data[key] != plan[key]:
+            raise ValueError(f'Published stale-03 does not match the plan: {key}')
+    rows, findings = data['candidates'], data['findings']
+    ids = {r['id']: r for r in rows}
+    if len(ids) != len(rows) or set(data['summary']) != set(plan['sets']):
+        raise ValueError('Unexpected stale-03 candidates or sets')
+    for r in rows:
+        if 'text' in r or r['label'] not in plan['labels'] or not r['note'].strip():
+            raise ValueError(f'Invalid stale-03 candidate {r["id"]}')
+        if r['sha'] != plan['sets'][r['set']][r['repo']]['sha']:
+            raise ValueError(f'stale-03 candidate {r["id"]} is outside the frozen sets')
+        if r['flagged'] != any(r['id'] in f['candidates'] for f in findings):
+            raise ValueError(f'stale-03 flag differs from the findings for {r["id"]}')
+        if (r['cause'] in plan['causes']) != (r['label'] == 'stale' and not r['flagged']):
+            raise ValueError(f'stale-03 miss without a cause, or a cause without a miss: {r["id"]}')
+    for group, published in data['summary'].items():
+        mine = [r for r in rows if r['set'] == group]
+        stale_rows = [r for r in mine if r['label'] == 'stale']
+        flagged = sum(r['flagged'] for r in stale_rows)
+        found = [f for f in findings if f['set'] == group]
+        matched = [f for f in found if f['candidates']]
+        good = sum(any(ids[i]['label'] == 'stale' for i in f['candidates']) for f in matched)
+        expected = dict(
+            candidates=len(mine), labels={k: sum(r['label'] == k for r in mine) for k in plan['labels']},
+            stale=len(stale_rows), flagged_stale=flagged,
+            recall=round(flagged / len(stale_rows), 3) if stale_rows else None,
+            findings=len(found), findings_matched=len(matched),
+            precision=round(good / len(matched), 3) if matched else None,
+            unmatched_findings=len(found) - len(matched),
+            missed={c: sum(r['cause'] == c for r in stale_rows) for c in plan['causes']})
+        if published != expected:
+            raise ValueError(f'stale-03 summary does not match the labelled items: {group}')
+    if ({(f['repo'], f['name']) for f in findings if not f['candidates']}
+            != {(u['repo'], u['name']) for u in data['unblinded']}):
+        raise ValueError('stale-03 findings without a candidate need a separate label')
+    return data['summary']
+
+
+def published_blind_labels():
+    return blind_labels(json.loads((ROOT / 'docs/stale-03-evidence.json').read_text()),
+                        json.loads((ROOT / 'evals/stale/stale-03.json').read_text()))
+
+
 def preflight_results():
     study = json.loads((ROOT / 'evals/replay/history-03.json').read_text())
     data = json.loads((ROOT / 'docs/history-03-evidence.json').read_text())
@@ -328,6 +374,10 @@ if __name__ == '__main__':
         print(f'history-03 {case} {passed}/{total}')
     for name, passed, total in coverage_results():
         print(f'{name} all names checked under 30 s {passed}/{total}')
+    for group, s in published_blind_labels().items():
+        right = round((s['precision'] or 0) * s['findings_matched'])
+        print(f"stale-03 {group} stale flagged {s['flagged_stale']}/{s['stale']} · "
+              f"matched findings right {right}/{s['findings_matched']}")
     for cli, result, losses in transfer_results():
         print('history-04', cli, result, *losses)
     for arm, total, scores in placement_results():

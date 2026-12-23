@@ -1,0 +1,1128 @@
+{
+  "run": "stale-03",
+  "run_name": "stale03",
+  "date": "2026-12-24",
+  "runner_revision": "edf88f0",
+  "labeller": "Claude Opus 5.6 in one Claude Code session, blind to per-item detector output. It had read the shared handoff, which gives aggregate stale-01 results and two false-alarm examples.",
+  "before_reveal_sha256": {
+    "labels.json": "999d3297c66111eb78d293c6b45d035e746c291c0fa9311c37e67521b38a9574",
+    "sheet.json": "259617666e0c749a2d86b85b4af1bc66023652c26902dcfdd1950f9d03c65cf3"
+  },
+  "unblinded": [
+    {
+      "repo": "msrbuilds/elementor-mcp",
+      "name": "emcp_pro_fs",
+      "labels": {
+        "AGENTS.md:270": "prohibited",
+        "AGENTS.md:1049": "stale"
+      },
+      "note": "Labelled after reveal. Line 1049 describes a gate that calls it; line 270 correctly warns that it is defined nowhere. 06e9ce2 removed the definition; the accessor is emcp_tools_fs. No candidate, because the lines were last written after the removal."
+    }
+  ],
+  "detector_sha256": {
+    "src/tsumugi/audit.py": "d351b175d8c28720d98b7d76e354caf5ddc49b2bea6e546cbb4e7c6500acf1fa",
+    "src/tsumugi/insights.py": "644910fa3446e726ee8a302521c7b83d0b100718a91d865ca9181064e108a5a8",
+    "src/tsumugi/inventory.py": "cbe43127cde25184275f3dfcbc8e99e715693ca2f6f6cdf3e636db34e08e0bb5",
+    "src/tsumugi/policy.py": "3b94c3f534495a0e09be002f5d205d881a0fde57ace5e7255d58365ae9a96161",
+    "src/tsumugi/textutil.py": "83d40de88ef16251c4d16a16f768c0ff17a724f3c04c05de7bc55212a539f0a8"
+  },
+  "runner_sha256": {
+    "evals/stale/stale03.py": "382da16589b27f39124b0f239aec228786f8879c054ea1b3e82fd54d98a1cd0b",
+    "evals/stale/stale01.py": "ae3d6899448c8621be483bc499d72385e6b7843d5a92797beaa3922ceaa556c2"
+  },
+  "summary": {
+    "heldout": {
+      "candidates": 11,
+      "labels": {
+        "stale": 0,
+        "prohibited": 0,
+        "not_reference": 10,
+        "still_exists": 1,
+        "uncertain": 0
+      },
+      "stale": 0,
+      "flagged_stale": 0,
+      "recall": null,
+      "findings": 0,
+      "findings_matched": 0,
+      "precision": null,
+      "unmatched_findings": 0,
+      "missed": {
+        "not_rule_line": 0,
+        "negated_line": 0,
+        "shape": 0,
+        "negated": 0,
+        "limit": 0,
+        "window": 0,
+        "presence": 0
+      }
+    },
+    "development": {
+      "candidates": 45,
+      "labels": {
+        "stale": 8,
+        "prohibited": 2,
+        "not_reference": 35,
+        "still_exists": 0,
+        "uncertain": 0
+      },
+      "stale": 8,
+      "flagged_stale": 6,
+      "recall": 0.75,
+      "findings": 8,
+      "findings_matched": 7,
+      "precision": 0.857,
+      "unmatched_findings": 1,
+      "missed": {
+        "not_rule_line": 1,
+        "negated_line": 0,
+        "shape": 1,
+        "negated": 0,
+        "limit": 0,
+        "window": 0,
+        "presence": 0
+      }
+    }
+  },
+  "coverage": {
+    "anthropics/claude-code": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 6,
+      "total": 6,
+      "unchecked": 0
+    },
+    "openai/openai-python": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 1,
+      "total": 1,
+      "unchecked": 0
+    },
+    "openai/openai-node": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 7,
+      "total": 7,
+      "unchecked": 0
+    },
+    "modelcontextprotocol/python-sdk": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 29,
+      "total": 29,
+      "unchecked": 0
+    },
+    "cli/cli": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 89,
+      "total": 89,
+      "unchecked": 0
+    },
+    "apache/spark-kubernetes-operator": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 14,
+      "total": 14,
+      "unchecked": 0
+    },
+    "samanhappy/mcphub": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 33,
+      "total": 33,
+      "unchecked": 0
+    },
+    "dwebagents/AgentPipe": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 0,
+      "total": 0,
+      "unchecked": 0
+    },
+    "msrbuilds/elementor-mcp": {
+      "status": "partial",
+      "reasons": [
+        "limit"
+      ],
+      "checked": 200,
+      "total": 2894,
+      "unchecked": 2694
+    },
+    "paritytech/revive": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 8,
+      "total": 8,
+      "unchecked": 0
+    },
+    "gogpu/gg": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 6,
+      "total": 6,
+      "unchecked": 0
+    },
+    "apache/reqsign": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 73,
+      "total": 73,
+      "unchecked": 0
+    },
+    "nekename/OpenDeck": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 60,
+      "total": 60,
+      "unchecked": 0
+    },
+    "marcobambini/gravity": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 14,
+      "total": 14,
+      "unchecked": 0
+    },
+    "xxraincandyxx/Amadeus": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 19,
+      "total": 19,
+      "unchecked": 0
+    },
+    "vllm-project/agentic-api": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 53,
+      "total": 53,
+      "unchecked": 0
+    },
+    "NaverPayDev/pie": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 7,
+      "total": 7,
+      "unchecked": 0
+    },
+    "yelog/antdv-next-admin": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 97,
+      "total": 97,
+      "unchecked": 0
+    },
+    "Automattic/simplenote-android": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 12,
+      "total": 12,
+      "unchecked": 0
+    },
+    "semos-labs/attyx": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 2,
+      "total": 2,
+      "unchecked": 0
+    },
+    "symfony/ai": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 81,
+      "total": 81,
+      "unchecked": 0
+    },
+    "yanyiwu/nodejieba": {
+      "status": "complete",
+      "reasons": [],
+      "checked": 0,
+      "total": 0,
+      "unchecked": 0
+    }
+  },
+  "findings": [
+    {
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "name": "emcp_pro_fs",
+      "places": [
+        "AGENTS.md:270",
+        "AGENTS.md:1049"
+      ],
+      "removed_in": "06e9ce2",
+      "candidates": []
+    },
+    {
+      "set": "development",
+      "repo": "nekename/OpenDeck",
+      "name": "copiedContext",
+      "places": [
+        "AGENTS.md:86"
+      ],
+      "removed_in": "335cefa",
+      "candidates": [
+        "b6a11f6a372a"
+      ]
+    },
+    {
+      "set": "development",
+      "repo": "vllm-project/agentic-api",
+      "name": "try_join",
+      "places": [
+        "AGENTS.md:187"
+      ],
+      "removed_in": "47e9a71",
+      "candidates": [
+        "66cc453c3b51"
+      ]
+    },
+    {
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "name": "DatePicker",
+      "places": [
+        "CLAUDE.md:172"
+      ],
+      "removed_in": "97a672d",
+      "candidates": [
+        "ea9f70e6fb4d"
+      ]
+    },
+    {
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "name": "DateRangePicker",
+      "places": [
+        "CLAUDE.md:172"
+      ],
+      "removed_in": "97a672d",
+      "candidates": [
+        "020320f71fc2"
+      ]
+    },
+    {
+      "set": "development",
+      "repo": "symfony/ai",
+      "name": "OLLAMA_HOST_URL",
+      "places": [
+        ".claude/skills/run-examples/SKILL.md:207"
+      ],
+      "removed_in": "c82a4fb0f",
+      "candidates": [
+        "26b48fff4fa5"
+      ]
+    },
+    {
+      "set": "development",
+      "repo": "symfony/ai",
+      "name": "LMSTUDIO_HOST_URL",
+      "places": [
+        ".claude/skills/run-examples/SKILL.md:207"
+      ],
+      "removed_in": "c82a4fb0f",
+      "candidates": [
+        "b2cf82f3ca8d"
+      ]
+    },
+    {
+      "set": "development",
+      "repo": "symfony/ai",
+      "name": "DOCKER_MODEL_RUNNER_HOST_URL",
+      "places": [
+        ".claude/skills/run-examples/SKILL.md:208"
+      ],
+      "removed_in": "c82a4fb0f",
+      "candidates": [
+        "474098130ff4"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "id": "5ef02e53fb41",
+      "set": "heldout",
+      "repo": "anthropics/claude-code",
+      "sha": "c0b4966359f4063b7c3fbf190e8fa3aa31c10c60",
+      "file": "CLAUDE.md",
+      "line": 3,
+      "word": "Guidance",
+      "written_in": "b1922f294d4a1d1fbc1e0161bf3d981fabfe97a6",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "Prose in the opening sentence.",
+      "cause": null
+    },
+    {
+      "id": "a34dfa429e72",
+      "set": "heldout",
+      "repo": "openai/openai-node",
+      "sha": "79577b85875523abc2e9f7d01a013f385da47820",
+      "file": "AGENTS.md",
+      "line": 25,
+      "word": "subpaths",
+      "written_in": "9ba922c5cc88c49120de36ebb9920df466b628b1",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"subpaths\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "79d38778a340",
+      "set": "heldout",
+      "repo": "modelcontextprotocol/python-sdk",
+      "sha": "528341bdd3b0a60b68823050865b18243e6c49ac",
+      "file": "AGENTS.md",
+      "line": 44,
+      "word": "vulnerability",
+      "written_in": "941089e06aa4f7ea09c58f8cae42e28059bb9c9b",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"vulnerability\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "4799aae2b875",
+      "set": "heldout",
+      "repo": "cli/cli",
+      "sha": "18686526c8ca92e83c2bbc20cfe17987b2b98fb5",
+      "file": ".github/skills/dependabot-triager/SKILL.md",
+      "line": 63,
+      "word": "assess",
+      "written_in": "e576ed300b912733b39f6b4d7f647f567e40680b",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"assess\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "5385163fabdd",
+      "set": "heldout",
+      "repo": "cli/cli",
+      "sha": "18686526c8ca92e83c2bbc20cfe17987b2b98fb5",
+      "file": ".github/skills/dependabot-triager/SKILL.md",
+      "line": 76,
+      "word": "_Assessed",
+      "written_in": "e576ed300b912733b39f6b4d7f647f567e40680b",
+      "flagged": false,
+      "label": "still_exists",
+      "note": "The marker is still parsed by .github/scripts/dependabot-triage.sh and its test builds the underscore form; only the joined spelling is absent.",
+      "cause": null
+    },
+    {
+      "id": "9aba75463771",
+      "set": "heldout",
+      "repo": "cli/cli",
+      "sha": "18686526c8ca92e83c2bbc20cfe17987b2b98fb5",
+      "file": ".github/skills/dependabot-triager/SKILL.md",
+      "line": 111,
+      "word": "vendored",
+      "written_in": "5c39f803f10777aea7f37c62b1299f20f5637c60",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"vendored\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "717bcf80b302",
+      "set": "heldout",
+      "repo": "cli/cli",
+      "sha": "18686526c8ca92e83c2bbc20cfe17987b2b98fb5",
+      "file": ".github/skills/dependabot-triager/SKILL.md",
+      "line": 150,
+      "word": "vendored",
+      "written_in": "5c39f803f10777aea7f37c62b1299f20f5637c60",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"vendored\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "188ebf4e4366",
+      "set": "heldout",
+      "repo": "cli/cli",
+      "sha": "18686526c8ca92e83c2bbc20cfe17987b2b98fb5",
+      "file": ".github/skills/dependabot-triager/SKILL.md",
+      "line": 353,
+      "word": "headings",
+      "written_in": "4dee7a5ebe0e83f44225707e0ac4966d8984dc92",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"headings\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "8afa8940a5f9",
+      "set": "heldout",
+      "repo": "cli/cli",
+      "sha": "18686526c8ca92e83c2bbc20cfe17987b2b98fb5",
+      "file": ".github/skills/dependabot-triager/SKILL.md",
+      "line": 383,
+      "word": "dedup",
+      "written_in": "e576ed300b912733b39f6b4d7f647f567e40680b",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"dedup\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "273e23038d63",
+      "set": "heldout",
+      "repo": "cli/cli",
+      "sha": "18686526c8ca92e83c2bbc20cfe17987b2b98fb5",
+      "file": ".github/skills/dependabot-triager/SKILL.md",
+      "line": 391,
+      "word": "dedup",
+      "written_in": "e576ed300b912733b39f6b4d7f647f567e40680b",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"dedup\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "3025c7970ccd",
+      "set": "heldout",
+      "repo": "cli/cli",
+      "sha": "18686526c8ca92e83c2bbc20cfe17987b2b98fb5",
+      "file": ".github/skills/dependabot-triager/SKILL.md",
+      "line": 399,
+      "word": "e89c65e17eb281bbd5ff2ff9e9199a03e96654c7",
+      "written_in": "4dee7a5ebe0e83f44225707e0ac4966d8984dc92",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "Commit SHA of another repository inside an example comment.",
+      "cause": null
+    },
+    {
+      "id": "e9558b12c34f",
+      "set": "development",
+      "repo": "apache/spark-kubernetes-operator",
+      "sha": "215d180e4ed0d7de14f6c811484001e2b8ecf8cd",
+      "file": "AGENTS.md",
+      "line": 37,
+      "word": "truth",
+      "written_in": "40eea1318a0459730ffcbe5bd1aa9ccb4c0c45a5",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"truth\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "6c928b68dfbc",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 146,
+      "word": "canary",
+      "written_in": "90549679688f39d03bd4fbb6e2830440557177e0",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "Prose for a trial deployment, and part of the path of a local record that is not in the repository; not code.",
+      "cause": null
+    },
+    {
+      "id": "6594b0e9758e",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 160,
+      "word": "PHPCS",
+      "written_in": "bb57b0bc54edefab1af516bda57e5eb301dd4734",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "PHPCS is an external tool.",
+      "cause": null
+    },
+    {
+      "id": "e7a5c6759a85",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 204,
+      "word": "assuming",
+      "written_in": "cf330a5c95586c898a201218e77931874469cc06",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"assuming\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "cab487fe1d6e",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 257,
+      "word": "Surfaces",
+      "written_in": "fca8ebdfb10d740223546752b7a0e350c1308020",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"Surfaces\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "ff09995b6025",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 289,
+      "word": "streamed",
+      "written_in": "fca8ebdfb10d740223546752b7a0e350c1308020",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"streamed\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "cdf2f40cd74e",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 296,
+      "word": "assuming",
+      "written_in": "fca8ebdfb10d740223546752b7a0e350c1308020",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"assuming\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "328851542cbe",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 298,
+      "word": "useless",
+      "written_in": "fca8ebdfb10d740223546752b7a0e350c1308020",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"useless\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "82087feb423a",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 342,
+      "word": "PHPCS",
+      "written_in": "fca8ebdfb10d740223546752b7a0e350c1308020",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "PHPCS is an external tool.",
+      "cause": null
+    },
+    {
+      "id": "bc60f2ac2b3f",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 361,
+      "word": "standing",
+      "written_in": "fca8ebdfb10d740223546752b7a0e350c1308020",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"standing\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "daebc17323de",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 408,
+      "word": "beats",
+      "written_in": "a8364d948e380b2d2e066b7818136ed24d1851b9",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"beats\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "bb3f75e454f8",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 462,
+      "word": "multipart",
+      "written_in": "6948da087fe506e55579ba44eed8ef5ba73a71ff",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"multipart\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "708fe3d557da",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 565,
+      "word": "anchors",
+      "written_in": "3d7e801175e4cd922ffcc5669f244d1297ce2aa8",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"anchors\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "a266de3ee942",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 1224,
+      "word": "PHPCS",
+      "written_in": "fca8ebdfb10d740223546752b7a0e350c1308020",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "PHPCS is an external tool.",
+      "cause": null
+    },
+    {
+      "id": "b47823997e6e",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 1252,
+      "word": "canary",
+      "written_in": "90549679688f39d03bd4fbb6e2830440557177e0",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "Prose for a trial deployment.",
+      "cause": null
+    },
+    {
+      "id": "bf8cfae0a345",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 1258,
+      "word": "canary",
+      "written_in": "90549679688f39d03bd4fbb6e2830440557177e0",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "Prose for a trial deployment.",
+      "cause": null
+    },
+    {
+      "id": "6dbc75715025",
+      "set": "development",
+      "repo": "msrbuilds/elementor-mcp",
+      "sha": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+      "file": "AGENTS.md",
+      "line": 1260,
+      "word": "canary",
+      "written_in": "90549679688f39d03bd4fbb6e2830440557177e0",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "Prose for a trial deployment.",
+      "cause": null
+    },
+    {
+      "id": "ee81d26cac63",
+      "set": "development",
+      "repo": "apache/reqsign",
+      "sha": "1eaa23113548aa2b2efdc3019453130c2f6803f1",
+      "file": "AGENTS.md",
+      "line": 70,
+      "word": "configure_",
+      "written_in": "c5400d8d2cb3a309f2171f3ec24ac0c066fdfcd5",
+      "flagged": false,
+      "label": "prohibited",
+      "note": "The line calls reintroducing configure_* a regression; the methods were removed on purpose.",
+      "cause": null
+    },
+    {
+      "id": "188b211ec90f",
+      "set": "development",
+      "repo": "apache/reqsign",
+      "sha": "1eaa23113548aa2b2efdc3019453130c2f6803f1",
+      "file": "AGENTS.md",
+      "line": 70,
+      "word": "disable_",
+      "written_in": "c5400d8d2cb3a309f2171f3ec24ac0c066fdfcd5",
+      "flagged": false,
+      "label": "prohibited",
+      "note": "The line calls reintroducing disable_*(bool) a regression; the methods were removed on purpose.",
+      "cause": null
+    },
+    {
+      "id": "b6a11f6a372a",
+      "set": "development",
+      "repo": "nekename/OpenDeck",
+      "sha": "285ff45ca8ef6c29e9b03c5cb471232b5ac6db98",
+      "file": "AGENTS.md",
+      "line": 86,
+      "word": "copiedContext",
+      "written_in": "eb7a0d341af23ae9281f378a1be34eeb2c1c6b00",
+      "flagged": true,
+      "label": "stale",
+      "note": "Listed as a current store; 335cefa replaced copiedContext with copiedItem in propertyInspector.ts.",
+      "cause": null
+    },
+    {
+      "id": "ae6feecc5f82",
+      "set": "development",
+      "repo": "nekename/OpenDeck",
+      "sha": "285ff45ca8ef6c29e9b03c5cb471232b5ac6db98",
+      "file": "AGENTS.md",
+      "line": 129,
+      "word": "save_profile",
+      "written_in": "eb7a0d341af23ae9281f378a1be34eeb2c1c6b00",
+      "flagged": false,
+      "label": "stale",
+      "note": "Sample code to follow calls save_profile; 0a0072a replaced those calls with save_profile_now.",
+      "cause": "not_rule_line"
+    },
+    {
+      "id": "0eb67c694898",
+      "set": "development",
+      "repo": "marcobambini/gravity",
+      "sha": "fd28a7383e996c083b85774c3858d7ab4d6b3070",
+      "file": "CLAUDE.md",
+      "line": 35,
+      "word": "programs",
+      "written_in": "18b9195598d9b944376754c6d1ad76e38a4adca1",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"programs\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "66cc453c3b51",
+      "set": "development",
+      "repo": "vllm-project/agentic-api",
+      "sha": "81d207e1b7df3263f5aab79096edbda12a2328a9",
+      "file": "AGENTS.md",
+      "line": 187,
+      "word": "try_join",
+      "written_in": "2fa88a51110da68f6652700d69741e71595708cc",
+      "flagged": true,
+      "label": "not_reference",
+      "note": "Macro of the tokio/futures libraries, recommended as a technique; not code of this project.",
+      "cause": null
+    },
+    {
+      "id": "3dd7130ea1bf",
+      "set": "development",
+      "repo": "vllm-project/agentic-api",
+      "sha": "81d207e1b7df3263f5aab79096edbda12a2328a9",
+      "file": ".agents/skills/executor-architecture-review/SKILL.md",
+      "line": 13,
+      "word": "Authoritative",
+      "written_in": "905dbab5a01460e2bb2eddd4670fe9a07112bb35",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"Authoritative\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "e3876fe67543",
+      "set": "development",
+      "repo": "vllm-project/agentic-api",
+      "sha": "81d207e1b7df3263f5aab79096edbda12a2328a9",
+      "file": ".agents/skills/storage-schema-change/SKILL.md",
+      "line": 27,
+      "word": "Layering",
+      "written_in": "a3f1239fc710931f7e8d4df97d386607c90d37e7",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"Layering\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "3e1a223f1757",
+      "set": "development",
+      "repo": "vllm-project/agentic-api",
+      "sha": "81d207e1b7df3263f5aab79096edbda12a2328a9",
+      "file": ".agents/skills/storage-schema-change/SKILL.md",
+      "line": 36,
+      "word": "Incompatible",
+      "written_in": "a3f1239fc710931f7e8d4df97d386607c90d37e7",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"Incompatible\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "83c29449eaa0",
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "file": "AGENTS.md",
+      "line": 86,
+      "word": "specific",
+      "written_in": "1b8c0a2a48ae381c7e406d8544ec5df1ed7d5d60",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"specific\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "ca674b034672",
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "file": "AGENTS.md",
+      "line": 132,
+      "word": "specific",
+      "written_in": "1b8c0a2a48ae381c7e406d8544ec5df1ed7d5d60",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"specific\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "0278442e146a",
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "file": "CLAUDE.md",
+      "line": 63,
+      "word": "trailing",
+      "written_in": "f13dd3d6efa48d6412fa1689e5d3592586e1b2f5",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"trailing\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "b4c38ebc20ee",
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "file": "CLAUDE.md",
+      "line": 92,
+      "word": "specific",
+      "written_in": "d421f2eadb3405eb0ed39a7d668c37028d2ca2b5",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"specific\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "b393853728f7",
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "file": "CLAUDE.md",
+      "line": 168,
+      "word": "vendor",
+      "written_in": "f13dd3d6efa48d6412fa1689e5d3592586e1b2f5",
+      "flagged": false,
+      "label": "stale",
+      "note": "Names the vue-vendor and chart-vendor chunks; 7d4ab89 removed manualChunks from vite.config.ts and no chunk split remains.",
+      "cause": "shape"
+    },
+    {
+      "id": "ea9f70e6fb4d",
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "file": "CLAUDE.md",
+      "line": 172,
+      "word": "DatePicker",
+      "written_in": "f13dd3d6efa48d6412fa1689e5d3592586e1b2f5",
+      "flagged": true,
+      "label": "stale",
+      "note": "Says the resolver excludes DatePicker; 97a672d removed the exclude list. The library component itself still exists.",
+      "cause": null
+    },
+    {
+      "id": "020320f71fc2",
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "file": "CLAUDE.md",
+      "line": 172,
+      "word": "DateRangePicker",
+      "written_in": "f13dd3d6efa48d6412fa1689e5d3592586e1b2f5",
+      "flagged": true,
+      "label": "stale",
+      "note": "Says the resolver excludes DateRangePicker; 97a672d removed the exclude list.",
+      "cause": null
+    },
+    {
+      "id": "e358f4c1a5f4",
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "file": "CLAUDE.md",
+      "line": 174,
+      "word": "installed",
+      "written_in": "f13dd3d6efa48d6412fa1689e5d3592586e1b2f5",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"installed\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "fb219d21d251",
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "file": "CLAUDE.md",
+      "line": 326,
+      "word": "actual",
+      "written_in": "d421f2eadb3405eb0ed39a7d668c37028d2ca2b5",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "Part of --actual-scrollbar-width, which no non-Markdown file in the history contains; the word matched unrelated code. The line describes a past fix.",
+      "cause": null
+    },
+    {
+      "id": "211e30540f92",
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "file": "CLAUDE.md",
+      "line": 377,
+      "word": "specific",
+      "written_in": "d421f2eadb3405eb0ed39a7d668c37028d2ca2b5",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"specific\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "fd2372b01c41",
+      "set": "development",
+      "repo": "yelog/antdv-next-admin",
+      "sha": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+      "file": "CLAUDE.md",
+      "line": 395,
+      "word": "specific",
+      "written_in": "d421f2eadb3405eb0ed39a7d668c37028d2ca2b5",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"specific\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "1a07080e358c",
+      "set": "development",
+      "repo": "Automattic/simplenote-android",
+      "sha": "2e064cd844526325e9553cf3cb3c333574442b08",
+      "file": "AGENTS.md",
+      "line": 60,
+      "word": "conflicts",
+      "written_in": "e291a7bbac40e6fe80db441a60947af50c2a51c6",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"conflicts\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "7dac760afd72",
+      "set": "development",
+      "repo": "Automattic/simplenote-android",
+      "sha": "2e064cd844526325e9553cf3cb3c333574442b08",
+      "file": "AGENTS.md",
+      "line": 134,
+      "word": "Branch",
+      "written_in": "e291a7bbac40e6fe80db441a60947af50c2a51c6",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"Branch\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "ed444f9732a7",
+      "set": "development",
+      "repo": "Automattic/simplenote-android",
+      "sha": "2e064cd844526325e9553cf3cb3c333574442b08",
+      "file": ".agents/skills/implement/SKILL.md",
+      "line": 172,
+      "word": "follows",
+      "written_in": "e291a7bbac40e6fe80db441a60947af50c2a51c6",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"follows\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "e03b63e4c2ed",
+      "set": "development",
+      "repo": "symfony/ai",
+      "sha": "a31c1f6565cd0e74d15b8c199db1fee927c32728",
+      "file": "AGENTS.md",
+      "line": 148,
+      "word": "workaround",
+      "written_in": "d0818666c398323343153e1f2a65fba00e0f91c2",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"workaround\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    },
+    {
+      "id": "b2cf82f3ca8d",
+      "set": "development",
+      "repo": "symfony/ai",
+      "sha": "a31c1f6565cd0e74d15b8c199db1fee927c32728",
+      "file": ".claude/skills/run-examples/SKILL.md",
+      "line": 207,
+      "word": "LMSTUDIO_HOST_URL",
+      "written_in": "f82074d84dcc310c4740270b8ecd423949e181c0",
+      "flagged": true,
+      "label": "stale",
+      "note": "Says examples/.env sets it; c82a4fb0f removed it from examples/.env and the examples. It remains only as a sample name in docs.",
+      "cause": null
+    },
+    {
+      "id": "26b48fff4fa5",
+      "set": "development",
+      "repo": "symfony/ai",
+      "sha": "a31c1f6565cd0e74d15b8c199db1fee927c32728",
+      "file": ".claude/skills/run-examples/SKILL.md",
+      "line": 207,
+      "word": "OLLAMA_HOST_URL",
+      "written_in": "f82074d84dcc310c4740270b8ecd423949e181c0",
+      "flagged": true,
+      "label": "stale",
+      "note": "Says examples/.env sets it; c82a4fb0f removed it and the examples now hard-code the URL. It remains only in docs.",
+      "cause": null
+    },
+    {
+      "id": "474098130ff4",
+      "set": "development",
+      "repo": "symfony/ai",
+      "sha": "a31c1f6565cd0e74d15b8c199db1fee927c32728",
+      "file": ".claude/skills/run-examples/SKILL.md",
+      "line": 208,
+      "word": "DOCKER_MODEL_RUNNER_HOST_URL",
+      "written_in": "f82074d84dcc310c4740270b8ecd423949e181c0",
+      "flagged": true,
+      "label": "stale",
+      "note": "Says examples/.env sets it; c82a4fb0f removed it from examples/.env and the examples.",
+      "cause": null
+    },
+    {
+      "id": "93c0bbf915eb",
+      "set": "development",
+      "repo": "symfony/ai",
+      "sha": "a31c1f6565cd0e74d15b8c199db1fee927c32728",
+      "file": ".claude/skills/run-examples/SKILL.md",
+      "line": 287,
+      "word": "exited",
+      "written_in": "f82074d84dcc310c4740270b8ecd423949e181c0",
+      "flagged": false,
+      "label": "not_reference",
+      "note": "\"exited\" is an ordinary word in this line; it names no code.",
+      "cause": null
+    }
+  ]
+}

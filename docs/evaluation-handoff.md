@@ -4,7 +4,7 @@
 
 Claude Code, Codex and other maintainers share this file. Keep the current state here and link to immutable reports. A new checkout needs no private chat history.
 
-## Current state · 2026-12-23
+## Current state · 2026-12-24
 
 **Question.** Can a grader distinguish failure to retire a convention from a syntax preference or a malformed response?
 
@@ -21,6 +21,7 @@ Claude Code, Codex and other maintainers share this file. Keep the current state
 | [history-05](history-05.md) | Claude Code, 12 trials. Code only 5/6 early and 6/6 last. Structural checks passed throughout. | Only one discordant pair. Keep defaults. |
 | [history-06](history-06.md) | Independent contract review and 24 Claude Code trials. Car structure tied at 2/2. Widget structure 1/2 generic and 0/2 matched. | All widget answers used the helper. Five used ternaries despite the requested if. A car answer duplicated a section. |
 | [history-07](history-07.md) · [Evidence](history-07-evidence.json) · [Rubric](history-07-rubric.md) | 36 Claude Code sessions with history-06's prompts, scored with the reviewed rubric. Car primary passes 1/3 none, 3/3 generic, 3/3 matched. Widget 3/3 in every arm, but the requested `if` 0/9; the history-06 grader failed all 9. All responses valid, no None. No advantage in either domain. | One model, three repeats, text checks only. The blind review was not exercised. Rubric authors had seen history-06's aggregate form counts. |
+| [stale-03](stale-03.md) · [Evidence](stale-03-evidence.json) | 56 candidates labelled blind to per-item detector output, no model under test. Development: 6 of 8 stale references flagged, 6 of 7 matched findings right. Held-out: 0 of 11 candidates stale and no finding, so no estimate. Misses: a code block and a hyphenated name. False alarm: an external library macro. | One labeller (Claude) who had read this file's aggregate stale-01 results. No accuracy figure on new repositories. The 8 stale references come from 5 upstream changes. |
 
 The synthetic and history-04 runners support both CLIs. Earlier history runners use Claude Code only. See [transfer commands](../evals/README.md#history-04-transfer-pilot).
 
@@ -45,7 +46,8 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 4. Done ([results](stale-01.md)). Run stale01 stopped in the runner at repository 2 when git grep passed 300 s; the runner now reads code words with git cat-file (amendment) and stale01b ran all 17. Labels and notes are published without rule text.
 5. Done. [stale-02](validation-03.md) measures coverage and time. Next, label references independently before revealing findings and report misses by cause.
 6. Done. [history-03](validation-03.md) used the task as a signal before code disappears.
-7. Frozen, labels pending. [stale-03](../evals/stale/README.md#stale-03--独立したラベル付け) ([plan](../evals/stale/stale-03.json)) finds candidates without the detector. A candidate is a rule-file word absent from the code now but present when its line was written. stale-02's five revisions form the held-out set (11 candidates); stale-01's 17 form the development set (45). A labeller who cannot see any detector output labels every candidate with a note. `reveal` then runs the detector and reports recall, precision and misses by cause per set. Findings without a candidate get a separate, unblinded pass.
+7. Done ([results](stale-03.md)). [stale-03](../evals/stale/README.md#stale-03--独立したラベル付け) ([plan](../evals/stale/stale-03.json)) finds candidates without the detector. A candidate is a rule-file word absent from the code now but present when its line was written. stale-02's five revisions form the held-out set (11 candidates); stale-01's 17 form the development set (45). A labeller who cannot see any detector output labels every candidate with a note. `reveal` then runs the detector and reports recall, precision and misses by cause per set. Findings without a candidate get a separate, unblinded pass.
+8. Open. Reproduce the code-block misses from stale-01 (3) and stale-03 (1) offline, then change the detector as a new study. Confirm it on a new sample sized by expected stale references, because the held-out set had none. Do not rewrite stale-03; its `reveal` stops once the detector changes.
 
 ## Completed experiment · history-07
 
@@ -93,7 +95,7 @@ If the default Python is too old, add `PY=python3.12` to each make command. See 
 
 | Field | Latest handoff |
 |---|---|
-| Last completed | stale-03 frozen and candidate sheet built, 2026-12-23: 56 candidates (11 held-out, 45 development). history-07 published before that |
+| Last completed | stale-03 labelled, revealed and written up, 2026-12-24: development 6/8 flagged and 6/7 right; held-out not measurable (no stale reference) |
 | Blocker | None for offline work. A new sample clones public repositories (network): confirm with the user first. Any live model run needs approval for quota |
-| Next change | Blind labelling of the 56 stale-03 candidates (`evals/results/stale03/labels.json`) by someone without detector output, then `make stale-label-reveal RUN=stale03` |
+| Next change | Add offline tests that reproduce the code-block misses (stale-01, stale-03), then decide which names in code blocks the audit should read. A second labeller for the 56 candidates would also strengthen stale-03 |
 | Resume prompt | Read docs/evaluation-handoff.md, run the offline checks, and implement the next change. Report evidence and remaining limitations. |
