@@ -47,7 +47,7 @@ make stale-label-reveal RUN=stale03   # すべてのラベルを埋めた後
 
 ## stale-04 · 新しいリポジトリでの精度
 
-[計画](stale-04-plan.md) · [標本の選択](sample04.py) · [ランナー](stale04.py)。未凍結・未実行です。
+[計画](stale-04-plan.md) · [標本の選択](sample04.py) · [ランナー](stale04.py)。標本は選択済み（[100件と予備20件](sample-04.json)、約2.6GB）、[凍結済み](stale-04.json)です。進み具合は[引き継ぎ](../../docs/evaluation-handoff.md)にあります。
 
 ```sh
 make stale-new-sample                      # GitHub のメタデータ検索（ネットワーク、事前に確認）

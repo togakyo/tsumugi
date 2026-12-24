@@ -82,6 +82,40 @@ class SampleTest(unittest.TestCase):
                 sample04.search(Path(tmp), pause=0)
                 self.assertEqual(gh.call_count, 16)
 
+    def test_metadata_retries_failures_and_accounts_for_every_repository(self):
+        now, calls = datetime(2026, 12, 24, tzinfo=timezone.utc), []
+
+        def asker(batch, fields):
+            calls.append(list(batch))
+            if len(batch) > 1 and 'a/slow' in batch:
+                return {}, batch
+            return {r: None if r == 'a/gone' else dict(self.meta(r), stargazerCount=1 if r == 'a/few' else 50)
+                    for r in batch}, []
+        repos = ['a/slow', 'a/gone', 'a/few', 'a/ok']
+        with tempfile.TemporaryDirectory() as tmp:
+            meta, counts = sample04.metadata(repos, now, Path(tmp), asker, 0)
+            self.assertEqual(set(meta), {'a/slow', 'a/ok'})
+            self.assertEqual((counts['asked'], counts['with_metadata'], counts['unanswered']), (4, 3, 0))
+            before = len(calls)
+            sample04.metadata(repos, now, Path(tmp), asker, 0)
+            self.assertEqual(len(calls), before)
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaisesRegex(RuntimeError, 'no answer'):
+            sample04.metadata(repos, now, Path(tmp), lambda batch, fields: ({}, batch), 0)
+
+    def test_an_answer_separates_gone_from_failed_repositories(self):
+        reply = dict(data=dict(r0=dict(x=1), r1=None, r2=None, r3=dict(x=None)),
+                     errors=[dict(type='NOT_FOUND', path=['r1']), dict(message='timeout', path=['r2']),
+                             dict(message='timeout', path=['r3', 'x'])])
+        run = lambda *a, **k: sample04.subprocess.CompletedProcess(a, 1, json.dumps(reply), '')
+        with patch.object(sample04.subprocess, 'run', run):
+            self.assertEqual(sample04.ask(['a/0', 'a/1', 'a/2', 'a/3'], ''), ({'a/0': dict(x=1), 'a/1': None}, ['a/2', 'a/3']))
+
+    def test_a_failed_history_request_stops_the_run(self):
+        with patch.object(sample04.base, 'gh', side_effect=RuntimeError('502')), self.assertRaisesRegex(RuntimeError, 'history'):
+            sample04.oldest('a/1', 'main', 'AGENTS.md', pause=0)
+        with patch.object(sample04.base, 'gh', return_value='HTTP/2 200\r\n\r\n[]'):
+            self.assertIsNone(sample04.oldest('a/1', 'main', 'AGENTS.md', pause=0))
+
 
 class RunTest(unittest.TestCase):
     def setUp(self):
@@ -98,6 +132,7 @@ class RunTest(unittest.TestCase):
         plan = dict(run='stale-04', labels=stale04.stale03.LABELS,
                     detectors={k: dict(revision=v) for k, v in stale04.DETECTORS.items()})
         for p in (patch.object(stale04, 'SAMPLE', self.tmp / 'sample.json'), patch.object(stale04, 'frozen', return_value=plan),
+                  patch.object(stale04, 'PAUSE', 0),
                   redirect_stdout(io.StringIO())):
             p.__enter__()
             self.addCleanup(p.__exit__, None, None, None)
@@ -118,6 +153,20 @@ class RunTest(unittest.TestCase):
                          {('word', 3, 'start_engine'), ('word', 4, 'fob'), ('word', 7, 'save_state'), ('folder', 12, 'store/')})
         self.assertEqual([r for r in rows if r['file'] == 'CLAUDE.md'], [])
         self.assertIn('private/', (self.folder / 'blind/task-1-codex.md').read_text())
+
+    def test_a_fetch_keeps_finished_clones_and_stops_on_a_network_fault(self):
+        origin = str(self.tmp / 'origin/{repo}')
+        entry = dict(repo='demo/engine', branch='main', sha=self.head)
+        dest = self.tmp / 'demo__engine'
+        self.assertTrue(stale04.fetched(entry, dest, origin))
+        with patch.object(stale04.stale01, 'clone', side_effect=AssertionError('fetched again')):
+            self.assertTrue(stale04.fetched(entry, dest, origin))
+        timeout = stale04.subprocess.TimeoutExpired('git', 1)
+        with patch.object(stale04.stale01, 'clone', side_effect=[timeout, None, dest]):
+            self.assertTrue(stale04.fetched(dict(entry, sha='0' * 40), dest, origin))
+        with patch.object(stale04, 'MAX_LOST', 0), self.assertRaisesRegex(ValueError, 'network'):
+            stale04.clone('t', self.results, origin)
+        self.assertFalse((self.folder / 'state.json').exists())
 
     def test_labels_must_be_complete_settled_and_unchanged(self):
         rows = self.start()
@@ -195,6 +244,10 @@ class SummaryTest(unittest.TestCase):
                                             ('uncertain', 'stale')])['kappa'], 0.0)
         labels = dict(a=dict(label='uncertain'), b=dict(label='stale'), c=dict(label='prohibited'))
         self.assertEqual([stale04.judge(dict(items=i), labels) for i in ('a', 'ab', 'ac')], [None, True, False])
+
+    @unittest.skipUnless(stale04.PLAN.exists(), 'not frozen yet')
+    def test_frozen_plan_is_current(self):
+        self.assertEqual(stale04.frozen()['run'], 'stale-04')
 
     def test_the_plan_text_and_the_runner_agree(self):
         text = (stale04.HERE / 'stale-04-plan.md').read_text()

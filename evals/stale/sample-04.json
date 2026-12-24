@@ -1,0 +1,1665 @@
+{
+  "selected": "2026-12-24",
+  "queries": [
+    "filename:AGENTS.md path:/",
+    "filename:CLAUDE.md path:/"
+  ],
+  "sizes": [
+    "0..999",
+    "1000..1999",
+    "2000..2999",
+    "3000..4999",
+    "5000..7999",
+    "8000..11999",
+    "12000..19999",
+    ">=20000"
+  ],
+  "pages_per_query": 10,
+  "per_page": 100,
+  "criteria": {
+    "fork": false,
+    "archived": false,
+    "template": false,
+    "license_required": true,
+    "max_disk_kb": 100000,
+    "min_stars": 20,
+    "pushed_within_days": 90,
+    "min_commits": 200,
+    "rule_age_days": 120
+  },
+  "per_owner": 2,
+  "seed": 20261224,
+  "sample_size": 100,
+  "reserves": 20,
+  "disk_kb": 2585612,
+  "counts": {
+    "search_pages": 160,
+    "found": 14818,
+    "excluded": 17,
+    "asked": 14801,
+    "with_metadata": 14800,
+    "unanswered": 0,
+    "passed_before_commits": 708,
+    "unanswered_commits": 0,
+    "passed_metadata": 469,
+    "age_checked": 155,
+    "rule_too_new": 35,
+    "chosen": 120
+  },
+  "repos": [
+    {
+      "repo": "githubnext/ado-aw",
+      "branch": "main",
+      "sha": "21f7578fa4aef759bf5136a0b5584194634e9409",
+      "stars": 36,
+      "disk_kb": 23580,
+      "license": "MIT",
+      "commits": 1178,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-03-06"
+    },
+    {
+      "repo": "cartesiancs/vessel",
+      "branch": "main",
+      "sha": "4f12bc22f8968c3d09ce10bddd302e5ca599219b",
+      "stars": 333,
+      "disk_kb": 30026,
+      "license": "Apache-2.0",
+      "commits": 613,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-28"
+    },
+    {
+      "repo": "timweiland/Latte.jl",
+      "branch": "main",
+      "sha": "94c5e730fce6919d5e69625f55b71eb7be4d4d8a",
+      "stars": 52,
+      "disk_kb": 37537,
+      "license": "MIT",
+      "commits": 463,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-07-12"
+    },
+    {
+      "repo": "uber/submitqueue",
+      "branch": "main",
+      "sha": "4b56b87cf2adae044395394c60f6ea84d53ee2fb",
+      "stars": 270,
+      "disk_kb": 20922,
+      "license": "Apache-2.0",
+      "commits": 942,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-17"
+    },
+    {
+      "repo": "jdidion/xphyle",
+      "branch": "main",
+      "sha": "3fb5e097f177536d176de8a47c11b2db1dd2d785",
+      "stars": 24,
+      "disk_kb": 2440,
+      "license": "MIT",
+      "commits": 367,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-06-14"
+    },
+    {
+      "repo": "itsryanarmani/usegeoaeo",
+      "branch": "main",
+      "sha": "9d6e9116f26c0a263f41806dac4569c5d2f822d9",
+      "stars": 46,
+      "disk_kb": 1524,
+      "license": "MIT",
+      "commits": 218,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-08-12"
+    },
+    {
+      "repo": "kantord/headson",
+      "branch": "main",
+      "sha": "3534a62b454acf9ca95844d3d8da93e1e925c68a",
+      "stars": 260,
+      "disk_kb": 64238,
+      "license": "MIT",
+      "commits": 625,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-01"
+    },
+    {
+      "repo": "lakekeeper/lakekeeper",
+      "branch": "main",
+      "sha": "2e4f23a5326b0aea39e2e871bc54af69a46cea0e",
+      "stars": 1558,
+      "disk_kb": 56029,
+      "license": "Apache-2.0",
+      "commits": 1843,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-10"
+    },
+    {
+      "repo": "fluxo-kt/fluxo",
+      "branch": "dev",
+      "sha": "a1c7ed547611393df1e738b58172a034cb592cf3",
+      "stars": 37,
+      "disk_kb": 3016,
+      "license": "Apache-2.0",
+      "commits": 825,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-29"
+    },
+    {
+      "repo": "ArchiveBox/abx-dl",
+      "branch": "main",
+      "sha": "4552b8fb7d65c317d1dd57872c34b763bbe04c2e",
+      "stars": 160,
+      "disk_kb": 16670,
+      "license": "MIT",
+      "commits": 2867,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-12-31"
+    },
+    {
+      "repo": "LingFrame/LingFrame",
+      "branch": "main",
+      "sha": "f8df67fe3a86897620e56d15946cbf6e9bcdd655",
+      "stars": 198,
+      "disk_kb": 11086,
+      "license": "Apache-2.0",
+      "commits": 395,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-03"
+    },
+    {
+      "repo": "Purple-Magic/tramway",
+      "branch": "main",
+      "sha": "608f2b5a4135af643858a59f7fd1f29d98657b6d",
+      "stars": 31,
+      "disk_kb": 2163,
+      "license": "MIT",
+      "commits": 548,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-05-08"
+    },
+    {
+      "repo": "mbk-dev/okama",
+      "branch": "master",
+      "sha": "247aaf5d99e94286f13ff7d245617319b7b112bf",
+      "stars": 288,
+      "disk_kb": 73379,
+      "license": "MIT",
+      "commits": 1299,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-12-26"
+    },
+    {
+      "repo": "arloliu/go-secs",
+      "branch": "main",
+      "sha": "c83f055fa01d33860bab0ed058424fd9462945d3",
+      "stars": 39,
+      "disk_kb": 8970,
+      "license": "Apache-2.0",
+      "commits": 998,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-18"
+    },
+    {
+      "repo": "MrDoe/OpenCodeRAG",
+      "branch": "main",
+      "sha": "b4adaebf3baf12e20b1fa4b6a385d57b34804844",
+      "stars": 78,
+      "disk_kb": 10207,
+      "license": "MIT",
+      "commits": 792,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-05-28"
+    },
+    {
+      "repo": "hi0001234d/nexpath",
+      "branch": "main",
+      "sha": "611fc7a503d8f85a49fa3d4312404b0982111c35",
+      "stars": 363,
+      "disk_kb": 38313,
+      "license": "Apache-2.0",
+      "commits": 2580,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-05-28"
+    },
+    {
+      "repo": "egeominotti/bunqueue",
+      "branch": "main",
+      "sha": "180121b98710be20230327aef42ef2691574c7a9",
+      "stars": 604,
+      "disk_kb": 47868,
+      "license": "MIT",
+      "commits": 1078,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-01-28"
+    },
+    {
+      "repo": "stajichlab/AAFTF",
+      "branch": "main",
+      "sha": "6d0ef7e6f498a140968482697a667e1be70dfc03",
+      "stars": 29,
+      "disk_kb": 3441,
+      "license": "MIT",
+      "commits": 640,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-05"
+    },
+    {
+      "repo": "joewalnes/websocketd",
+      "branch": "main",
+      "sha": "edc19faef848a9a4d7b6ff0f4988cb2196c10637",
+      "stars": 17462,
+      "disk_kb": 2130,
+      "license": "BSD-2-Clause",
+      "commits": 456,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-23"
+    },
+    {
+      "repo": "MarkNjunge/nest-boilerplate",
+      "branch": "master",
+      "sha": "2afe8dca21cb8041adf4ebc55f4ac3c69a28c2bb",
+      "stars": 45,
+      "disk_kb": 6450,
+      "license": "MIT",
+      "commits": 446,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-01-16"
+    },
+    {
+      "repo": "lenny-ts/caddy-analyzer",
+      "branch": "main",
+      "sha": "9ed6ad38d133835624b7a6c937a12d0fe30a97d7",
+      "stars": 47,
+      "disk_kb": 12964,
+      "license": "MIT",
+      "commits": 531,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-08-17"
+    },
+    {
+      "repo": "aghub-app/aghub",
+      "branch": "main",
+      "sha": "2a846f29fb144c9e738f1c79a4a9f17c2f5d0c19",
+      "stars": 272,
+      "disk_kb": 30009,
+      "license": "MIT",
+      "commits": 1090,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-16"
+    },
+    {
+      "repo": "dropwizard-jobs/dropwizard-jobs",
+      "branch": "master",
+      "sha": "8902cb317070324dc6534ccf22acc3fea0b3521a",
+      "stars": 164,
+      "disk_kb": 1004,
+      "license": "Apache-2.0",
+      "commits": 744,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-03-14"
+    },
+    {
+      "repo": "emersonfelipesp/netbox-proxbox",
+      "branch": "main",
+      "sha": "b389bdba85294a6ad2b83fe8dbd97979bd6b67fe",
+      "stars": 627,
+      "disk_kb": 76516,
+      "license": "Apache-2.0",
+      "commits": 3413,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-28"
+    },
+    {
+      "repo": "ferrosadb/ferrosa",
+      "branch": "main",
+      "sha": "97b4a91ca95eb0b82e6146c975853a8a30fba02e",
+      "stars": 21,
+      "disk_kb": 58051,
+      "license": "Apache-2.0",
+      "commits": 5973,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-11"
+    },
+    {
+      "repo": "anneschuth/claude-threads",
+      "branch": "main",
+      "sha": "f88c01a5751b5ac26c4a62b7210cffad785949f7",
+      "stars": 49,
+      "disk_kb": 7734,
+      "license": "Apache-2.0",
+      "commits": 1069,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-12-27"
+    },
+    {
+      "repo": "vlasenkoalexey/tpu_performance_autoresearch_wiki",
+      "branch": "main",
+      "sha": "c3c39cdf8dca9ac381192c3071a3646ab27e6c86",
+      "stars": 62,
+      "disk_kb": 66007,
+      "license": "MIT",
+      "commits": 308,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-22"
+    },
+    {
+      "repo": "dcc-mcp/dcc-mcp-blender",
+      "branch": "main",
+      "sha": "6bf4235f053abdaeeb6f79e500650f814f174852",
+      "stars": 94,
+      "disk_kb": 31237,
+      "license": "MIT",
+      "commits": 395,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-06-26"
+    },
+    {
+      "repo": "mike-bronner/zed-laravel",
+      "branch": "main",
+      "sha": "7d8a2ee702c7a499320c1c53101b9ec614e56204",
+      "stars": 113,
+      "disk_kb": 13043,
+      "license": "MIT",
+      "commits": 330,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-12-14"
+    },
+    {
+      "repo": "hectcastro/gh-metrics",
+      "branch": "main",
+      "sha": "fdcad9c5d2388052dac95a76ad1983475b3866a9",
+      "stars": 64,
+      "disk_kb": 344,
+      "license": "Apache-2.0",
+      "commits": 256,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-11-07"
+    },
+    {
+      "repo": "republique-et-canton-de-geneve/RetroGemini",
+      "branch": "main",
+      "sha": "9a9ecc201538f559f36e9fbb78590662b6376df7",
+      "stars": 24,
+      "disk_kb": 17225,
+      "license": "Unlicense",
+      "commits": 1742,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-01-14"
+    },
+    {
+      "repo": "Whitewind0987/sky-music-play-lite",
+      "branch": "main",
+      "sha": "25ae3810787d39ba3a738270e35a30563ca5838a",
+      "stars": 27,
+      "disk_kb": 57349,
+      "license": "GPL-3.0",
+      "commits": 458,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-05-27"
+    },
+    {
+      "repo": "apex-shot/apexshot",
+      "branch": "main",
+      "sha": "420849a2cfbc2008b6afc667ad21383da4e71122",
+      "stars": 129,
+      "disk_kb": 90050,
+      "license": "GPL-3.0",
+      "commits": 2143,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-03-17"
+    },
+    {
+      "repo": "iongpt/boxarr",
+      "branch": "main",
+      "sha": "41fbb0f8c09621d99ed513e20170e6c6cce84a4f",
+      "stars": 301,
+      "disk_kb": 10813,
+      "license": "GPL-3.0",
+      "commits": 278,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-08-27"
+    },
+    {
+      "repo": "legalize-dev/legalize-pipeline",
+      "branch": "main",
+      "sha": "add9727cf313f9d6092b10bd81fef4c9552916dd",
+      "stars": 57,
+      "disk_kb": 95537,
+      "license": "MIT",
+      "commits": 501,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-28"
+    },
+    {
+      "repo": "superserve-ai/superserve",
+      "branch": "main",
+      "sha": "70ed022a9ffa38be87cbdd4deca6b497f555bb7a",
+      "stars": 533,
+      "disk_kb": 77449,
+      "license": "Apache-2.0",
+      "commits": 533,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-12-18"
+    },
+    {
+      "repo": "krzysztofdudek/Yggdrasil",
+      "branch": "main",
+      "sha": "45d1a51cc6167c0a088382ea0e77f37093eb17c6",
+      "stars": 33,
+      "disk_kb": 32096,
+      "license": "MIT",
+      "commits": 1977,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-22"
+    },
+    {
+      "repo": "Poliklot/bitrix-agent-skill",
+      "branch": "master",
+      "sha": "bf28fe10a2d7cc706ca45f29e158488fd57f1ff9",
+      "stars": 22,
+      "disk_kb": 6957,
+      "license": "MIT",
+      "commits": 279,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-06-19"
+    },
+    {
+      "repo": "mshogin/archlint",
+      "branch": "main",
+      "sha": "98fe8c7844848458463c12b609cd64214492e258",
+      "stars": 29,
+      "disk_kb": 2859,
+      "license": "Apache-2.0",
+      "commits": 390,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-23"
+    },
+    {
+      "repo": "mistralai/client-python",
+      "branch": "main",
+      "sha": "b53a00c8156b802392f86d12474ba4d1b4a78f38",
+      "stars": 785,
+      "disk_kb": 11920,
+      "license": "Apache-2.0",
+      "commits": 443,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-30"
+    },
+    {
+      "repo": "easyhooon/dari",
+      "branch": "main",
+      "sha": "96103b507167d2e32efde24ee20d68eef9b63a81",
+      "stars": 45,
+      "disk_kb": 15548,
+      "license": "Apache-2.0",
+      "commits": 849,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-19"
+    },
+    {
+      "repo": "PlutoKeating/dsh-lark-bot",
+      "branch": "main",
+      "sha": "d3512fd811c404f2e74c73c7fe943233601de77c",
+      "stars": 46,
+      "disk_kb": 4029,
+      "license": "AGPL-3.0",
+      "commits": 618,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-08-13"
+    },
+    {
+      "repo": "jrquick17/ionic4-auto-complete",
+      "branch": "master",
+      "sha": "b7136fee2af6a7ba23783cc0a5091bbfa7cd6f73",
+      "stars": 47,
+      "disk_kb": 23669,
+      "license": "MIT",
+      "commits": 990,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-08-08"
+    },
+    {
+      "repo": "azerozero/grob",
+      "branch": "main",
+      "sha": "802900c8c8d30b726e93adb5f864aa7c89b760d6",
+      "stars": 26,
+      "disk_kb": 6288,
+      "license": "Apache-2.0",
+      "commits": 1214,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-24"
+    },
+    {
+      "repo": "AnjanJ/rails_error_dashboard",
+      "branch": "main",
+      "sha": "aea7e328b64423022f5059e50c92c0faaea51f09",
+      "stars": 95,
+      "disk_kb": 24012,
+      "license": "MIT",
+      "commits": 846,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-12"
+    },
+    {
+      "repo": "maxmind/GeoIP2-ruby",
+      "branch": "main",
+      "sha": "046420063004a1af49eba814047184589874458f",
+      "stars": 78,
+      "disk_kb": 801,
+      "license": "Apache-2.0",
+      "commits": 741,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-11-06"
+    },
+    {
+      "repo": "Parad0x-Labs/openclaw-skills",
+      "branch": "main",
+      "sha": "065628d4dc06816fae55eb59c12ac5892d8200e7",
+      "stars": 23,
+      "disk_kb": 11868,
+      "license": "MIT",
+      "commits": 282,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-02-24"
+    },
+    {
+      "repo": "ZemerTeam/zemer-app",
+      "branch": "main",
+      "sha": "cf9ac8ab7e0cbc6c5ecb658b34d41a41e9302c94",
+      "stars": 46,
+      "disk_kb": 27594,
+      "license": "GPL-3.0",
+      "commits": 1197,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-06-09"
+    },
+    {
+      "repo": "chomusuke-mk/vidra",
+      "branch": "main",
+      "sha": "9c8aeba9b26915b018766d9d8b24c460c2f4e092",
+      "stars": 21,
+      "disk_kb": 10228,
+      "license": "GPL-3.0",
+      "commits": 272,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-08-07"
+    },
+    {
+      "repo": "MarsBased/handbook",
+      "branch": "main",
+      "sha": "62d349a6edd025bfea0d094a957ddbf8d8e795ce",
+      "stars": 94,
+      "disk_kb": 8460,
+      "license": "GPL-2.0",
+      "commits": 564,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-22"
+    },
+    {
+      "repo": "openyida/openyida",
+      "branch": "main",
+      "sha": "1612601f42e7aba69f23727d80f3d4ef3c2e009b",
+      "stars": 237,
+      "disk_kb": 56552,
+      "license": "MIT",
+      "commits": 2231,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-11"
+    },
+    {
+      "repo": "fgubler/PrivateContacts",
+      "branch": "master",
+      "sha": "4531c019da015482ce27fada7fe7fdd79df9c020",
+      "stars": 26,
+      "disk_kb": 5170,
+      "license": "Apache-2.0",
+      "commits": 1650,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-13"
+    },
+    {
+      "repo": "alfred1994/alpha-pilot",
+      "branch": "main",
+      "sha": "36f4f689473aa7ebd3a86392c1f0ddbef2281a7d",
+      "stars": 35,
+      "disk_kb": 4048,
+      "license": "Apache-2.0",
+      "commits": 220,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-06-09"
+    },
+    {
+      "repo": "b1rdmania/legalise",
+      "branch": "master",
+      "sha": "97ae43eb1e1faec41fcf3a2ac525baf48ef59404",
+      "stars": 25,
+      "disk_kb": 35153,
+      "license": "MIT",
+      "commits": 1245,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-06-29"
+    },
+    {
+      "repo": "lee259/oh-my-claudian",
+      "branch": "main",
+      "sha": "7811e2c55692a088c59689edce03b52ec1db8f09",
+      "stars": 23,
+      "disk_kb": 30644,
+      "license": "MIT",
+      "commits": 2630,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-01-04"
+    },
+    {
+      "repo": "coverallsapp/coverage-reporter",
+      "branch": "master",
+      "sha": "4d2bb94acbde1d36601a9fc168e0351bf6aedf16",
+      "stars": 70,
+      "disk_kb": 11884,
+      "license": "MIT",
+      "commits": 273,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-08-14"
+    },
+    {
+      "repo": "krzysztofsurdy/code-virtuoso",
+      "branch": "main",
+      "sha": "70f43af39f2c4f9101e0c1e0ecaec7df543d35c8",
+      "stars": 27,
+      "disk_kb": 6699,
+      "license": "MIT",
+      "commits": 362,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-09"
+    },
+    {
+      "repo": "yjs/yhub",
+      "branch": "master",
+      "sha": "2525cbe8c372351f7fc6b8a1f453a59e2d2399b0",
+      "stars": 311,
+      "disk_kb": 1969,
+      "license": "AGPL-3.0",
+      "commits": 417,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-07"
+    },
+    {
+      "repo": "lynx-community/vue-lynx",
+      "branch": "main",
+      "sha": "4e75e3ef1efc17a239adaa48a665ef699a6423f5",
+      "stars": 593,
+      "disk_kb": 65390,
+      "license": "Apache-2.0",
+      "commits": 387,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-11"
+    },
+    {
+      "repo": "ViewComfy/ViewComfy",
+      "branch": "main",
+      "sha": "fc0ba28a745231e98fd21688cdbb392800a8eb7b",
+      "stars": 682,
+      "disk_kb": 1730,
+      "license": "AGPL-3.0",
+      "commits": 608,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-01-02"
+    },
+    {
+      "repo": "bytedance/vArmor",
+      "branch": "main",
+      "sha": "1f60ae2d160e540393c389a86c248748b48eb421",
+      "stars": 519,
+      "disk_kb": 81129,
+      "license": "Apache-2.0",
+      "commits": 1164,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-01-26"
+    },
+    {
+      "repo": "graphframes/graphframes",
+      "branch": "main",
+      "sha": "3a079453bd16d8c957ae64fcc3a25b9f3e17a582",
+      "stars": 1216,
+      "disk_kb": 6727,
+      "license": "Apache-2.0",
+      "commits": 658,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-03-01"
+    },
+    {
+      "repo": "dgunzy/flux9s",
+      "branch": "main",
+      "sha": "d2e2ea71caa8ecfd74efca9c49916d18d2b5bf92",
+      "stars": 296,
+      "disk_kb": 34701,
+      "license": "Apache-2.0",
+      "commits": 288,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-12-12"
+    },
+    {
+      "repo": "changkun/wallfacer",
+      "branch": "main",
+      "sha": "5775aa94a50207160c8dc9fe9cf3f23b2771c609",
+      "stars": 118,
+      "disk_kb": 73153,
+      "license": "MIT",
+      "commits": 4631,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-03-08"
+    },
+    {
+      "repo": "LargeModGames/spotatui",
+      "branch": "main",
+      "sha": "e76921ce34ba88bf7ec3d59f1023f6e615d02561",
+      "stars": 1943,
+      "disk_kb": 48564,
+      "license": "MIT",
+      "commits": 3357,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-11-11"
+    },
+    {
+      "repo": "stephanwagner/svgMap",
+      "branch": "master",
+      "sha": "a709427c5e5f3da4265b24390475803cb3f21bd9",
+      "stars": 323,
+      "disk_kb": 8125,
+      "license": "MIT",
+      "commits": 529,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-06-07"
+    },
+    {
+      "repo": "yungwood/ical-filter-proxy",
+      "branch": "main",
+      "sha": "de094774c1c060437f82c6cfe8a716e15e1caefc",
+      "stars": 27,
+      "disk_kb": 909,
+      "license": "MIT",
+      "commits": 202,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-07-13"
+    },
+    {
+      "repo": "sapoepsilon/Whispera",
+      "branch": "main",
+      "sha": "d80b95c7034410bbd7d73413fadea6928f4538c8",
+      "stars": 168,
+      "disk_kb": 30939,
+      "license": "MIT",
+      "commits": 627,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-06-05"
+    },
+    {
+      "repo": "klen/peewee_migrate",
+      "branch": "develop",
+      "sha": "5997ae0ae72271900015b47c8adc083348d67f79",
+      "stars": 380,
+      "disk_kb": 602,
+      "license": "MIT",
+      "commits": 555,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-03-12"
+    },
+    {
+      "repo": "aliyun/coolbpf",
+      "branch": "master",
+      "sha": "aa2d4ac2c96366d618b9b8cfb1fb9d964799b15b",
+      "stars": 292,
+      "disk_kb": 87713,
+      "license": "MIT",
+      "commits": 3360,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-25"
+    },
+    {
+      "repo": "oiwn/tarts",
+      "branch": "main",
+      "sha": "f6f5f50b845785640e0af2c4e128c3b2ba21e4c4",
+      "stars": 277,
+      "disk_kb": 3585,
+      "license": "MIT",
+      "commits": 271,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2025-10-03"
+    },
+    {
+      "repo": "humaans/figbird",
+      "branch": "master",
+      "sha": "7acb674c5f2984e293e9f37f032a0761b925b8e2",
+      "stars": 75,
+      "disk_kb": 9934,
+      "license": "MIT",
+      "commits": 1310,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-12-23"
+    },
+    {
+      "repo": "mapleafgo/singcast-cli",
+      "branch": "singcast",
+      "sha": "0c02763a80e0a8269fffa0362a50dd1674c30577",
+      "stars": 29,
+      "disk_kb": 1527,
+      "license": "GPL-3.0",
+      "commits": 280,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-05-20"
+    },
+    {
+      "repo": "actor-kit/actor-kit",
+      "branch": "main",
+      "sha": "91137ae9fc7232ad5ac3d9c4d3e830f78135269e",
+      "stars": 70,
+      "disk_kb": 8268,
+      "license": "MIT",
+      "commits": 389,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-22"
+    },
+    {
+      "repo": "storybuilder-org/StoryCAD",
+      "branch": "dev",
+      "sha": "e3c0d4c3340c829ff6d1c76ff4c8cb91b3e7e993",
+      "stars": 33,
+      "disk_kb": 88854,
+      "license": "GPL-3.0",
+      "commits": 3826,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-07-17"
+    },
+    {
+      "repo": "SoftARV/Slipmat",
+      "branch": "main",
+      "sha": "c833dbf12503aa4be12d2f85b013101c0d987933",
+      "stars": 27,
+      "disk_kb": 97254,
+      "license": "GPL-3.0",
+      "commits": 624,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-07-25"
+    },
+    {
+      "repo": "martinholovsky/SOTA-skills",
+      "branch": "main",
+      "sha": "a8e9aefba067cdc552c22deabcf9cd76bd94072c",
+      "stars": 35,
+      "disk_kb": 39951,
+      "license": "CC-BY-4.0",
+      "commits": 917,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-06-17"
+    },
+    {
+      "repo": "skjaere/DebriDav",
+      "branch": "main",
+      "sha": "729e601e4e02d6234d551085a19b5450a000cad6",
+      "stars": 161,
+      "disk_kb": 1843,
+      "license": "MIT",
+      "commits": 387,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-14"
+    },
+    {
+      "repo": "systemli/userli",
+      "branch": "main",
+      "sha": "d298f0da172580f33c7ddfe3c486beb4fa56f0dc",
+      "stars": 74,
+      "disk_kb": 42007,
+      "license": "AGPL-3.0",
+      "commits": 2330,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-09-16"
+    },
+    {
+      "repo": "KenXiao1/momentum",
+      "branch": "new-feature-branch",
+      "sha": "abf320131c55160060c35aaca86b88a1c9a34f95",
+      "stars": 483,
+      "disk_kb": 15905,
+      "license": "GPL-3.0",
+      "commits": 539,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-08-17"
+    },
+    {
+      "repo": "txn2/kubefwd",
+      "branch": "master",
+      "sha": "7ea0970db0df20798b8764b5190cf6f84b60e659",
+      "stars": 4191,
+      "disk_kb": 31751,
+      "license": "Apache-2.0",
+      "commits": 939,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-11-17"
+    },
+    {
+      "repo": "phunkaeg/PreyVR",
+      "branch": "main",
+      "sha": "b190b1e29d11580a5d21efc0a5e7fa2d34653329",
+      "stars": 30,
+      "disk_kb": 37690,
+      "license": "MIT",
+      "commits": 325,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-08-06"
+    },
+    {
+      "repo": "TelivityAI/haip",
+      "branch": "main",
+      "sha": "a3d060ba3cdd5418db5c4063b5297006009169c9",
+      "stars": 71,
+      "disk_kb": 5538,
+      "license": "Apache-2.0",
+      "commits": 390,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-06"
+    },
+    {
+      "repo": "IlyaGrshin/wallet_animations",
+      "branch": "main",
+      "sha": "fa3d419590d567b6644959039b146df46ca7fba2",
+      "stars": 23,
+      "disk_kb": 24703,
+      "license": "MIT",
+      "commits": 854,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-11-07"
+    },
+    {
+      "repo": "Amm1rr/WebAI-to-API",
+      "branch": "master",
+      "sha": "971f4cca753a3c0b517f9f538cf7da5e584ba267",
+      "stars": 1426,
+      "disk_kb": 5585,
+      "license": "MIT",
+      "commits": 714,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-05-27"
+    },
+    {
+      "repo": "wonderfulsoftware/webring",
+      "branch": "main",
+      "sha": "3f29e6591271421b3f816dd7b33d6b7de7e8ba68",
+      "stars": 229,
+      "disk_kb": 934,
+      "license": "MIT",
+      "commits": 765,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-04-02"
+    },
+    {
+      "repo": "bhauman/clojure-mcp",
+      "branch": "main",
+      "sha": "b74ffa7100aa2562cfff38b34a1fed5ad563a11b",
+      "stars": 793,
+      "disk_kb": 2116,
+      "license": "EPL-2.0",
+      "commits": 1062,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-04-01"
+    },
+    {
+      "repo": "suitedaces/dorabot",
+      "branch": "main",
+      "sha": "7b8f46d4070b1d93b3e1e26efb0d79f894eb43b1",
+      "stars": 251,
+      "disk_kb": 43748,
+      "license": "MIT",
+      "commits": 750,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-08"
+    },
+    {
+      "repo": "AgiFlow/aicode-toolkit",
+      "branch": "main",
+      "sha": "d8debed235cc42647d20c826c817957a8e13046f",
+      "stars": 162,
+      "disk_kb": 4326,
+      "license": "AGPL-3.0",
+      "commits": 518,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-10-05"
+    },
+    {
+      "repo": "localsend/localsend",
+      "branch": "main",
+      "sha": "c9c3e3fc01fbf96a835838b067a30f51787344bc",
+      "stars": 105950,
+      "disk_kb": 24119,
+      "license": "Apache-2.0",
+      "commits": 2268,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-07-25"
+    },
+    {
+      "repo": "RobertoMachorro/Moped",
+      "branch": "master",
+      "sha": "fe3557e8f3fafa78f21420cad3b226db47d1b53e",
+      "stars": 117,
+      "disk_kb": 28652,
+      "license": "GPL-3.0",
+      "commits": 528,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-01-21"
+    },
+    {
+      "repo": "MoonlightLabCN/Project-Apotheosis",
+      "branch": "media-mf",
+      "sha": "6b95283d4ced21a9d2cd32c23e714d3c7faa5646",
+      "stars": 46,
+      "disk_kb": 5343,
+      "license": "MIT",
+      "commits": 372,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-06-27"
+    },
+    {
+      "repo": "artwist-polyakov/polyakov-claude-skills",
+      "branch": "main",
+      "sha": "026abb9ae78969562e161ddaae90ce8ec56518fd",
+      "stars": 249,
+      "disk_kb": 5767,
+      "license": "MIT",
+      "commits": 520,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-02-07"
+    },
+    {
+      "repo": "rivosinc/opensipi",
+      "branch": "main",
+      "sha": "3fcfe815f7fcf49ea82e358591b9c570e65f6c32",
+      "stars": 21,
+      "disk_kb": 3151,
+      "license": "Apache-2.0",
+      "commits": 245,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-06-07"
+    },
+    {
+      "repo": "MxIris-Reverse-Engineering/MachOSwiftSection",
+      "branch": "main",
+      "sha": "465ec958fa96ec83c650fa31cd6008c3d10f0f69",
+      "stars": 344,
+      "disk_kb": 42128,
+      "license": "MIT",
+      "commits": 2606,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-12-31"
+    },
+    {
+      "repo": "MineTech13/homeassistant-basestation",
+      "branch": "main",
+      "sha": "db3bb12139b9e10b125bff7d066f304a726b00c5",
+      "stars": 20,
+      "disk_kb": 815,
+      "license": "GPL-3.0",
+      "commits": 232,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-07-27"
+    },
+    {
+      "repo": "changyaochen/MECE4520",
+      "branch": "master",
+      "sha": "6ba11ae83c1ced7929e2a502c20d512735203cff",
+      "stars": 36,
+      "disk_kb": 99816,
+      "license": "MIT",
+      "commits": 256,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-08-16"
+    },
+    {
+      "repo": "statico/awesome-javascript-grids",
+      "branch": "main",
+      "sha": "14df76aff576dfb2e2985c9d66aa909e2f7a549d",
+      "stars": 252,
+      "disk_kb": 1794,
+      "license": "CC0-1.0",
+      "commits": 454,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-12-28"
+    },
+    {
+      "repo": "pgrls/pgrls",
+      "branch": "main",
+      "sha": "0b8a4b383446d3952f0e7bd37b6986f0a82764a8",
+      "stars": 31,
+      "disk_kb": 6524,
+      "license": "MIT",
+      "commits": 543,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-04-25"
+    },
+    {
+      "repo": "ww-w-ai/bkit-claude-code",
+      "branch": "main",
+      "sha": "9de25883d7a143d400bb08b7b3fa3e6ef5e4daf9",
+      "stars": 609,
+      "disk_kb": 18533,
+      "license": "Apache-2.0",
+      "commits": 652,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-06-30"
+    },
+    {
+      "repo": "ShenSeanChen/waku-agent",
+      "branch": "main",
+      "sha": "0cc6303311491a36f84a662304b30acfcf658c51",
+      "stars": 2517,
+      "disk_kb": 12457,
+      "license": "MIT",
+      "commits": 604,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-07-10"
+    },
+    {
+      "repo": "cyberchitta/cad-khana",
+      "branch": "main",
+      "sha": "99ef3863e92b7c167e43e65f3026e2dd4aac3374",
+      "stars": 24,
+      "disk_kb": 1400,
+      "license": "Apache-2.0",
+      "commits": 226,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-19"
+    },
+    {
+      "repo": "react-grid-layout/react-grid-layout",
+      "branch": "master",
+      "sha": "07dad6f73975db780119e1c092ef609c0a1f302b",
+      "stars": 22521,
+      "disk_kb": 19248,
+      "license": "MIT",
+      "commits": 1034,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-12-08"
+    },
+    {
+      "repo": "akitaonrails/FrankYomik",
+      "branch": "master",
+      "sha": "4eb89ca7946cee6c750d33743213563c75ee68af",
+      "stars": 219,
+      "disk_kb": 85817,
+      "license": "AGPL-3.0",
+      "commits": 305,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-25"
+    },
+    {
+      "repo": "erikvullings/mithril-materialized",
+      "branch": "master",
+      "sha": "5cb08ef085864d05f9c132baab01f27c31e8a4a0",
+      "stars": 27,
+      "disk_kb": 30122,
+      "license": "MIT",
+      "commits": 910,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-08-05"
+    },
+    {
+      "repo": "linuxfoundation/lfx-mcp",
+      "branch": "main",
+      "sha": "f31aabca399a6e8ce78ad4f5775964ca5d3a5321",
+      "stars": 21,
+      "disk_kb": 3558,
+      "license": "MIT",
+      "commits": 930,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-02-27"
+    },
+    {
+      "repo": "umputun/ralphex",
+      "branch": "master",
+      "sha": "7a3fc84d3eed15f9ddb1a864f203feefe8c98045",
+      "stars": 1534,
+      "disk_kb": 13764,
+      "license": "MIT",
+      "commits": 625,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-01-19"
+    },
+    {
+      "repo": "kudos/hostr",
+      "branch": "main",
+      "sha": "1078147b8245b859ded36bd48a9e715d26823684",
+      "stars": 20,
+      "disk_kb": 2821,
+      "license": "Apache-2.0",
+      "commits": 705,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-13"
+    },
+    {
+      "repo": "ErwannRobin/Voxal",
+      "branch": "main",
+      "sha": "56920509374dda420739c13f383da1ac7bc9af91",
+      "stars": 20,
+      "disk_kb": 27518,
+      "license": "MIT",
+      "commits": 1049,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-06-16"
+    },
+    {
+      "repo": "datafusion-contrib/datafusion-dft",
+      "branch": "main",
+      "sha": "9bad585f2f8832f88ccb0782f68fc69af5fc301c",
+      "stars": 209,
+      "disk_kb": 17852,
+      "license": "Apache-2.0",
+      "commits": 439,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2025-11-04"
+    },
+    {
+      "repo": "ThreeMoonsLab/agents-shipgate",
+      "branch": "main",
+      "sha": "f588282c31faf33a463b5e5a5b2160659377f702",
+      "stars": 80,
+      "disk_kb": 54940,
+      "license": "Apache-2.0",
+      "commits": 751,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-26"
+    },
+    {
+      "repo": "riffado/riffado",
+      "branch": "main",
+      "sha": "a1f9694cf25687635cfc39ba234320ecb33fd698",
+      "stars": 479,
+      "disk_kb": 3857,
+      "license": "AGPL-3.0",
+      "commits": 421,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-04-09"
+    },
+    {
+      "repo": "vinta/pangu.js",
+      "branch": "master",
+      "sha": "b6f66031d7c6e82254595b19dba9433c632d6da2",
+      "stars": 4879,
+      "disk_kb": 12086,
+      "license": "MIT",
+      "commits": 2437,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-06-15"
+    },
+    {
+      "repo": "feeluown/FuoEvolve",
+      "branch": "master",
+      "sha": "d3483f872aac7247d643ab3fde6c77a5f9120078",
+      "stars": 286,
+      "disk_kb": 11143,
+      "license": "GPL-3.0",
+      "commits": 569,
+      "rules": [
+        "AGENTS.md"
+      ],
+      "rule_since": "2026-06-30"
+    },
+    {
+      "repo": "owent/cmake-toolset",
+      "branch": "main",
+      "sha": "69bbdf1e759ccf07a31844e0d93fceeeaf9d717c",
+      "stars": 25,
+      "disk_kb": 2738,
+      "license": "Apache-2.0",
+      "commits": 1193,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-02"
+    },
+    {
+      "repo": "nhibernate/NHibernate.AspNetCore.Identity",
+      "branch": "master",
+      "sha": "d7f0270e324d870ee6dc39f6083adca10944b99e",
+      "stars": 65,
+      "disk_kb": 2969,
+      "license": "LGPL-2.1",
+      "commits": 383,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-06-15"
+    },
+    {
+      "repo": "trymirai/lalamo",
+      "branch": "main",
+      "sha": "af57d76265c6b5500934f912eb3b0e93ef67de18",
+      "stars": 109,
+      "disk_kb": 19461,
+      "license": "MIT",
+      "commits": 518,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-03-05"
+    },
+    {
+      "repo": "TornLux/UnrealBridge",
+      "branch": "main",
+      "sha": "ce73d4c59b1499f2a24a28a46d8cbe25cc64c817",
+      "stars": 320,
+      "disk_kb": 10519,
+      "license": "MIT",
+      "commits": 482,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-04-12"
+    },
+    {
+      "repo": "moreau-project/moreau",
+      "branch": "main",
+      "sha": "330faa386609d543aa691f1714b9263f8f25d47b",
+      "stars": 46,
+      "disk_kb": 3598,
+      "license": "Apache-2.0",
+      "commits": 233,
+      "rules": [
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-08-25"
+    },
+    {
+      "repo": "neuraparse/taskNebula",
+      "branch": "main",
+      "sha": "996f34a8dcf145e4ea306ff7b8a4df710d555424",
+      "stars": 40,
+      "disk_kb": 21907,
+      "license": "MIT",
+      "commits": 309,
+      "rules": [
+        "AGENTS.md",
+        "CLAUDE.md"
+      ],
+      "rule_since": "2026-06-09"
+    }
+  ]
+}

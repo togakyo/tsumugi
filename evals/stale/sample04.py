@@ -1,13 +1,16 @@
 """stale-04 sample: new public repositories with a root AGENTS.md or CLAUDE.md, chosen from metadata only.
 
 Network: GitHub code search, GraphQL and REST through an authenticated gh CLI. Ask the user before running it.
-Nothing is cloned and no detector runs here. Search pages are kept in ignored evals/results/sample04, so an
-interrupted search resumes. Writes sample-04.json once."""
+Nothing is cloned and no detector runs here. Search pages are kept in ignored evals/results/sample04, and so are
+the answers about each repository, so an interrupted run resumes. Writes sample-04.json once."""
 import json
 import random
+import re
+import subprocess
 import sys
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -23,6 +26,11 @@ CRITERIA = dict(base.CRITERIA, max_disk_kb=100_000, min_stars=20, min_commits=20
 PER_OWNER = 2
 SAMPLE, RESERVE = 100, 20
 SEED = 20261224
+WORKERS = 4
+# Counting commits is slow, so it is asked only about repositories that pass every other check.
+LIGHT = base.FIELDS.replace(' target { ... on Commit { oid history { totalCount } } }', '')
+GONE = {'NOT_FOUND', 'FORBIDDEN'}   # deleted, renamed away or closed to us: a real answer, not a failure
+MAX_UNANSWERED = 0.01               # stop rather than choose from a pool with more unexplained gaps than this
 
 
 def used():
@@ -51,15 +59,110 @@ def search(cache=CACHE, pause=7):
     return list(dict.fromkeys(found)), pages
 
 
-def choose(meta, now, oldest=base.oldest):
+def ask(batch, fields):
+    """One GraphQL request: (answers with None for gone repositories, repositories that got no answer)."""
+    query = 'query {' + ' '.join(
+        f'r{i}: repository(owner: "{r.split("/")[0]}", name: "{r.split("/")[1]}") {{ {fields} }}'
+        for i, r in enumerate(batch)) + '}'
+    try:
+        proc = subprocess.run(['gh', 'api', 'graphql', '-f', f'query={query}'], capture_output=True, text=True,
+                              timeout=45)
+        reply = json.loads(proc.stdout or '{}')
+    except (subprocess.TimeoutExpired, json.JSONDecodeError):
+        return {}, batch
+    if 'rate limit' in (proc.stderr + json.dumps(reply.get('errors') or [])).lower():
+        raise RuntimeError('GitHub rate limit reached. Run again later; saved answers are kept.')
+    data = reply.get('data') or {}
+    failed, gone = set(), set()
+    for error in reply.get('errors') or []:
+        path = error.get('path') or [None]
+        (gone if error.get('type') in GONE and len(path) == 1 else failed).add(path[0])
+    done = {}
+    for i, repo in enumerate(batch):
+        key = f'r{i}'
+        if key in failed:
+            continue
+        if data.get(key):
+            done[repo] = data[key]
+        elif key in gone:
+            done[repo] = None
+    return done, [r for r in batch if r not in done]
+
+
+def fetch(repos, fields, saved, size, asker=ask, pause=5):
+    """Answers for repos, kept in saved. Failed batches are split and retried; what still fails is returned."""
+    known = dict(json.loads(line) for line in saved.read_text().splitlines()) if saved.exists() else {}
+    left = [r for r in repos if r not in known]
+    with ThreadPoolExecutor(WORKERS) as pool, saved.open('a') as out:
+        for attempt, width in enumerate((size, max(1, size // 5), 1)):
+            if not left:
+                break
+            if attempt:
+                time.sleep(pause)
+            missed = []
+            for done, failed in pool.map(lambda b: asker(b, fields),
+                                         [left[i:i + width] for i in range(0, len(left), width)]):
+                for repo, node in done.items():
+                    known[repo] = node
+                    out.write(json.dumps([repo, node]) + '\n')
+                out.flush()
+                missed += failed
+            left = missed
+    return {r: known[r] for r in repos if known.get(r)}, left
+
+
+def metadata(repos, now, cache=CACHE, asker=ask, pause=5):
+    """Full metadata of the repositories that may qualify, and counts that account for every other one."""
+    named = [r for r in repos if base.NAME.fullmatch(r)]
+    light, lost = fetch(named, LIGHT, cache / 'light.jsonl', 40, asker, pause)
+    likely = []
+    for repo, m in light.items():
+        if not m['defaultBranchRef'] or not m['pushedAt']:
+            continue  # an empty repository
+        m['defaultBranchRef']['target'] = dict(history=dict(totalCount=CRITERIA['min_commits']))
+        if base.qualifies(m, now, CRITERIA):
+            likely.append(repo)
+    full, lost_full = fetch(likely, base.FIELDS, cache / 'full.jsonl', 5, asker, pause)
+    counts = dict(asked=len(named), with_metadata=len(light), unanswered=len(lost), passed_before_commits=len(likely),
+                  unanswered_commits=len(lost_full))
+    if len(lost) > MAX_UNANSWERED * len(named) or len(lost_full) > MAX_UNANSWERED * len(likely):
+        raise RuntimeError(f'Too many repositories got no answer; run again to retry them: {counts}')
+    return full, counts
+
+
+def oldest(repo, branch, path, tries=3, pause=3):
+    """base.oldest, but a failed request is retried and then stops the run instead of passing as "no rule"."""
+    url = f'repos/{repo}/commits?path={path}&sha={branch}&per_page=1'
+    for attempt in range(tries):
+        try:
+            head = base.gh('-i', url).replace('\r\n', '\n')
+            last = re.search(r'[?&]page=(\d+)>; rel="last"', head)
+            rows = json.loads(base.gh(f'{url}&page={last.group(1)}') if last else head.split('\n\n', 1)[1])
+            return rows[0]['commit']['committer']['date'][:10] if rows else None
+        except (RuntimeError, subprocess.TimeoutExpired, json.JSONDecodeError):
+            if attempt == tries - 1:
+                raise RuntimeError(f'Could not read the history of {path} in {repo}; run again to retry.') from None
+            time.sleep(pause)
+
+
+def choose(meta, now, oldest=oldest):
     """The first SAMPLE + RESERVE repositories in a fixed random order that pass every check."""
     order = sorted(r for r, m in meta.items() if base.qualifies(m, now, CRITERIA))
     counts = Counter(passed_metadata=len(order))
     random.Random(SEED).shuffle(order)
-    chosen, owners = [], Counter()
-    for repo in order:
+    chosen, owners, dated = [], Counter(), {}
+
+    def dates_of(repo):
+        m = meta[repo]
+        return [d for d in (oldest(repo, m['defaultBranchRef']['name'], p)
+                            for p, key in zip(base.RULES, ('agents', 'claude')) if m[key]) if d]
+
+    for i, repo in enumerate(order):
         if len(chosen) == SAMPLE + RESERVE:
             break
+        if i % 24 == 0:  # look ahead in parallel; the order of the checks stays the same
+            with ThreadPoolExecutor(WORKERS) as pool:
+                dated.update(zip(order[i:i + 24], pool.map(dates_of, order[i:i + 24])))
         owner = repo.split('/')[0].lower()
         if owners[owner] >= PER_OWNER:
             counts['owner_cap'] += 1
@@ -67,7 +170,7 @@ def choose(meta, now, oldest=base.oldest):
         m = meta[repo]
         branch = m['defaultBranchRef']['name']
         rules = [p for p, key in zip(base.RULES, ('agents', 'claude')) if m[key]]
-        dates = [d for d in (oldest(repo, branch, p) for p in rules) if d]
+        dates = dated[repo]
         counts['age_checked'] += 1
         if not dates or now - datetime.fromisoformat(min(dates)).replace(tzinfo=timezone.utc) < timedelta(
                 days=CRITERIA['rule_age_days']):
@@ -88,14 +191,14 @@ def main():
     me = base.gh('user', '--jq', '.login').strip().lower()
     found, pages = search()
     pool = [r for r in found if r.split('/')[0].lower() != me and r.lower() not in used()]
-    meta = base.metadata(pool)
+    meta, asked = metadata(pool, now)
     chosen, counts = choose(meta, now)
     disk = sum(r['disk_kb'] for r in chosen[:SAMPLE])
     record = dict(selected=now.date().isoformat(), queries=list(base.QUERIES), sizes=list(SIZES),
                   pages_per_query=base.PAGES, per_page=base.PER_PAGE, criteria=CRITERIA, per_owner=PER_OWNER, seed=SEED,
                   sample_size=SAMPLE, reserves=RESERVE, disk_kb=disk,
                   counts=dict(search_pages=pages, found=len(found), excluded=len(found) - len(pool),
-                              with_metadata=len(meta), **counts), repos=chosen)
+                              **asked, **counts), repos=chosen)
     OUT.write_text(json.dumps(record, indent=2) + '\n')
     print(json.dumps(dict(record['counts'], disk_mb=round(disk / 1000)), indent=2))
 

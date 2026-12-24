@@ -24,7 +24,9 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
@@ -42,6 +44,7 @@ RESULTS = ROOT / 'evals' / 'results'
 DETECTORS = dict(new='5476f36', old='aaf3815')  # after and before code blocks are read
 LABELLERS = ('claude', 'codex')
 BATCH, MAX_REPOS, TARGET_CHANGES = 25, 100, 20
+TRIES, PAUSE, MAX_LOST = 3, 10, 3  # more lost repositories than this in one batch looks like a network fault
 MIN_JUDGED = 10
 KEEP, REPAIR = 0.8, 0.6
 SEED = 20261224
@@ -102,6 +105,25 @@ def frozen():
 
 # Batches
 
+def fetched(entry, dest, origin):
+    """True once dest holds the frozen commit. A finished clone is kept; a failed one is retried."""
+    if (dest / '.git').exists():
+        head = stale01.git(dest, 'rev-parse', 'HEAD', check=False)
+        if head.returncode == 0 and head.stdout.strip() == entry['sha']:
+            return True
+    for attempt in range(TRIES):
+        shutil.rmtree(dest, ignore_errors=True)
+        try:
+            if stale01.clone(entry, dest, origin) is not None:
+                return True
+        except subprocess.TimeoutExpired:
+            pass
+        if attempt < TRIES - 1:
+            time.sleep(PAUSE)
+    shutil.rmtree(dest, ignore_errors=True)
+    return False
+
+
 def clone(name, results=RESULTS, origin=stale01.ORIGIN):
     frozen()
     folder, sample = results / name, load(SAMPLE)
@@ -114,17 +136,21 @@ def clone(name, results=RESULTS, origin=stale01.ORIGIN):
     for part in ('repos', 'blind', 'private'):
         (folder / part).mkdir(parents=True, exist_ok=True)
     taken = sum(map(len, state['batches']))
-    batch, tried = [], taken + len(state['unavailable'])
-    for entry in sample['repos'][tried:]:
-        if len(batch) == min(BATCH, MAX_REPOS - taken):
-            break
-        dest = folder / 'repos' / entry['repo'].replace('/', '__')
-        shutil.rmtree(dest, ignore_errors=True)  # an interrupted fetch of this batch
-        if stale01.clone(entry, dest, origin) is None:
-            shutil.rmtree(dest, ignore_errors=True)
-            state['unavailable'].append(entry['repo'])
-        else:
-            batch.append(dict(repo=entry['repo'], sha=entry['sha'], clone=str(dest)))
+    batch, lost, rest = [], [], sample['repos'][taken + len(state['unavailable']):]
+    size = min(BATCH, MAX_REPOS - taken)
+    place = lambda entry: folder / 'repos' / entry['repo'].replace('/', '__')
+    while rest and len(batch) < size:  # reserves, in order, replace what cannot be fetched
+        want = size - len(batch)
+        some, rest = rest[:want], rest[want:]
+        with ThreadPoolExecutor(4) as pool:
+            for entry, ok in zip(some, pool.map(lambda e: fetched(e, place(e), origin), some)):
+                if ok:
+                    batch.append(dict(repo=entry['repo'], sha=entry['sha'], clone=str(place(entry))))
+                else:
+                    lost.append(entry['repo'])
+        if len(lost) > MAX_LOST:
+            raise ValueError(f'{len(lost)} repositories failed; check the network and run again: {", ".join(lost)}')
+    state['unavailable'] += lost
     if not batch:
         raise ValueError('No repository left in the sample')
     state['batches'].append(batch)
