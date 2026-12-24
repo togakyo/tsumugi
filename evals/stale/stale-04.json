@@ -1,0 +1,43 @@
+{
+  "run": "stale-04",
+  "sample_sha256": "453fa46a278777735dffd19671feccdedf980b736df0939487e703e2bc0b98a2",
+  "detectors": {
+    "new": {
+      "revision": "5476f36",
+      "tree": "329b82a7b9f863dc372a71941c27ea1722467f11"
+    },
+    "old": {
+      "revision": "aaf3815",
+      "tree": "dc028c7058caa666aae53ad36478cbfb6a571899"
+    }
+  },
+  "runner_sha256": {
+    "stale04.py": "d6a5e1cba30528be2db839988da19d62396f0606e4748554b5420b919e08b765",
+    "stale01.py": "ae3d6899448c8621be483bc499d72385e6b7843d5a92797beaa3922ceaa556c2",
+    "stale03.py": "382da16589b27f39124b0f239aec228786f8879c054ea1b3e82fd54d98a1cd0b"
+  },
+  "plan_sha256": "db1dd0ea61bd08da39f4d6c7a4fd17ee3a22b4682b5f771d675d20200624e554",
+  "labels": {
+    "stale": "The line tells agents to use, follow or rely on this code of the project, and the code is gone at the frozen commit: removed, or renamed without keeping the name.",
+    "prohibited": "The line forbids, deprecates or replaces it, so its absence is expected.",
+    "not_reference": "Not a reference to the project's code: prose, a heading, an example or placeholder, a tool, a product or another project, even though the word once appeared in the code.",
+    "still_exists": "The code still exists where the presence check does not look (documentation, generated files, another spelling), and the line is still right.",
+    "uncertain": "Cannot be decided from the repository. The note says what is missing."
+  },
+  "labellers": [
+    "claude",
+    "codex"
+  ],
+  "word": "(?<![A-Za-z0-9_])[A-Za-z_][A-Za-z0-9_]{2,}(?![A-Za-z0-9_])",
+  "folder": "(?<![\\w./@~-])((?:[\\w@-][\\w.@-]*/)+)(?![\\w.@*{<$-])",
+  "seed": 20261224,
+  "batch": 25,
+  "max_repos": 100,
+  "target_changes": 20,
+  "decisions": {
+    "min_judged": 10,
+    "keep": 0.8,
+    "repair": 0.6,
+    "code_blocks": "remove when added false alarms >= added correct findings, with at least one added"
+  }
+}
