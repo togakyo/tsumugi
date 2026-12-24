@@ -47,4 +47,19 @@ make stale-label-reveal RUN=stale03   # すべてのラベルを埋めた後
 
 ## stale-04 · 新しいリポジトリでの精度
 
-[計画](stale-04-plan.md)。未凍結・未実行です。
+[計画](stale-04-plan.md) · [標本の選択](sample04.py) · [ランナー](stale04.py)。未凍結・未実行です。
+
+```sh
+make stale-new-sample                      # GitHub のメタデータ検索（ネットワーク、事前に確認）
+make stale-new-plan                        # 現在の状態を表示
+make stale-new-freeze                      # 標本・検出器・ランナー・計画を凍結（一度だけ）
+make stale-new-clone RUN=stale04           # 次の25件を取得（ネットワーク、事前に確認）
+make stale-new-sheet RUN=stale04           # 候補と、判定者ごとの指示・ラベル表を作成
+make stale-new-settle RUN=stale04          # 2人の判定を比べ、食い違いを settled-N.json に出す
+make stale-new-seal RUN=stale04            # ラベルを確定し、続けるか止めるかを表示
+make stale-new-reveal RUN=stale04          # 停止後: 新旧の検出器を実行
+make stale-new-settle-mixed RUN=stale04    # おとりを混ぜた追加分の食い違いを出す
+make stale-new-report RUN=stale04          # 集計
+```
+
+判定者には `blind/` とクローンだけを渡します。検出結果とおとりの答えは `private/` にあります。検出器は計画のコミットから取り出して実行するので、本体を変更しても結果は変わりません。`5476f36` と `aaf3815` が履歴に残るよう、ブランチはスカッシュせずに取り込んでください。

@@ -96,3 +96,13 @@ rubric-auto rubric-notes rubric-blind rubric-report:
 .PHONY: domains-review
 domains-review:
 	PYTHONPATH=src $(PY) evals/replay/widget_review.py "$(RUN)"
+
+.PHONY: stale-new-sample stale-new-plan stale-new-freeze stale-new-clone stale-new-sheet stale-new-settle stale-new-seal stale-new-reveal stale-new-settle-mixed stale-new-report
+stale-new-sample:
+	$(PY) evals/stale/sample04.py
+
+stale-new-plan stale-new-freeze:
+	PYTHONPATH=src $(PY) evals/stale/stale04.py $(@:stale-new-%=%)
+
+stale-new-clone stale-new-sheet stale-new-settle stale-new-seal stale-new-reveal stale-new-settle-mixed stale-new-report:
+	PYTHONPATH=src $(PY) evals/stale/stale04.py $(@:stale-new-%=%) "$(RUN)"

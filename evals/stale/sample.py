@@ -78,14 +78,14 @@ def metadata(repos):
     return out
 
 
-def qualifies(m, now):
+def qualifies(m, now, criteria=CRITERIA):
     branch = m['defaultBranchRef']
     pushed = datetime.fromisoformat(m['pushedAt'].replace('Z', '+00:00'))
     return (not m['isFork'] and not m['isArchived'] and not m['isTemplate'] and not m['isPrivate']
             and m['licenseInfo'] is not None and m['licenseInfo']['spdxId'] not in (None, 'NOASSERTION')
-            and m['diskUsage'] <= CRITERIA['max_disk_kb'] and m['stargazerCount'] >= CRITERIA['min_stars']
-            and now - pushed <= timedelta(days=CRITERIA['pushed_within_days'])
-            and branch and branch['target'].get('history', {}).get('totalCount', 0) >= CRITERIA['min_commits']
+            and m['diskUsage'] <= criteria['max_disk_kb'] and m['stargazerCount'] >= criteria['min_stars']
+            and now - pushed <= timedelta(days=criteria['pushed_within_days'])
+            and branch and branch['target'].get('history', {}).get('totalCount', 0) >= criteria['min_commits']
             and (m['agents'] or m['claude']))
 
 
