@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'stale'))
 import stale03
 
 RULES = ('# Rules\n\n- Always call `start_engine` before tests\n- Use the helper for setup\n\n'
-         '```py\nlegacy_example()\n```\n')
+         '| Example | Use |\n| `legacy_example` | setup |\n')
 CODE = 'def start_engine():\n    pass  # helper\n\n\ndef legacy_example():\n    pass\n\n\ndef stop_engine():\n    pass\n'
 
 
@@ -75,7 +75,7 @@ class Stale03Test(unittest.TestCase):
             summary = evidence['summary']['heldout']
             self.assertEqual((summary['stale'], summary['flagged_stale'], summary['recall']), (2, 1, 0.5))
             self.assertEqual((summary['findings_matched'], summary['precision']), (1, 1.0))
-            self.assertEqual(summary['missed']['not_rule_line'], 1)  # the code block example
+            self.assertEqual(summary['missed']['not_rule_line'], 1)  # the table row
             self.assertTrue(all('text' not in c and 'clone' not in c for c in evidence['candidates']))
 
 

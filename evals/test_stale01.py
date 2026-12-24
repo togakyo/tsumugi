@@ -14,7 +14,7 @@ import stale01
 
 CODE = 'def start_engine():\n    pass\n\n\ndef old_helper():\n    pass\n\n\ndef legacy_example():\n    pass\n'
 RULES = ('# Rules\n\n- Always call `start_engine` before tests\n- Use old_helper for setup\n\n'
-         '```py\nlegacy_example()\n```\n')
+         '| Example | Use |\n| `legacy_example` | setup |\n')
 
 
 def git(repo, *args):
@@ -105,7 +105,7 @@ class OfflineRunTest(unittest.TestCase):
             self.assertEqual((s['q1']['findings'], s['q1']['precision']), (2, 1.0))
             self.assertEqual((s['q2']['confirmed'], s['q2']['flagged'], s['q2']['missed']['not_rule_line']), (2, 1, 1))
             self.assertNotIn('text', json.dumps(evidence['candidates']))
-            self.assertNotIn('legacy_example()', json.dumps(evidence))
+            self.assertNotIn('| setup |', json.dumps(evidence))
 
     def test_code_words_leave_out_documentation_and_binary_files(self):
         with tempfile.TemporaryDirectory() as tmp:

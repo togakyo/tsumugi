@@ -147,6 +147,94 @@ MEDIA_RULES = ('# Media actions\n\n'
                ' because Builder has no setType method\n')
 
 
+# Shortened from the misses in stale-03 (nekename/OpenDeck) and stale-01 (xxraincandyxx/Amadeus).
+CODE_BLOCKS = """# Agents
+
+```rust
+let mut locks = acquire_locks_mut().await;
+save_profile(&device.id, &mut locks).await?;
+```
+
+## Layout
+
+```
+src/
+  lib.rs           # Fast entry point, much like a leaf crate
+  core/            # Core primitives (state, branch)
+  concurrency/     # Lock and transaction management
+  storage/         # File-based persistence
+```
+"""
+BLOCK_CODE = """pub mod state;
+pub mod concurrency;
+pub fn acquire_locks_mut() {}
+"""
+BLOCK_REMOVED = """// Fast path, much simpler than a leaf node
+pub mod branch;
+pub mod transaction;
+pub mod storage;
+pub fn save_profile() {}
+"""
+
+
+class CodeBlockTest(TsumugiTestCase):
+    """Sample code and the folders of directory maps are read. Words in comments are not: they look like prose."""
+
+    def removed(self, rules):
+        """The audit after the code and the folder the rules name are removed; nothing may be flagged before."""
+        repo = self.make_repo(self.tmp / 'blocks', {'AGENTS.md': rules, 'src/lib.rs': BLOCK_CODE + BLOCK_REMOVED,
+                                                    'src/core/mod.rs': '', 'src/concurrency/mod.rs': '',
+                                                    'src/storage/mod.rs': 'pub struct Files;\n'})
+        found = lambda: {(f.get('name') or f['ref'], place) for f in run(repo)['findings']
+                         if f['kind'] in ('stale_name', 'dead_path') for place in f['places']}
+        self.assertEqual(found(), set())
+        (repo / 'src/lib.rs').write_text(BLOCK_CODE + 'pub fn save_profile_now() {}\n')
+        (repo / 'src/storage/mod.rs').unlink()
+        (repo / 'src/storage').rmdir()
+        self.git(repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-qam', 'remove')
+        return found()
+
+    def test_a_call_and_a_folder_are_flagged_and_comment_words_are_not(self):
+        # branch and transaction, both in stale-01's misses, stay unread on purpose, like Fast, much and leaf.
+        self.assertEqual(self.removed(CODE_BLOCKS), {('save_profile', 'AGENTS.md:5'), ('src/storage/', 'AGENTS.md:15')})
+
+    def test_the_same_names_are_flagged_outside_a_block(self):
+        names = ('save_profile', 'branch', 'transaction')
+        rules = '# Agents\n\n' + ''.join(f'- Always use `{name}` here\n' for name in names)
+        self.assertEqual(self.removed(rules), {(name, f'AGENTS.md:{n}') for n, name in enumerate(names, 3)})
+
+    def test_a_map_drawn_with_lines_under_the_project_folder(self):
+        rules = '```\nblocks-app/\n├── src/\n│   ├── core/\n│   ├── storage/   # Files\n│   │   └── disk/\n│   └── planned/\n```\n'
+        self.assertEqual(self.removed(rules), {('src/storage/', 'AGENTS.md:5')})  # not disk/ again, nor planned/
+
+    def test_bad_examples_comments_diffs_and_commands_are_not_read(self):
+        for n, rules in enumerate(('```rust\n// Bad\nsave_profile(&id);\n// Good\nsave_profile_now(&id);\n```\n',
+                                   'Do not save directly:\n\n```rust\nsave_profile(&id);\n```\n',
+                                   '```rust\nsave_profile_now(&id); // was save_profile(&id)\n```\n',
+                                   '```bash\ncargo run save_profile\n```\n', '```\n$ cargo run save_profile\n```\n',
+                                   '```diff\n-save_profile(&id);\n+save_profile_now(&id);\n```\n')):
+            with self.subTest(n):
+                self.tmp = self.tmp / str(n)
+                self.assertEqual(self.removed(rules), set())
+
+    def test_a_failed_search_for_sample_code_keeps_the_findings_of_rules(self):
+        from unittest.mock import patch
+        from tsumugi import audit
+        real = audit._removed
+        with patch.object(audit, '_removed', side_effect=lambda repo, group: None if 'save_profile' in group else real(repo, group)):
+            self.assertEqual(self.removed('```rust\nsave_profile(&id);\n```\n\n- Always use `transaction` here\n'),
+                             {('transaction', 'AGENTS.md:5')})
+            check = run(self.tmp / 'blocks')['name_check']
+        self.assertEqual((check['status'], check['reasons'], check['unchecked']), ('partial', ['history'], 1))
+
+    def test_sample_code_does_not_displace_rules_at_the_limit(self):
+        from unittest.mock import patch
+        from tsumugi import audit
+        with patch.object(audit, 'NAME_LIMIT', 1):
+            self.assertEqual(self.removed('```rust\nacquire_locks_mut();\n```\n\n- Always call `save_profile` here\n'),
+                             {('save_profile', 'AGENTS.md:5')})
+
+
 class StaleNameTest(TsumugiTestCase):
     """A rule that names code stays in force after the code is gone (history-02, AndroidX da8af548)."""
 

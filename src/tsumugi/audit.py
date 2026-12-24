@@ -11,6 +11,7 @@ import time
 import re
 import subprocess
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -135,6 +136,59 @@ def _lines(text: str):
             fenced = not fenced
             continue
         yield number, line, fenced
+
+
+def _blocks(text: str):
+    """(the last line of text before it, language, [(line number, line)]) for each fenced code block."""
+    before, language, block = "", "", None
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.strip().startswith(("```", "~~~")):
+            if block is None:
+                language, block = line.strip().strip("`~").strip().lower(), []
+            else:
+                yield before, language, block
+                before, block = "", None
+        elif block is not None:
+            block.append((number, line))
+        elif line.strip():
+            before = line
+
+
+# A folder alone on its line in a directory map: "│   ├── storage/   # File-based persistence".
+_FOLDER = re.compile(r"([\s│├└─|`+-]*)((?:[\w.@-]+/)+)(?:\s*$|\s+(?:#|//|—|–|<-|←)|\s{2,})")
+
+
+def _map_folders(text: str):
+    """(line number, path from the map's root, the map's first folder) for folders drawn in code blocks."""
+    for _, _, block in _blocks(text):
+        parents: list[tuple[int, str]] = []
+        for number, line in block:
+            m = _FOLDER.match(line)
+            if not m:
+                continue
+            while parents and parents[-1][0] >= len(m.group(1)):
+                parents.pop()
+            path = (parents[-1][1] if parents else "") + m.group(2).removeprefix("./")
+            parents.append((len(m.group(1)), path))
+            yield number, path, parents[0][1]
+
+
+def _gone_folders(repo: Path, rel: str, text: str, history):
+    """Folders a directory map still shows although history deleted or moved everything in them. The map may start
+    with the project's own folder. Only the outermost missing folder is reported."""
+    deleted, renamed = history
+    base = (repo / rel).parent
+    gone: tuple[str, ...] = ()
+    for number, path, root in _map_folders(text):
+        options = [path] + ([path[len(root):]] if path != root and not (repo / root).exists() else [])
+        if any((folder / option).exists() for folder in (repo, base) for option in options):
+            continue
+        for option in options:
+            if any(old.startswith(option) for old in (*deleted, *renamed)):
+                if not (gone and option.startswith(gone)):
+                    gone += (option,)
+                    yield number, option, ""
+                break
 
 
 def _history(repo: Path) -> tuple[set[str], dict[str, str]]:
@@ -298,6 +352,38 @@ def names(line: str, negation: bool = True) -> list[tuple[str, str]]:
     return out
 
 
+_COMMENT = re.compile(r"/\*.*?(?:\*/|$)|(?:^|(?<=\s))(?://|#(?=\s|$)|\*(?=\s)|<!--).*")
+_BAD_EXAMPLE = re.compile(r"\b(?:never|not|don't|avoid|bad|wrong|incorrect|old|before|legacy|deprecated|removed)\b|"
+                          r"❌|✗|🚫|ではなく|禁止|ない|避け|廃止|非推奨|悪い|誤り|旧", re.I)
+
+
+# Shell blocks mostly name other tools' tasks, flags and placeholders; a diff also shows the code it removes.
+_NOT_SAMPLES = re.compile(r"(?:diff|patch|bash|sh|shell|zsh|fish|console|shellsession|shell-session|terminal|powershell|"
+                          r"pwsh|ps1|bat|cmd)\b")
+
+
+def _sample_names(text: str):
+    """(line number, name) for code-shaped names in sample code. Comments are prose and are not read. Code under
+    a comment or a sentence that presents it as a bad or old example is meant to differ from the project."""
+    for before, language, block in _blocks(text):
+        if _NOT_SAMPLES.match(language):
+            continue
+        bad = bool(_BAD_EXAMPLE.search(before))
+        for number, line in block:
+            if _FOLDER.match(line) or line.lstrip().startswith("$ "):
+                continue
+            comment = " ".join(m.group() for m in _COMMENT.finditer(line))
+            code = _COMMENT.sub(" ", line).replace("`", " ")
+            marked = bool(_BAD_EXAMPLE.search(comment))
+            if comment and not code.strip():
+                bad = marked  # a comment on its own line introduces the code below it
+            if bad or marked:
+                continue
+            for name, pattern in names(code, negation=False):
+                if name == pattern:
+                    yield number, name
+
+
 def _code_pathspec() -> list[str]:
     return ["--", "."] + [f":(exclude){p}" for p in NOT_CODE]
 
@@ -421,15 +507,19 @@ def _stale_names(repo: Path, files: list[dict[str, Any]]):
     unique = set()
     lines = [(f["path"], number, line) for f in files
              for number, _, negative, line in rule_lines(f["text"], max_length=None) if not negative]
-    for path, number, line in sorted(lines, key=lambda item: len(item[2]) > 500):
-        for name, pattern in names(line):
-            unique.add(name)
-            if name not in patterns and len(patterns) >= NAME_LIMIT:
-                continue
-            patterns.setdefault(name, pattern)
-            place = f"{path}:{number}"
-            if not places[name] or places[name][-1] != place:
-                places[name].append(place)
+    found = [(path, number, name, pattern) for path, number, line in sorted(lines, key=lambda item: len(item[2]) > 500)
+             for name, pattern in names(line)]
+    ruled = {name for _, _, name, _ in found}
+    # Sample code comes last, so that it cannot push a rule's names over the limit.
+    found += [(f["path"], number, name, name) for f in files for number, name in _sample_names(f["text"])]
+    for path, number, name, pattern in found:
+        unique.add(name)
+        if name not in patterns and len(patterns) >= NAME_LIMIT:
+            continue
+        patterns.setdefault(name, pattern)
+        place = f"{path}:{number}"
+        if place not in places[name]:
+            places[name].append(place)
     reasons = ['limit'] if len(unique) > len(patterns) else []
     present = _present(repo, patterns)
     removed = {}
@@ -437,13 +527,18 @@ def _stale_names(repo: Path, files: list[dict[str, Any]]):
     if present is None:
         reasons.append('working_tree')
     else:
-        history = _removed(repo, {n: p for n, p in patterns.items() if n not in present})
-        if history is None:
-            reasons.append('history')
-            checked = len(present)
-        else:
-            removed = history
-            checked = len(patterns)
+        # Two searches: a slow one for sample code cannot cost the findings of the rules themselves.
+        absent = {n: p for n, p in patterns.items() if n not in present}
+        groups = [{n: p for n, p in absent.items() if (n in ruled) == rule} for rule in (True, False)]
+        checked = len(present)
+        with ThreadPoolExecutor(2) as pool:
+            for group, history in zip(groups, pool.map(lambda group: _removed(repo, group), groups)):
+                if history is None:
+                    reasons.append('history')
+                else:
+                    removed.update(history)
+                    checked += len(group)
+        reasons = list(dict.fromkeys(reasons))
     findings = [dict(kind="stale_name", name=n, places=places[n], removed_in=commit, date=date)
                 for n, (commit, date) in removed.items()]
     return findings, dict(status='partial' if reasons else 'complete', reasons=reasons,
@@ -493,7 +588,8 @@ def run(repo: Path, *, quick=False) -> dict[str, Any]:
     listed = _repo_files(repo)
     targets, scripts = _makefile_targets(repo), _scripts(repo)
     history = _history(repo)
-    dead = [(f["path"], number, ref, moved) for f in files for number, ref, moved in _path_refs(repo, f["path"], f["text"], history)]
+    dead = [(f["path"], number, ref, moved) for f in files
+            for find in (_path_refs, _gone_folders) for number, ref, moved in find(repo, f["path"], f["text"], history)]
     ignored = _ignored(repo, sorted({ref for _, _, ref, _ in dead}))
     findings += [dict(kind="dead_path", places=[f"{path}:{number}"], ref=ref, moved_to=moved)
                  for path, number, ref, moved in dead if ref not in ignored]
