@@ -30,6 +30,8 @@ def suggest_kind(sig: Signal, cfg: dict[str, Any]) -> str:
             return "hook"
         return "instruction"
     if sig.kind == "recurring_prompt":
+        if sig.data.get("report_only"):
+            return "harness"
         if out.get("prompt_files") and not sig.data.get("multi_step"):
             return "prompt"
         return "skill"

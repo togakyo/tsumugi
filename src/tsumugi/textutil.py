@@ -185,6 +185,11 @@ def followup_kind(text: str) -> str:
     return "verify" if words & _VERIFY else "continue"
 
 
+def is_vague_request(text: str) -> bool:
+    """A short request naming at most one thing ("check the progress"): nothing to write a procedure from."""
+    return len(text.strip()) <= 40 and len(keywords(text) - _ACK - _VERIFY - _VCS - _FILLER) <= 1
+
+
 def short(text: str, limit: int = 80) -> str:
     text = re.sub(r"\s+", " ", text or "").strip()
     return text if len(text) <= limit else text[: limit - 1] + "…"

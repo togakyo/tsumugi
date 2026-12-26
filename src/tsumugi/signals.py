@@ -30,6 +30,7 @@ from .textutil import (
     sentences,
     is_inline_script,
     is_make_preview,
+    is_vague_request,
     is_verification,
     shell_head,
     shingles,
@@ -339,16 +340,24 @@ def recurring_prompt_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
         rep = min(requests, key=len)
         multi_step = any(STEP_MARKERS.search(t) or len(t) > 160 for t in requests)
         data = {"examples": list(dict.fromkeys(short(t, 160) for t in requests))[:5], "multi_step": multi_step}
+        summary = local(
+            cfg,
+            '似た依頼が {0} 回（{1} セッション）。スキル化すると毎回の説明が要らなくなります。',
+            'Similar requests occurred {0} times across {1} sessions. A skill could reduce repeated explanations.',
+        )
+        if not multi_step and all(map(is_vague_request, requests)):
+            data["report_only"] = True
+            summary = local(
+                cfg,
+                '似た依頼が {0} 回（{1} セッション）。具体的な手順や条件が読み取れないため、スキルの下書きは見送りました。',
+                'Similar requests occurred {0} times across {1} sessions. They state no procedure or condition, so no skill was drafted.',
+            )
         out.append(Signal(
             id=stable_id("recurring", norm(rep), prefix="s-"),
             file_task=_file_task(requests),
             kind="recurring_prompt",
             title=short(rep, 60),
-            summary=local(
-                cfg,
-                '似た依頼が {0} 回（{1} セッション）。スキル化すると毎回の説明が要らなくなります。',
-                'Similar requests occurred {0} times across {1} sessions. A skill could reduce repeated explanations.',
-            ).format(len(members), len(sids)),
+            summary=summary.format(len(members), len(sids)),
             count=len(members),
             sessions=sorted(sids),
             evidence=[{"session": items[i][1][:12], "time": _iso(items[i][2]), "text": short(texts[i], 160)} for i in members[:6]],

@@ -8,7 +8,7 @@ Claude Code、Codex、ほかの Agent と保守者が共有する入口です。
 |---|---|
 | ブランチ | `fix/hook-notices-and-waiting-records`（`main` の `70611ff` から分岐、未プッシュ） |
 | 担当 | なし。作業を始める Agent がここに名前と対象を書き、終えたら「なし」に戻す |
-| 直前に終えたこと | ① hooks が渡すクライアントの通知を入力から分離 ② 未取り込みの記録があることを表示 ③ 観測だけの項目を `max_observations` の別枠に移動 |
+| 直前に終えたこと | ① hooks が渡すクライアントの通知を入力から分離 ② 未取り込みの記録があることを表示 ③ 観測だけの項目を `max_observations` の別枠に移動 ④ 手順のない短い依頼からスキルを作らない |
 | 検証 | `tests/test_hook_records.py`、`tests/test_observations.py` |
 
 ## 次の作業（上から順に）
