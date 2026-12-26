@@ -73,10 +73,48 @@ class AuditTest(TsumugiTestCase):
         with open(self.repo / 'CLAUDE.md', 'a') as f:
             f.write('- 手順は `docs/old.md` を読む\n- `scripts/gone.sh` で初期化する\n- 結果は `outputs/summary.md` に書く\n')
         dead = {f['ref']: f['moved_to'] for f in run(self.repo)['findings'] if f['kind'] == 'dead_path'}
+        from tsumugi.audit_reviews import review
+        key = next(f['review_ids']['CLAUDE.md:5'] for f in run(self.repo)['findings'] if f.get('moved_to'))
+        self.assertIn('- docs/old.md\n+ docs/new.md', review(self.repo, key, 'preview'))
+        self.assertEqual(run(self.repo)['reviewed'], [])
         self.assertEqual(dead, {'docs/design.md': '', 'docs/old.md': 'docs/new.md', 'scripts/gone.sh': ''})
         with redirect_stdout(io.StringIO()) as out:
             main(['audit', '--repo', str(self.repo)])
         self.assertIn('CLAUDE.md:5 → docs/old.md（docs/new.md に移動）', out.getvalue())
+
+    def test_project_review_preview_restore_and_changed_line(self):
+        from tsumugi.audit_reviews import review
+        key = self.kinds(run(self.repo))['dead_path'][0]['review_ids']['AGENTS.md:5']
+        with redirect_stdout(io.StringIO()) as out:
+            for action in ('preview', 'keep'):
+                self.assertEqual(main(['audit-review', key, action, '--repo', str(self.repo)]), 0)
+            main(['audit', '--reviewed', '--repo', str(self.repo)])
+        self.assertIn('未適用', out.getvalue())
+        self.assertIn(f'audit-review {key} restore', out.getvalue())
+        self.assertNotIn('dead_path', self.kinds(run(self.repo)))
+        self.assertEqual(run(self.repo)['reviewed'][0]['action'], 'keep')
+        other = self.make_repo(self.tmp / 'other', FILES)
+        self.assertIn('dead_path', self.kinds(run(other)))
+        with self.assertRaises(ValueError):
+            review(other, key, 'mute')
+        review(self.repo, key, 'restore')
+        self.assertIn('dead_path', self.kinds(run(self.repo)))
+        review(self.repo, key, 'mute')
+        self.assertEqual((self.repo / 'AGENTS.md').read_text(), FILES['AGENTS.md'])
+        (self.repo / 'AGENTS.md').write_text(FILES['AGENTS.md'].replace('詳しくは', '必ず'))
+        self.assertIn('dead_path', self.kinds(run(self.repo)))
+        with self.assertRaises(ValueError):
+            review(self.repo, key, 'keep')
+
+    def test_deferred_command_returns_after_a_week(self):
+        from unittest.mock import patch
+        from tsumugi.audit_reviews import review, WEEK
+        key = self.kinds(run(self.repo))['stale_command'][0]['review_ids']['AGENTS.md:6']
+        review(self.repo, key, 'later')
+        result = run(self.repo)
+        self.assertEqual([f['command'] for f in self.kinds(result)['stale_command']], ['npm run lint'])
+        with patch('tsumugi.audit_reviews.time.time', return_value=result['reviewed'][0]['time'] + WEEK):
+            self.assertEqual(len(self.kinds(run(self.repo))['stale_command']), 2)
 
     def test_git_ignored_files_still_match_a_scope(self):
         (self.repo / '.gitignore').write_text('.tsumugi/\nlegacy/\n')
@@ -99,7 +137,7 @@ class AuditTest(TsumugiTestCase):
             self.assertIn(item, text)
         with redirect_stdout(io.StringIO()) as out:
             main(['audit', '--lang', 'en', '--repo', str(self.repo)])
-        self.assertIn('Outdated commands 2', out.getvalue())
+        self.assertIn('Commands to review 2', out.getvalue())
         with redirect_stdout(io.StringIO()) as out:
             main(['audit', '--json', '--repo', str(self.repo)])
         self.assertEqual(len(json.loads(out.getvalue())['findings']), 10)
@@ -108,7 +146,7 @@ class AuditTest(TsumugiTestCase):
     def test_report_section_and_a_clean_repository(self):
         section = '\n'.join(_audit_section(scan(self.repo), {'general': {'language': 'ja'}}))
         self.assertIn('### ルールの健康診断', section)
-        self.assertIn('古いコマンドの参照: 2', section)
+        self.assertIn('要確認のコマンド: 2', section)
         clean = self.make_repo(self.tmp / 'clean', {'AGENTS.md': '- 必ずテストを実行する\n'})
         with redirect_stdout(io.StringIO()) as out:
             main(['audit', '--repo', str(clean)])
@@ -257,6 +295,7 @@ class StaleNameTest(TsumugiTestCase):
         (self.repo / 'CHANGELOG.md').write_text('- Removed createMediaPlaybackActionBuilder\n')  # docs are not code
         commit, date = self.commit('Make MEDIA_PLAYBACK a row action')
         finding, = self.stale()
+        self.assertEqual(list(finding.pop('review_ids')), finding['places'])
         self.assertEqual(finding, dict(kind='stale_name', name='create<Name>ActionBuilder',
                                        places=['.claude/rules/media.md:3'], removed_in=commit, date=date))
         with redirect_stdout(io.StringIO()) as out:
@@ -266,6 +305,17 @@ class StaleNameTest(TsumugiTestCase):
         with redirect_stdout(io.StringIO()) as out:
             main(['audit', '--lang', 'en', '--repo', str(self.repo)])
         self.assertIn(f'create<Name>ActionBuilder (removed in {commit} · {date})', out.getvalue())
+
+    def test_decisions_are_per_occurrence_and_removal(self):
+        from tsumugi.audit_reviews import review
+        (self.repo / 'AGENTS.md').write_text(MEDIA_RULES)
+        (self.repo / 'src/Action.java').write_text(ACTION % '')
+        finding, = self.stale()
+        key = finding['review_ids']['AGENTS.md:3']
+        review(self.repo, key, 'mute')
+        self.assertEqual(self.stale()[0]['places'], ['.claude/rules/media.md:3'])
+        self.commit('remove factory')
+        self.assertIn('AGENTS.md:3', self.stale()[0]['places'])
 
     def test_uncommitted_removal_and_code_moved_elsewhere(self):
         (self.repo / 'src/Action.java').write_text(ACTION % '')

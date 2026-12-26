@@ -806,10 +806,26 @@ def cmd_preflight(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_audit_review(args: argparse.Namespace) -> int:
+    from .audit_reviews import review
+    print(review(_repo(args), args.id, args.action))
+    return 0
+
+
 def cmd_audit(args: argparse.Namespace) -> int:
     from .audit import describe
     from .service import ReadService
     result = ReadService(_repo(args)).audit()
+    if args.reviewed:
+        if args.json:
+            print(json.dumps(result['reviewed'], ensure_ascii=False, indent=2))
+        else:
+            print(tr('判定済み・保留中の参照', 'Reviewed and deferred references'))
+            for f in result['reviewed']:
+                place, key = next(iter(f['review_ids'].items()))
+                name = f.get('name') or f.get('ref') or f.get('command')
+                print(f"{place} → {name} [{f['action']}]  tsumugi audit-review {key} restore")
+        return 0
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
@@ -1165,6 +1181,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("audit", cmd_audit, tr('既存の指示・スキルの重複・矛盾・古い参照・長さを点検（変更はしない）',
                                     'Check existing rules and skills for duplicates, contradictions, stale references and length (read-only)'))
     p.add_argument("--json", action="store_true")
+    p.add_argument("--reviewed", action="store_true", help=tr("判定済み・保留中の参照を表示", "List reviewed and deferred references"))
+    from .audit_reviews import ACTIONS
+    p = add("audit-review", cmd_audit_review, tr("参照の修正案を確認、またはこのプロジェクトの判断を保存",
+                                               "Preview a reference edit or record a project decision"))
+    p.add_argument("id")
+    p.add_argument("action", choices=ACTIONS)
     p = add("mcp", cmd_mcp, tr('読み取り専用の MCP サーバーを stdio で起動（エージェントが作業中に参照）',
                                 'Run a read-only MCP server over stdio for agents to consult while they work'))
     p.add_argument("--show-config", action="store_true", help=tr('Claude Code・Codex・Copilot CLI への登録設定を表示', 'Print settings to register it in Claude Code, Codex and Copilot CLI'))

@@ -114,10 +114,26 @@ Checks the guidance you already have (AGENTS.md, CLAUDE.md, `.github/copilot-ins
 - **Deleted or moved files**: paths in backticks that git history shows were deleted or moved (with the new location), and broken markdown links. Paths that never existed are not judged, since rules often name files to create or paths inside a subfolder.
 - **Rules naming code that no longer exists**: a name a rule tells agents to use (shaped like `create_session`, `MEDIA_TEMPLATES`, `setType` or `Builder(`, a naming pattern such as `create<Name>ActionBuilder`, or a single word in backticks) that no file outside the documentation contains any more and that left within the last 2,000 commits. The removing commit and date are shown. Names history never had (code to create) and names the rule forbids or replaces ("never", "instead of", "ではなく") are not judged. When code goes, the convention may have gone with it: read the removing commit before renaming the code in the rule or keeping the rule. Withdrawn conventions that name no code ("must require a listener") are not detected.
 - **Scopes that match no files**: `applyTo` or `paths` patterns with no matching file, git-ignored files included.
-- **Outdated commands**: `make` targets missing from the Makefile and `npm`/`pnpm`/`yarn` scripts missing from package.json (skipped when the Makefile includes other files or uses pattern rules).
+- **Commands to review**: `make` targets missing from the Makefile and `npm`/`pnpm`/`yarn` scripts missing from package.json (skipped when the Makefile includes other files or uses pattern rules).
 - **Context cost**: estimated tokens, with files loaded into every conversation flagged above about 2,000 tokens each or 5,000 in total; instructions without `applyTo` and skills without a `description`.
 
 The harness report has a short version, and the dashboard shows it under Diagnostics.
+
+### Review individual references
+
+A missing code name, path or command may be an intentional example. The project maintainer decides whether the guidance still applies. These commands never edit rule files.
+
+```bash
+tsumugi audit                     # Find the ID for a particular line
+tsumugi audit-review ID preview   # Show a known move or guidance if the replacement is unknown
+tsumugi audit-review ID keep      # Confirm intentional guidance
+tsumugi audit-review ID mute      # Hide without judging validity
+tsumugi audit-review ID later     # Defer for seven days
+tsumugi audit --reviewed          # List reviewed or deferred references still present
+tsumugi audit-review ID restore   # Show again
+```
+
+Replace `ID` with the displayed value. Choose one of `keep`, `mute` or `later` to take this occurrence out of the active audit and Today queue. Only IDs, actions and times are saved per project under `audit-reviews/` in the local data directory. A different line, edited wording or a new removal commit prompts a fresh review. The dashboard shows the CLI commands to use.
 
 ## Preflight
 

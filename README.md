@@ -52,6 +52,7 @@ tsumugi accept <ID> --revision <SHA256>
 tsumugi apply --id <ID> --mode write    # create the new files
 tsumugi undo <deployment-ID>            # take them back
 tsumugi audit                 # check your existing rules for duplicates, stale references, removed code and length
+tsumugi audit-review ID preview  # review before choosing keep, mute or later
 tsumugi common                # rules and proposals your projects share, for your user-level instructions
 tsumugi agents                # how work with Claude Code, Codex and Copilot differs, with counts
 tsumugi mcp --show-config     # let agents ask tsumugi while they work (read-only MCP server)

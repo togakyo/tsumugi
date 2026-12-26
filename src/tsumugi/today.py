@@ -120,7 +120,7 @@ def merge(entries, limit: int = HOME_LIMIT) -> dict[str, Any]:
 
 TOPICS = {"conflict": ("矛盾する可能性のある指示を確認する", "Check rules that may contradict each other"),
           "duplicate": ("重複している指示を整理する", "Merge duplicated rules"),
-          "stale": ("古い参照やコマンドを直す", "Fix outdated references and commands")}
+          "stale": ("参照やコマンドを確認する", "Review references and commands")}
 
 
 def _rate(count: int, total: int, cfg) -> str:
@@ -136,7 +136,7 @@ def cleanup_detail(action: dict[str, Any], cfg=None) -> str:
         parts.append(local(cfg, "重複 {0}", "{0} duplicate(s)").format(action["duplicates"]) + (local(
             cfg, "（約 {0:,} トークン削減見込み）", " (saves about {0:,} tokens)").format(action["savings"]) if action["savings"] else ""))
     if action["stale"]:
-        parts.append(local(cfg, "古い参照 {0}", "{0} outdated reference(s)").format(action["stale"]))
+        parts.append(local(cfg, "要確認の参照 {0}", "{0} reference(s) to review").format(action["stale"]))
     return " · ".join(parts)
 
 

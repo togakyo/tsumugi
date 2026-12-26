@@ -98,11 +98,14 @@ def _audit_section(inv: Inventory, cfg: dict[str, Any]) -> list[str]:
              local(cfg, '- 推定トークン数 {0:,}（常に読み込まれる分 {1:,}）', '- Estimated tokens {0:,} ({1:,} always loaded)').format(
                  result["tokens"], result["always_tokens"])]
     lines += [f"- {local(cfg, *TITLES[k])}: {v}" for k, v in counts.items()]
+    if result.get("reviewed"):
+        lines.append(local(cfg, '- 判定済み・保留中の参照は `tsumugi audit --reviewed` で確認できます。',
+                           '- See `tsumugi audit --reviewed` for reviewed or deferred references.'))
     if result["savings"]:
         lines.append(local(cfg, '- 重複をまとめると約 {0:,} トークン減らせます', '- Merging duplicates saves about {0:,} tokens').format(result["savings"]))
     if message := coverage(result, cfg):
         lines.append("- " + message)
-    lines.append(local(cfg, '- 場所と行は `tsumugi audit` で確認できます。', '- Run `tsumugi audit` for files and line numbers.') if counts or message or result["over_budget"]
+    lines.append(local(cfg, '- 場所と行は `tsumugi audit` で確認できます。', '- Run `tsumugi audit` for files and line numbers.') if counts or message or result["over_budget"] or result.get("reviewed")
                  else local(cfg, '- 問題は見つかりませんでした。', '- No problems found.'))
     return lines
 

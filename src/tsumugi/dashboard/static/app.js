@@ -350,8 +350,8 @@ async function showEffects(parent){
 
 const auditTitles={conflict:['矛盾候補','Possible contradictions'],duplicate:['重複','Duplicates'],
   dead_path:['削除・移動されたファイルやリンク切れの参照','References to deleted or moved files and broken links'],dead_scope:['一致するファイルがない適用範囲','Scopes that match no files'],
-  stale_name:['コードから消えた名前を使う規則','Rules naming code that no longer exists'],
-  stale_command:['古いコマンドの参照','Outdated commands'],long:['常に読み込まれる長い指示','Long always-loaded guidance'],
+  stale_name:['要確認のコード名','Code names to review'],
+  stale_command:['要確認のコマンド','Commands to review'],long:['常に読み込まれる長い指示','Long always-loaded guidance'],
   no_scope:['applyTo がない指示','Instructions without applyTo'],no_description:['description がないスキル','Skills without a description']};
 // Mirrors audit.describe. Read-only: tsumugi never edits rule files.
 const agentLabels={verification:['編集後の検証率','Verified after editing'],failures:['ツール失敗率','Tool failure rate'],
@@ -400,7 +400,8 @@ async function showAudit(parent){
     if(check?.status==='partial')panel.append(el('p',english?
       `Code name check incomplete. Checked ${check.checked} of ${check.total}. See tsumugi audit for details.`:
       `コード名の検査は一部未完了（${check.checked}/${check.total} 件を確認）。詳細は tsumugi audit で確認してください。`,'warning'));
-    if(!a.findings.length){if(!a.over_budget && check?.status!=='partial')panel.append(el('p',english?'No problems found.':'問題は見つかりませんでした。','muted'));return;}
+    if(a.reviewed?.length)panel.append(el('p',english?'Reviewed or deferred references are listed by tsumugi audit --reviewed.':'判定済み・保留中の参照は tsumugi audit --reviewed で確認できます。','muted'));
+    if(!a.findings.length){if(!a.reviewed?.length&&!a.over_budget && check?.status!=='partial')panel.append(el('p',english?'No problems found.':'問題は見つかりませんでした。','muted'));return;}
     for(const f of a.findings.slice(0,30)){
       const item=el('div',undefined,'entry');
       let detail='';
@@ -413,13 +414,19 @@ async function showAudit(parent){
       else if(f.kind==='long')detail=english?`about ${n(f.tokens)} tokens`:`約 ${n(f.tokens)} トークン`;
       item.append(el('strong',pick(auditTitles[f.kind])),el('p',f.places.join(', '),'muted'));
       if(detail)item.append(el('p',detail));
+      for(const [place,id] of Object.entries(f.review_ids||{})){
+        item.append(el('code',place+'  tsumugi audit-review '+id+' preview'));
+      }
       panel.append(item);
     }
     if(a.findings.length>30)panel.append(el('p',english?`and ${a.findings.length-30} more (tsumugi audit lists all)`:`ほか ${a.findings.length-30} 件（tsumugi audit で全件）`,'muted'));
+    if(a.findings.some(f=>f.review_ids))panel.append(el('p',english?
+      'Decide based on project intent. Replace preview with keep, mute or later (7 days) to record your choice.':
+      'プロジェクトの意図に合わせて判断してください。preview（修正案）を keep（維持）、mute（非表示）、later（7日保留）に替えると判断を保存します。'));
     if(a.savings)panel.append(el('p',english?`Merging duplicates saves about ${n(a.savings)} tokens.`:`重複をまとめると約 ${n(a.savings)} トークン減らせます。`));
     if(a.findings.some(f=>f.kind==='stale_name'))panel.append(el('p',english?'When the code a rule names is gone, the convention itself may have been withdrawn. Read the commit that removed it before renaming the code in the rule or keeping the rule.'
       :'コードが消えた規則は、名前だけでなく規約そのものが撤回された可能性があります。名前を書き換える前に、削除したコミットを読んで規則を残すか決めてください。'));
-    panel.append(el('small',english?'tsumugi never edits rule files. Review these places and fix them by hand.':'tsumugi はルールファイルを変更しません。上の場所を確認して手で直してください。','muted'));
+    panel.append(el('small',english?'tsumugi never edits rule files. Edit by hand if needed.':'tsumugi はルールファイルを変更しません。必要な場合だけ手で修正してください。','muted'));
   }catch{panel.replaceChildren(el('p',english?'Could not run the rule health check.':'ルールの健康診断を実行できませんでした。','warning'));}
 }
 function writeLabels(){
@@ -430,7 +437,7 @@ function writeLabels(){
 // Mirrors today.describe: the last seven days, a few next actions and recent results.
 const pct=(count,total)=>total?Math.round(100*count/total)+'%':'—';
 const topics={conflict:['矛盾する可能性のある指示を確認する','Check rules that may contradict each other'],
-  duplicate:['重複している指示を整理する','Merge duplicated rules'],stale:['古い参照やコマンドを直す','Fix outdated references and commands']};
+  duplicate:['重複している指示を整理する','Merge duplicated rules'],stale:['参照やコマンドを確認する','Review references and commands']};
 function recentText(x){
   const recent=x.recent_sessions?(english?` (${x.recent_sessions} in the last 7 days)`:`（うち直近7日間 ${x.recent_sessions}）`)
     :(english?' (none in the last 7 days)':'（直近7日間は記録なし）');
@@ -440,7 +447,7 @@ function cleanupText(x){
   const parts=[];
   if(x.conflicts)parts.push(english?`${x.conflicts} possible contradiction(s)`:`矛盾候補 ${x.conflicts}`);
   if(x.duplicates)parts.push((english?`${x.duplicates} duplicate(s)`:`重複 ${x.duplicates}`)+(x.savings?(english?` (saves about ${x.savings.toLocaleString()} tokens)`:`（約 ${x.savings.toLocaleString()} トークン削減見込み）`):''));
-  if(x.stale)parts.push(english?`${x.stale} outdated reference(s)`:`古い参照 ${x.stale}`);
+  if(x.stale)parts.push(english?`${x.stale} reference(s) to review`:`要確認の参照 ${x.stale}`);
   return parts.join(' · ');
 }
 const change=r=>{const u=pick(units[r.before.unit]);return `${pick(metrics[r.signal])} ${r.before.count}/${r.before.base} ${u} → ${r.after.count}/${r.after.base} ${u}`;};

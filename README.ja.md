@@ -52,6 +52,7 @@ tsumugi accept <ID> --revision <SHA256>
 tsumugi apply --id <ID> --mode write    # 新規ファイルを作成
 tsumugi undo <適用ID>                    # 作成したファイルを取り消す
 tsumugi audit                 # 既存の指示の重複・古い参照・消えたコード・長さを点検
+tsumugi audit-review ID preview  # 該当行を確認し、維持・非表示・保留を判断
 tsumugi common                # 複数のプロジェクトに共通する指示・提案（ユーザー共通の指示の候補）
 tsumugi agents                # Claude Code・Codex・Copilot ごとの作業の傾向（件数つき）
 tsumugi mcp --show-config     # エージェントが作業中に tsumugi を参照（読み取り専用の MCP サーバー）

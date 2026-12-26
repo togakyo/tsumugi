@@ -614,7 +614,9 @@ def run(repo: Path, *, quick=False) -> dict[str, Any]:
     always = sum(f["tokens"] for f in files if f["always"])
     order = ["conflict", "duplicate", "dead_path", "stale_name", "dead_scope", "stale_command", "long", "no_scope", "no_description"]
     findings.sort(key=lambda x: (order.index(x["kind"]), x.get("cross_agent", False), x["places"][0]))
-    return dict(name_check=name_check, rules=len(rules), skills=sum(f["kind"] == "skill" for f in files),
+    from .audit_reviews import apply_reviews
+    findings, reviewed = apply_reviews(repo, files, findings)
+    return dict(name_check=name_check, reviewed=reviewed, rules=len(rules), skills=sum(f["kind"] == "skill" for f in files),
                 prompts=sum(f["kind"] == "prompt" for f in files),
                 always=[f["path"] for f in files if f["always"]], tokens=sum(f["tokens"] for f in files),
                 always_tokens=always, over_budget=always > TOTAL_LIMIT, savings=savings, findings=findings,
@@ -624,9 +626,9 @@ def run(repo: Path, *, quick=False) -> dict[str, Any]:
 TITLES = {
     "conflict": ("矛盾候補", "Possible contradictions"), "duplicate": ("重複", "Duplicates"),
     "dead_path": ("削除・移動されたファイルやリンク切れの参照", "References to deleted or moved files and broken links"),
-    "stale_name": ("コードから消えた名前を使う規則", "Rules naming code that no longer exists"),
+    "stale_name": ("要確認のコード名", "Code names to review"),
     "dead_scope": ("一致するファイルがない適用範囲", "Scopes that match no files"),
-    "stale_command": ("古いコマンドの参照", "Outdated commands"),
+    "stale_command": ("要確認のコマンド", "Commands to review"),
     "long": ("常に読み込まれる長い指示", "Long always-loaded guidance"),
     "no_scope": ("applyTo がない指示", "Instructions without applyTo"),
     "no_description": ("description がないスキル", "Skills without a description"),
@@ -669,11 +671,18 @@ def describe(result: dict[str, Any], cfg=None) -> list[str]:
                 lines.append(local(cfg, "  - {0} · 約 {1:,} トークン", "  - {0} · about {1:,} tokens").format(where, f["tokens"]))
             else:
                 lines.append(f"  - {where}")
+            for place, key in list(f.get("review_ids", {}).items())[:4]:
+                lines.append(f"    {place}  tsumugi audit-review {key} preview")
+            if len(f.get("review_ids", {})) > 4:
+                lines.append(local(cfg, "    --json で全件の ID を表示", "    Use --json for all review IDs"))
         if len(items) > 10:
             lines.append(local(cfg, "  ほか {0} 件（--json で全件）", "  and {0} more (--json lists all)").format(len(items) - 10))
+    if result.get("reviewed"):
+        lines.append(local(cfg, "  判定済み・保留中 {0} 件（tsumugi audit --reviewed）",
+                           "  {0} reviewed or deferred (tsumugi audit --reviewed)").format(len(result["reviewed"])))
     if message := coverage(result, cfg):
         lines.append(message)
-    elif not result["findings"] and not result["over_budget"]:
+    elif not result["findings"] and not result.get("reviewed") and not result["over_budget"]:
         lines.append(local(cfg, "✓ 問題は見つかりませんでした。", "✓ No problems found."))
     advice = []
     if result["savings"]:
@@ -682,17 +691,22 @@ def describe(result: dict[str, Any], cfg=None) -> list[str]:
     if "conflict" in groups:
         advice.append(local(cfg, "矛盾候補はどちらが正しいか確認し、片方を直してください。",
                             "For each possible contradiction, decide which rule is right and fix the other."))
+    if any("review_ids" in f for f in result["findings"]):
+        advice.append(local(cfg, "プロジェクトの意図に合わせて判断してください。tsumugi audit-review ID の後に "
+                                 "preview（修正案）・keep（維持）・mute（非表示）・later（7日保留）を指定できます。",
+                            "Decide based on project intent. Use tsumugi audit-review ID followed by "
+                            "preview, keep, mute or later (defer for 7 days)."))
     if "stale_name" in groups:
         advice.append(local(cfg, "コードが消えた規則は、名前だけでなく規約そのものが撤回された可能性があります。"
                                  "名前を書き換える前に、削除したコミットを読んで規則を残すか決めてください。",
                             "When the code a rule names is gone, the convention itself may have been withdrawn. "
                             "Read the commit that removed it before renaming the code in the rule or keeping the rule."))
-    if {"dead_path", "dead_scope", "stale_command"} & set(groups):
-        advice.append(local(cfg, "参照先やコマンドを現在のものに直すか、不要な記述を削除してください。",
-                            "Update references and commands to current ones, or remove what no longer applies."))
+    if "dead_scope" in groups:
+        advice.append(local(cfg, "適用範囲が今後作るファイル向けか確認してください。",
+                            "Check whether the scope is intended for future files."))
     if advice:
         lines += [local(cfg, "推奨", "Recommended")] + [f"  - {a}" for a in advice]
     if result["findings"]:
-        lines.append(local(cfg, "tsumugi はルールファイルを変更しません。上の場所を確認して手で直してください。",
-                           "tsumugi never edits rule files. Review the places above and fix them by hand."))
+        lines.append(local(cfg, "tsumugi はルールファイルを変更しません。必要な場合だけ手で修正してください。",
+                           "tsumugi never edits rule files. Edit by hand if needed."))
     return lines
