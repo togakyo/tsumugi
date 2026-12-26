@@ -105,6 +105,7 @@ const translations = {
   "収集設定に警告があります。tsumugi doctor で確認してください。": "Collection configuration warning. Run tsumugi doctor.",
   "tsumugi setup で収集先を設定してください。": "Run tsumugi setup to register this project.",
   "入力の受信実績がありません。tsumugi doctor --self-test で収集経路を確認できます。": "No input yet. Run tsumugi doctor --self-test to check collection.",
+  "未取り込みの記録があります。tsumugi ingest で取り込んでください。": "Captured events are not imported yet. Run tsumugi ingest.",
   "7日以上入力の記録がありません。作業していた場合は tsumugi doctor を実行してください。": "No input for seven days. If you worked here, run tsumugi doctor.",
   "過去7日間に入力の記録があります。": "Input received in the past seven days.",
   "登録先と設定、保存データを確認してください。": "Check registration, settings and saved data.",

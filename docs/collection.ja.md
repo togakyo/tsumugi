@@ -48,6 +48,8 @@ Claude Code の hooks も、tsumugi の収集形式（PascalCase のイベント
 - hook の提案を Claude Code 向けにするには、`.tsumugi/config.toml` で `[outputs] hook_style = "claude-code"`（両方なら `"both"`）にします。下書きは `.tsumugi/out/run-*/.claude/hooks/tsumugi-<slug>.hook.md` に出ます。中身は、`.claude/settings.json` に手でマージする JSON の断片と手順です。tsumugi が設定ファイルを書き換えることはありません。
 - リポジトリがホームディレクトリの下にあると、保存前のマスクでファイルのパスが `~/…` になります。編集履歴から対象範囲（`applyTo`）を推定するときは、この形も相対パスに直します。
 
+- Claude Code は、バックグラウンド作業の完了などの通知（`<task-notification>` など）も「入力」として hooks に渡します。tsumugi はこれを `notice` として保存し、入力件数・指摘・繰り返しの依頼には数えません。以前の版で入力として保存した分は、更新後に最初に起動したとき一度だけ分類し直します（本文は変えません）。
+
 ## 親フォルダで起動したセッションと Codex
 
 VS Code で複数のプロジェクトを入れたフォルダを開いてエージェントを起動すると、作業ディレクトリはその親フォルダになります。Claude Code は起動したフォルダの `.claude/settings*.json` しか読まないので、プロジェクトに入れた収集用の hooks は動きません。Codex の hooks には tsumugi は対応していません。どちらの作業も、エージェント自身の会話記録からなら取り込めます。

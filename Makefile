@@ -1,4 +1,6 @@
-PY ?= python3
+# The first interpreter that is new enough. macOS still ships Python 3.9 as python3.
+PY ?= $(shell for p in python3 python3.14 python3.13 python3.12 python3.11 python3.10; do \
+	$$p -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null && echo $$p && exit; done; echo python3)
 
 .PHONY: test test-claude demo install
 

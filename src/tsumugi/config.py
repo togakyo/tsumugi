@@ -64,6 +64,7 @@ DEFAULTS: dict[str, Any] = {
         "min_sessions": 2,
         "similarity": 0.42,
         "max_signals": 12,
+        "max_observations": 5,  # findings with nothing to act on, listed after the signals
         "long_session_prompts": 15,
         "verify_patterns": [
             "ctest", "make test", "make check", "cmake --build", "ninja", "pytest", "gtest",
@@ -71,7 +72,7 @@ DEFAULTS: dict[str, Any] = {
         ],
         "ignore_commands": [
             "ls", "cat", "cd", "pwd", "echo", "grep", "rg", "find", "head", "tail", "wc", "which",
-            "sed -n", "git status", "git diff", "git log", "git show", "git branch", "tree",
+            "sed -n", "git status", "git diff", "git log", "git show", "git branch", "tree", "sleep",
         ],
     },
     "outputs": {
@@ -143,6 +144,7 @@ lookback_days = 30
 min_cluster_size = 3                      # 何回繰り返されたら「繰り返し」とみなすか
 min_sessions = 2
 max_signals = 12
+max_observations = 5                      # 提案を作れない「観測だけ」の項目の上限（max_signals とは別枠）
 
 [outputs]
 mode = "stage"                            # stage: .tsumugi/out に下書き / write: 作業ツリーに書く / pr: ドラフトPR
@@ -226,7 +228,7 @@ def _validate(cfg: dict[str, Any]) -> None:
     for section, key, lower, upper in [
         ('analysis','lookback_days',1,3650),('analysis','min_cluster_size',1,10000),
         ('analysis','min_sessions',1,10000),('analysis','similarity',0,1),
-        ('analysis','max_signals',1,1000),('analysis','long_session_prompts',1,100000),
+        ('analysis','max_signals',1,1000),('analysis','max_observations',0,1000),('analysis','long_session_prompts',1,100000),
         ('retention','event_days',1,3650),('engine','timeout_sec',1,3600),
         ('engine','temperature',0,2),('engine','max_tokens',1,1000000),
         ('engine','cache_days',0,365),('engine','max_requests',0,100000),

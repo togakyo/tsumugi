@@ -30,6 +30,7 @@ from .textutil import (
     sentences,
     is_inline_script,
     is_make_preview,
+    is_vague_request,
     is_verification,
     shell_head,
     shingles,
@@ -339,16 +340,24 @@ def recurring_prompt_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
         rep = min(requests, key=len)
         multi_step = any(STEP_MARKERS.search(t) or len(t) > 160 for t in requests)
         data = {"examples": list(dict.fromkeys(short(t, 160) for t in requests))[:5], "multi_step": multi_step}
+        summary = local(
+            cfg,
+            '似た依頼が {0} 回（{1} セッション）。スキル化すると毎回の説明が要らなくなります。',
+            'Similar requests occurred {0} times across {1} sessions. A skill could reduce repeated explanations.',
+        )
+        if not multi_step and all(map(is_vague_request, requests)):
+            data["report_only"] = True
+            summary = local(
+                cfg,
+                '似た依頼が {0} 回（{1} セッション）。具体的な手順や条件が読み取れないため、スキルの下書きは見送りました。',
+                'Similar requests occurred {0} times across {1} sessions. They state no procedure or condition, so no skill was drafted.',
+            )
         out.append(Signal(
             id=stable_id("recurring", norm(rep), prefix="s-"),
             file_task=_file_task(requests),
             kind="recurring_prompt",
             title=short(rep, 60),
-            summary=local(
-                cfg,
-                '似た依頼が {0} 回（{1} セッション）。スキル化すると毎回の説明が要らなくなります。',
-                'Similar requests occurred {0} times across {1} sessions. A skill could reduce repeated explanations.',
-            ).format(len(members), len(sids)),
+            summary=summary.format(len(members), len(sids)),
             count=len(members),
             sessions=sorted(sids),
             evidence=[{"session": items[i][1][:12], "time": _iso(items[i][2]), "text": short(texts[i], 160)} for i in members[:6]],
@@ -718,4 +727,8 @@ def extract_signals(events: list[dict[str, Any]], cfg: dict[str, Any], inv: Inve
     signals += secret_signals(events, cfg)
     signals += followup_signals(sessions, cfg)
     signals.sort(key=lambda s: s.strength, reverse=True)
-    return signals[: int(cfg["analysis"].get("max_signals", 12))], stats
+    # Observations cannot become a proposal. Frequent ones must not push out signals that can.
+    actionable = [s for s in signals if not s.data.get("report_only")]
+    observed = [s for s in signals if s.data.get("report_only")]
+    acfg = cfg["analysis"]
+    return actionable[: int(acfg.get("max_signals", 12))] + observed[: int(acfg.get("max_observations", 5))], stats

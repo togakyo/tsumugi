@@ -466,7 +466,7 @@ function renderToday(box,t,home){
   numbers.append(todayMetric(english?'Collected':'収集',a.events.toLocaleString(),english?`events · ${a.sessions} sessions`:`件 · ${a.sessions} セッション`),
     todayMetric(english?'Verified after edits':'編集後の検証率',pct(c.verified,c.edited),`${c.verified}/${c.edited} · ${prev}${pct(p.verified,p.edited)}`),
     todayMetric(english?'Tool failure rate':'ツール失敗率',pct(c.failures,c.calls),`${c.failures}/${c.calls} · ${prev}${pct(p.failures,p.calls)}`));
-  box.replaceChildren(head,numbers);
+  box.replaceChildren(head,...(t.waiting?[el('p',waitingText(t.waiting).replaceAll('`',''),'warning')]:[]),numbers);
   const list=el('ol',undefined,'today');
   t.actions.forEach((x,n)=>{
     const item=el('li',undefined,'entry'),text=el('div');
@@ -546,11 +546,18 @@ function renderCommon(box,c){
 }
 const workAgents={claude:'Claude Code',codex:'Codex',copilot:'Copilot'};
 // Mirrors worklog.lines: the recent-work section of the handoff, from saved metadata only.
+function waitingText(w){
+  const d=new Date(w.latest*1000),pad=n=>String(n).padStart(2,'0');
+  const at=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return english?`⚠ ${w.events} captured event(s) not imported yet (latest ${at}). What follows may be out of date. Run \`tsumugi ingest\`.`
+    :`⚠ 未取り込みの記録が ${w.events} 件あります（最新 ${at}）。以下は古い可能性があります。\`tsumugi ingest\` で取り込めます。`;
+}
 function recentWorkLines(w){
   const out=[],pad=n=>String(n).padStart(2,'0'),hm=ts=>{const d=new Date(ts*1000);return pad(d.getHours())+':'+pad(d.getMinutes());},
     day=ts=>{const d=new Date(ts*1000);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
   const names=(items,more)=>items.map(x=>Array.isArray(x)?'`'+x[0]+'`'+x[1]:'`'+x+'`').join(', ')+(more?(english?` and ${more} more`:` ほか ${more} 件`):'');
   const times=n=>n>1?(english?` (${n}×)`:`（${n}回）`):'';
+  if(w.waiting)out.push(waitingText(w.waiting));
   const s=w.session;
   if(s){
     const span=`${day(s.start)} ${hm(s.start)}`+(english?'–':'〜')+(day(s.start)===day(s.end)?hm(s.end):`${day(s.end)} ${hm(s.end)}`);

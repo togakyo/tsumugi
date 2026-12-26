@@ -93,6 +93,7 @@ It uses the Python running the command (and `PYTHONPATH` when tsumugi runs from 
 | `check_task_conflicts` | Compare required `task` (1–4,096 characters) with approved instructions. Returns proposal IDs, line numbers, change types and advice |
 
 - Only counts, rates, command names, the files the agent edited, your own handoff notes and approved proposals are returned. Prompts, answers, error output, session IDs and pending proposals are not: nobody has reviewed those.
+- They read saved records and never import. If captured events are still waiting, for example because the daemon is stopped, the result gives their count and latest time and says it may be out of date (the first line of `summary` in `get_handoff`, `not_imported` in the other tools built from records). The handoff, today's improvements and the dashboard show it too. Run `tsumugi ingest` to import them. Events that only just arrived (within 10 minutes by default) are not reported.
 - All tools are read-only. The task is checked locally without storage or a model call.
 - The project is the registered project containing the folder the agent started the server in. When the agent works from a parent folder, tools take `project`, a registered project's folder name; a path is never accepted.
 - Both MCP revisions are supported: 2026-07-28 (`server/discover`) and the earlier `initialize` handshake (2025-11-25, 2025-06-18, 2025-03-26).
