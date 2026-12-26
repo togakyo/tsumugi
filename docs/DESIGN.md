@@ -92,7 +92,7 @@ capture は日付ごとの JSONL に `flock` をかけて追記するだけに�
 | `review_feedback` | PR レビューコメントの指示文を `correction` と同じ方法でまとめる | — |
 | `secret_exposure` | 保存前のマスク件数 | `[redact]` |
 
-強さ（`strength`）は回数とセッション数による単純な重み付けで、`max_signals` 件まで残します。
+強さ（`strength`）は回数とセッション数による単純な重み付けで、`max_signals` 件まで残します。提案を作れない観測だけの項目（対象や引数が決まらないコマンド）は、別枠で `max_observations` 件（既定5件、0で非表示）まで後ろに並べます。
 
 ## 5. 提案
 

@@ -718,4 +718,8 @@ def extract_signals(events: list[dict[str, Any]], cfg: dict[str, Any], inv: Inve
     signals += secret_signals(events, cfg)
     signals += followup_signals(sessions, cfg)
     signals.sort(key=lambda s: s.strength, reverse=True)
-    return signals[: int(cfg["analysis"].get("max_signals", 12))], stats
+    # Observations cannot become a proposal. Frequent ones must not push out signals that can.
+    actionable = [s for s in signals if not s.data.get("report_only")]
+    observed = [s for s in signals if s.data.get("report_only")]
+    acfg = cfg["analysis"]
+    return actionable[: int(acfg.get("max_signals", 12))] + observed[: int(acfg.get("max_observations", 5))], stats
