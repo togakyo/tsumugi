@@ -2,7 +2,12 @@ import json
 import re
 import unittest
 
-from tsumugi.config import load_config
+from tsumugi.config import DEFAULTS, load_config
+from tsumugi.distill import heuristic_proposal
+from tsumugi.examples import _copy
+from tsumugi.inventory import read_frontmatter
+from tsumugi.lifecycle import revision
+from tsumugi.signals import Signal
 from tsumugi.proposals import Proposal, from_dict, load_proposals_file
 from tsumugi.render import render, target_paths
 
@@ -53,6 +58,44 @@ class RenderTest(unittest.TestCase):
         [(path, text)] = render(skill, self.cfg).items()
         self.assertEqual(path, ".github/skills/review/SKILL.md")
         self.assertIn("name: review\n", text)
+
+    def test_example_titles_survive_review_and_local_reuse(self):
+        self.cfg['outputs']['prompt_files'] = True
+        for kind in ('skill', 'prompt'):
+            with self.subTest(kind=kind):
+                signal = Signal('s-0000abcd', 'recurring_prompt', 'Read "east.csv"', 'Three sessions',
+                                3, ['a', 'b', 'c'], [], data={'multi_step': kind == 'skill'})
+                draft = heuristic_proposal(signal, self.cfg)
+                self.assertEqual(draft.kind, kind)
+                loaded, errors = load_proposals_file(json.dumps([draft.to_dict()]))
+                self.assertEqual(errors, [])
+                saved, = loaded
+                for p in (saved, _copy(saved, self.cfg)):
+                    self.assertEqual(p.id, draft.id)
+                    self.assertEqual(target_paths(p, self.cfg), target_paths(draft, self.cfg))
+                    text, = render(p, self.cfg).values()
+                    meta, _ = read_frontmatter(text)
+                    self.assertIn('過去の依頼例', meta['description'])
+                    self.assertIn('east.csv', meta['description'])
+
+    def test_legacy_titles_keep_their_revision_and_path(self):
+        self.cfg['outputs']['prompt_files'] = True
+        for kind in ('skill', 'prompt'):
+            with self.subTest(kind=kind):
+                old = Proposal(kind, 'Build', 'build', 'Run the build.')
+                data = old.to_dict()
+                self.assertNotIn('title_is_example', data)
+                restored = from_dict(data, engine=old.engine)
+                self.assertEqual(restored.to_dict(), data)
+                text, = render(restored, self.cfg).values()
+                meta, _ = read_frontmatter(text)
+                self.assertEqual(meta['description'], 'Build。' if kind == 'skill' else 'Build')
+                self.assertEqual(revision(restored, DEFAULTS), revision(old, DEFAULTS))
+                new = from_dict(dict(data, title_is_example=True), engine=old.engine)
+                self.assertEqual(old.id, new.id)
+                self.assertEqual(target_paths(old, self.cfg), target_paths(new, self.cfg))
+                self.assertNotEqual(revision(old, DEFAULTS), revision(new, DEFAULTS))
+                self.assertFalse(from_dict(dict(data, title_is_example='false')).title_is_example)
 
     def test_hook_json(self) -> None:
         hook = Proposal(kind="hook", title="fmt", slug="fmt", hook={"event": "postToolUse", "command": "clang-format -i x.cpp", "timeout": 30})

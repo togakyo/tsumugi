@@ -59,8 +59,13 @@ class Signal:
     strength: float = 0.0
     data: dict[str, Any] = field(default_factory=dict)
 
+    # Used only during local drafting. Never extend the saved or model-facing examples.
+    file_task: dict[str, Any] | None = field(default=None, repr=False)
+
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        result = asdict(self)
+        result.pop("file_task")
+        return result
 
 
 @dataclass
@@ -282,6 +287,36 @@ def correction_signals(sessions: dict[str, Session], cfg: dict[str, Any], inv: I
     return out
 
 
+_DATA_FILE = re.compile(
+    r"(?<![a-z0-9_.-])([a-z0-9_-][a-z0-9_.-]*)\.(csv|tsv|jsonl?|xlsx|xml|ya?ml|txt|log)(?![a-z0-9_-]|\.[a-z0-9])",
+    re.ASCII | re.IGNORECASE,
+)
+
+
+def _file_task(requests: list[str]) -> dict[str, Any] | None:
+    """Compare full requests before truncating or sampling the displayed examples."""
+    template = None
+    names = set()
+    titles = set()
+    for text in requests:
+        matches = list(_DATA_FILE.finditer(text))
+        if len(matches) != 1:
+            return None
+        match = matches[0]
+        candidate = text[:match.start(1)] + '[file]' + text[match.end(1):]
+        if template is not None and candidate != template:
+            return None
+        template = candidate
+        names.add(match[1].lower())
+        title = short(text, 60)
+        if not title.endswith("…"):
+            titles.add(title)
+    if template is None:
+        return None
+    return dict(title=short(template, 60), slug=f"{match[2].lower()}-task-{stable_id(template)}",
+                varies=len(names) > 1, titles=titles)
+
+
 def recurring_prompt_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[Signal]:
     acfg = cfg["analysis"]
     items = []
@@ -300,10 +335,13 @@ def recurring_prompt_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
         sids = {items[i][1] for i in members}
         if len(members) < int(acfg["min_cluster_size"]) or len(sids) < int(acfg["min_sessions"]):
             continue
-        rep = min((texts[i] for i in members), key=len)
-        multi_step = any(STEP_MARKERS.search(texts[i]) or len(texts[i]) > 160 for i in members)
+        requests = [texts[i] for i in members]
+        rep = min(requests, key=len)
+        multi_step = any(STEP_MARKERS.search(t) or len(t) > 160 for t in requests)
+        data = {"examples": list(dict.fromkeys(short(t, 160) for t in requests))[:5], "multi_step": multi_step}
         out.append(Signal(
             id=stable_id("recurring", norm(rep), prefix="s-"),
+            file_task=_file_task(requests),
             kind="recurring_prompt",
             title=short(rep, 60),
             summary=local(
@@ -317,7 +355,7 @@ def recurring_prompt_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
             targets=_edit_globs(sessions, sids),
             dimensions=["context", "cost"],
             strength=len(members) * 1.2 + len(sids),
-            data={"examples": list(dict.fromkeys(short(texts[i], 160) for i in members))[:5], "multi_step": multi_step},
+            data=data,
         ))
     return out
 

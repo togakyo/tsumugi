@@ -1,7 +1,9 @@
 """Exercise real skill drafts and grade fixed responses without model calls."""
+from itertools import permutations
 import unittest
 
 from skill_transfer import prepare, grade
+from tsumugi.inventory import read_frontmatter
 
 
 class SkillTransferTest(unittest.TestCase):
@@ -14,10 +16,28 @@ class SkillTransferTest(unittest.TestCase):
                     (path, draft), = [(k, v) for k, v in files.items() if k.endswith('.md')]
                     self.assertTrue(path.startswith(directory + '/skills/'))
                     self.assertTrue(path.endswith('/SKILL.md'))
-                    self.assertIn('east.csv', draft)
+                    metadata, body = read_frontmatter(draft)
+                    description = metadata['description']
+                    self.assertRegex(metadata['name'], r'^csv-task-[a-f0-9]{8}$')
+                    self.assertEqual(path.split('/')[-2], metadata['name'])
+                    self.assertIn('過去の依頼例' if lang == 'ja' else 'Past request example', description)
+                    self.assertIn('今回の依頼' if lang == 'ja' else 'current request', description)
+                    self.assertIn('[file].csv', description)
+                    self.assertNotIn('east.csv', description)
+                    self.assertIn('east.csv', body)
                     self.assertNotIn('west.csv', draft)
                     self.assertNotIn(forced, draft)
                     self.assertIn(expected, draft)
+
+    def test_equal_length_inputs_do_not_change_the_skill_path(self):
+        for lang in ('ja', 'en'):
+            for agent in ('claude', 'codex'):
+                paths = set()
+                for regions in permutations(('east', 'demo', 'test')):
+                    _, files = prepare(lang, agent, 'generated', 'text', regions=regions)
+                    path, = set(files) - {'west.csv'}
+                    paths.add(path)
+                self.assertEqual(len(paths), 1, (lang, agent, paths))
 
     def test_only_the_guidance_changes_between_arms(self):
         for lang in ('ja', 'en'):

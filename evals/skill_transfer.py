@@ -4,7 +4,7 @@ import json
 import re
 
 from tsumugi.config import DEFAULTS
-from tsumugi.distill import heuristic_proposal
+from tsumugi.distill import distill
 from tsumugi.render import render
 from tsumugi.signals import extract_signals
 
@@ -20,7 +20,7 @@ REMINDER = {'ja': '今回の依頼で指定された形式を守ってくださ�
 CSV = 'id,status\n1,ok\n2,failed\n3,ok\n'
 
 
-def prepare(lang, agent, arm, output):
+def prepare(lang, agent, arm, output, *, regions=('east', 'north', 'south')):
     task = REQUEST[lang].format('west', OUTPUT[lang][output])
     files = {'west.csv': CSV}
     if arm == 'none':
@@ -34,10 +34,11 @@ def prepare(lang, agent, arm, output):
     cfg['outputs']['agents'] = [agent]
     events = [dict(session_id=str(i), ts=1700000000 + i, event='prompt',
                    text=REQUEST[lang].format(region, OUTPUT[lang]['json']))
-              for i, region in enumerate(('east', 'north', 'south'))]
+              for i, region in enumerate(regions)]
     signals, _ = extract_signals(events, cfg)
     signal, = [s for s in signals if s.kind == 'recurring_prompt']
-    proposal = heuristic_proposal(signal, cfg)
+    proposals, _ = distill([signal], cfg, None, None)
+    proposal, = proposals
     if proposal.kind != 'skill':
         raise ValueError('Expected a skill')
     files.update(render(proposal, cfg, '2026-12-26'))

@@ -142,7 +142,8 @@ def _heuristic_draft(sig: Signal, cfg: dict[str, Any]) -> Proposal:
                 '> Drafted from recurring requests. Adapt to your team.\n',
             ).format(sig.title, _quote_list(examples[:4]))
         )
-        return Proposal(kind=kind, title=sig.title, slug=slug, content=content, rationale=rationale, confidence=0.4, **common)
+        return Proposal(kind=kind, title=sig.title, title_is_example=True, slug=slug, content=content,
+                        rationale=rationale, confidence=0.4, **common)
 
     if kind == "instruction" and sig.kind == "tool_failure":
         head, rec = data.get("command_head", ""), data.get("recovered_with", "")
@@ -410,16 +411,47 @@ def cache_summary(log, cfg=None):
     return " · ".join(parts)
 
 
+def _recurring_target(p: Proposal, sig: Signal, known: dict[str, str], redactor: Redactor) -> Proposal:
+    """Keep a recorded target, but use current content and evidence for review."""
+    task = sig.file_task
+    if not task:
+        return p
+    if p.fingerprint() in known and not p.title.endswith("…"):
+        return p
+
+    def candidate(title, slug):
+        return from_dict(dict(p.to_dict(), title=title, slug=slug), engine=p.engine, redactor=redactor)
+
+    neutral = candidate(task["title"], task["slug"])
+    if neutral.fingerprint() in known:
+        return neutral
+    if not task["varies"]:
+        return p
+
+    # The legacy title was short(request, 60). Never infer a match from a prefix.
+    # The extractor already checked all requests differ only in the basename.
+    matches = {}
+    for example in task["titles"].intersection(known.values()):
+        legacy = candidate(example, slugify(example, ""))
+        fp = legacy.fingerprint()
+        if known.get(fp) == example:
+            matches[fp] = legacy
+    return next(iter(matches.values())) if len(matches) == 1 else neutral
+
+
 def distill(signals: list[Signal], cfg: dict[str, Any], inv: Inventory | None, engine: Any | None,
             rejected: set[str] | None = None, progress: Any = None,
             hints: dict[str, str] | None = None, cache: LLMCache | None = None,
-            quota_paused: bool = False) -> tuple[list[Proposal], list[dict[str, Any]]]:
+            quota_paused: bool = False,
+            known_titles: dict[str, str] | None = None) -> tuple[list[Proposal], list[dict[str, Any]]]:
     """cache reuses answers for unchanged signals; quota_paused skips requests after an earlier quota error.
     engine.max_requests caps the requests sent in this call; the remaining signals use rules."""
     redactor = Redactor(cfg)
     proposals: list[Proposal] = []
     log: list[dict[str, Any]] = []
     seen: set[str] = set()
+    known = dict.fromkeys(rejected or (), "")
+    known.update(known_titles or {})
     hints = hints or {}
     quota_exceeded = quota_paused
     limit = int(cfg.get("engine", {}).get("max_requests", 0) or 0)
@@ -471,6 +503,8 @@ def distill(signals: list[Signal], cfg: dict[str, Any], inv: Inventory | None, e
             entry["engine"] = "heuristic"
         proposal = from_dict(proposal.to_dict(), engine=proposal.engine, redactor=redactor)
         proposal.language = _lang(cfg)
+        if sig.kind == "recurring_prompt" and proposal.engine == "heuristic" and proposal.title_is_example:
+            proposal = _recurring_target(proposal, sig, known, redactor)
         fp = proposal.fingerprint()
         if fp in seen or (rejected and fp in rejected):
             entry["skipped"] = "duplicate" if fp in seen else "rejected-before"

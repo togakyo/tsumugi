@@ -7,6 +7,32 @@ from helpers import TsumugiTestCase
 from tsumugi.textutil import cluster_keywords, directive_sentences, keywords, shell_head
 
 
+class FileTaskTest(unittest.TestCase):
+    def test_only_the_basename_may_change(self):
+        from tsumugi.signals import _file_task
+
+        east = 'Read data/east.csv then count errors'
+        west = east.replace('east', 'west')
+        self.assertFalse(_file_task([east, east])['varies'])
+        self.assertTrue(_file_task([east, west])['varies'])
+        for other in [west.replace('count', 'list'), west.replace('data/', 'private/'),
+                      west.replace('.csv', '.yaml'), west.replace('.csv', '.csv.gz'),
+                      west + ' and logs.csv', 'Read logs']:
+            with self.subTest(other=other):
+                self.assertIsNone(_file_task([east, other]))
+
+    def test_all_requests_and_the_full_suffix_must_agree(self):
+        from tsumugi.signals import _file_task
+
+        requests = ['Read ' + name + '.csv then ' + 'check records ' * 15
+                    for name in ('east', 'west', 'one', 'two', 'three', 'four')]
+        self.assertIsNone(_file_task(requests[:-1] + [requests[-1] + 'as JSON']))
+        first = _file_task(requests)
+        second = _file_task([text + 'as JSON' for text in requests])
+        self.assertEqual(first['title'], second['title'])
+        self.assertNotEqual(first['slug'], second['slug'])
+
+
 class RepeatedCommandsTest(unittest.TestCase):
     def signals(self, commands):
         from tsumugi.config import DEFAULTS

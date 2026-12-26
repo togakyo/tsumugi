@@ -22,7 +22,7 @@ def _copy(p, cfg=None):
     if not content or any(re.search(r'://|<!--|[\x00-\x08\x0b-\x1f\x7f]|(?:/Users/|/home/)', v)
                           for v in fields.values()):
         raise ValueError(tr('共有できない内容が含まれています。', 'Content is not suitable for sharing.'))
-    result = from_dict(dict(fields, language=p.language, risk='medium', rationale=tr(
+    result = from_dict(dict(fields, language=p.language, title_is_example=p.title_is_example, risk='medium', rationale=tr(
         '他プロジェクトの適用例。対象範囲と手順を再確認してください。',
         'Example from another project. Check scope and procedures.',
     )),

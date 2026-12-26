@@ -92,14 +92,16 @@ def propose(analysis: Analysis, store: Store, engine_kind: str | None = None,
     if kind == "vscode":
         return [], [], "vscode"
     repo = str(analysis.repo)
-    rejected = {p["fingerprint"] for p in store.proposals(repo) if p["review_status"] == "rejected"}
+    previous = store.proposals(repo)
+    rejected = {p["fingerprint"] for p in previous if p["review_status"] == "rejected"}
     skip = rejected_signals(store, analysis.repo)
     signals = [s for s in analysis.signals if s.id not in skip]
     cache = LLMCache(store, repo, analysis.cfg["engine"]["cache_days"], force) if engine is not None else None
     copilot = getattr(engine, "name", "") == "copilot-cli"
     paused = quota_paused_until(store) if copilot and not force else 0.0
     proposals, log = distill(signals, analysis.cfg, analysis.inv, engine, rejected, progress, hints=analysis.hints,
-                             cache=cache, quota_paused=bool(paused))
+                             cache=cache, quota_paused=bool(paused),
+                             known_titles={p["fingerprint"]: p["title"] for p in previous})
     if copilot:
         if any(e.get("quota_hit") for e in log):
             paused = next_quota_reset(time.time())

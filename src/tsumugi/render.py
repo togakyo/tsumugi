@@ -113,13 +113,25 @@ def render_agents_block(p: Proposal, date: str) -> str:
     return blocks.wrap(p.id, "\n\n".join(x for x in (_provenance(p, date), scope, p.content.strip()) if x))
 
 
+def _task_description(p: Proposal) -> str:
+    if p.title_is_example:
+        return draft_text(
+            p,
+            '似た作業では今回の依頼の対象と出力形式に従う。過去の依頼例「{0}」',
+            'For similar tasks, use the inputs and format of the current request. Past request example “{0}”',
+        ).format(short(p.title, 100))
+    if p.kind == "skill":
+        return short(f"{p.title}。{p.rationale}", 200).replace("\n", " ")
+    return p.title
+
+
 def render_skill(p: Proposal, date: str) -> str:
-    description = short(f"{p.title}。{p.rationale}", 200).replace("\n", " ")
+    description = _task_description(p)
     return f"---\nname: {p.slug}\ndescription: {_q(description)}\n---\n{_provenance(p, date)}\n\n{p.content.strip()}\n"
 
 
 def render_prompt(p: Proposal, date: str) -> str:
-    return f"---\ndescription: {_q(p.title)}\nagent: agent\n---\n{_provenance(p, date)}\n\n{p.content.strip()}\n"
+    return f"---\ndescription: {_q(_task_description(p))}\nagent: agent\n---\n{_provenance(p, date)}\n\n{p.content.strip()}\n"
 
 
 def render_hook(p: Proposal) -> str:

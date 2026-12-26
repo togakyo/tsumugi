@@ -66,6 +66,7 @@ class Proposal:
     hook: dict[str, Any] = field(default_factory=dict)
     id: str = ""
     language: str = "ja"
+    title_is_example: bool = False
 
     def __post_init__(self) -> None:
         if not self.id:
@@ -79,6 +80,8 @@ class Proposal:
         # Keep existing Japanese proposal revisions byte-for-byte compatible.
         if self.language == "ja":
             fields.pop("language")
+        if not self.title_is_example:
+            fields.pop("title_is_example")  # Preserve revisions of existing proposals.
         return fields
 
 
@@ -181,6 +184,7 @@ def from_dict(data: dict[str, Any], engine: str = "llm", redactor: Redactor | No
         kind=kind,
         language="en" if data.get("language") == "en" else "ja",
         title=title,
+        title_is_example=kind in ("skill", "prompt") and data.get("title_is_example") is True,
         slug=_clean_slug(slug_value, kind, title),
         content=content,
         rationale=rationale,
