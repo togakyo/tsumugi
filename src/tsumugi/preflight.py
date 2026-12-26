@@ -54,15 +54,49 @@ def _names(subject, line):
     return False
 
 
-def _changes(task):
+# An adjective in "read the optional field" does not relax a requirement.
+_OPTIONAL_CHANGE = re.compile(
+    r"\b(?:make(?:s)?\s+(?:the\s+)?([\w-]+(?: [\w-]+){0,2}?)\s+(?:an? )?optional"
+    r"|([\w-]+(?: [\w-]+){0,2}?)\s+(?:(?:is|are|becomes?|should be|will be)\s+(?:now )?optional"
+    r"|(?:(?:is|are) )?no longer required)"
+    r"|([\w-]+)\s+optional(?=\s*$))\b", re.I)
+_FENCE = re.compile(r' {0,3}(`{3,}|~{3,})')
+
+
+def _task_text(task):
+    """Ignore Markdown examples, quotations and hidden template instructions. Keep task lists."""
+    visible = []
+    fence = ''
+    for line in re.sub(r'<!--.*?(?:-->|\Z)', ' ', task, flags=re.S).splitlines():
+        if fence:
+            end = line.strip()
+            if len(end) >= len(fence) and not end.strip(fence[0]):
+                fence = ''
+        elif match := _FENCE.match(line):
+            fence = match[1]
+        elif not line.lstrip().startswith('>'):
+            visible.append(line)
+    return '\n'.join(visible)
+
+
+def _changes(task, *, exact=False):
+    if exact:
+        task = _task_text(task)
     for clause in re.split(r'[,;。！？、\n]|\.\s|\s(?:->|=>|→)\s', task.replace('`', '').replace('()', '')):
         clause = clause.replace('使用しない', '使わない')  # a retirement, not a negated change
         if re.search(r"\b(?:do not|don't|never|avoid|without)\b|しない|せず|禁止", clause, re.I):
             continue
+        if exact:
+            # Keep a separate, affirmative change in the same sentence visible.
+            clause = re.sub(r"\b(?:does not|did not|doesn['’]t|didn['’]t|don’t|must not|will not|won['’]t)\s+"
+                            r"(?:remove|drop|retire|delete|replace|deprecate|get rid of|stop using|make)\b",
+                            " ", clause, flags=re.I)
+            clause = re.sub(r"(?:削除|廃止|撤廃|置換|任意に|不要に)(?:しません|する必要(?:は|が)?(?:ない|ありません))",
+                            " ", clause)
         for match in RETIRE.finditer(clause):
             yield 'retire', re.split(r'\s+(?:with|by|from|to|and|in|for|on)\s', match[1], flags=re.I)[0]
-        for match in OPTIONAL.finditer(clause):
-            yield 'optional', match[1]
+        for match in (_OPTIONAL_CHANGE if exact else OPTIONAL).finditer(clause):
+            yield 'optional', next(group for group in match.groups() if group)
         for match in JAPANESE_CHANGE.finditer(clause):
             yield ('optional' if match[2] in ('任意', '不要') else 'retire'), match[1]
         for match in JAPANESE_RETIRE.finditer(clause):
@@ -74,7 +108,7 @@ def conflicts(task, text, exact=False):
     object must share a code name with the rule. The published replays use the broad match, so it stays the default."""
     if not isinstance(task, str) or not task.strip() or len(task) > MAX_TASK:
         raise ValueError('Expected 1–4096 characters of task text')
-    changes = list(_changes(task))
+    changes = list(_changes(task, exact=exact))
     hits = []
     for number, _, negative, line in rule_lines(text):
         if negative or NEGATIVE.search(line) or not (POSITIVE.search(line) or REQUIRED.search(line)):
