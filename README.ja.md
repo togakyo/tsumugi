@@ -6,7 +6,7 @@
 
 tsumugi は、Claude Code・GitHub Copilot・Codex とのやり取りを手元で集め、繰り返しの指摘・依頼・失敗から、人がレビューする下書き（指示ファイル・スキル・hooks・CI ワークフロー・ハーネス設計レポート）を作るツールです。
 
-仕様変更の前に `tsumugi preflight --task "oldFactoryを廃止"` を実行すると、古い指示と衝突しそうな行を確認できます。変更後は `tsumugi audit` で、消えたコードを参照する指示を探せます。`preflight` が照合するのはコード名だけです。以前の広い照合は、新しい60件のリポジトリで判定した[23コミット中、正しい警告が0件](docs/preflight-02.md)でした。今の版の精度はまだ測っていません。[使い方](docs/review.ja.md#preflight)
+仕様変更の前に `tsumugi preflight --task "oldFactoryを廃止"` を実行すると、古い指示と衝突しそうな行を確認できます。変更後は `tsumugi audit` で、消えたコードを参照する指示を探せます。削除・置換は共通のコード名などを手がかりにします。[公開PR 712件での検証](docs/preflight-03.md)では日本語23行中2行、英語4行中1行が実際の衝突と判定されました。警告は少なく、一般語による誤警告や見逃しもあります。[使い方](docs/review.ja.md#preflight)
 
 | こんなとき | tsumugi が作る下書き |
 |---|---|

@@ -398,3 +398,10 @@ if __name__ == '__main__':
                   f"checks06 {totals['checks06']}/{totals['n']}")
     for domain, decision in decisions.items():
         print('history-07', domain, 'improved' if decision['improved'] else 'no advantage', *decision['losses'])
+
+    from preflight.pr03 import published as published_prs
+    for lang, result in published_prs()['summary'].items():
+        for version in ('before', 'after'):
+            arm = result[version]
+            print('preflight-03', lang, version, 'correct', arm['hits'].get('conflict', 0),
+                  'of', arm['judged'], 'judged', 'below sample threshold' if not arm['measurable'] else '')

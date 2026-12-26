@@ -1,0 +1,704 @@
+[
+  {
+    "repo": "Automattic__simplenote-android",
+    "eligible": 64,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "NaverPayDev__pie",
+    "eligible": 1,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "apache__reqsign",
+    "eligible": 389,
+    "checked": 259,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "apache__spark-kubernetes-operator",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "dwebagents__AgentPipe",
+    "eligible": 246,
+    "checked": 244,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "gogpu__gg",
+    "eligible": 192,
+    "checked": 66,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "marcobambini__gravity",
+    "eligible": 6,
+    "checked": 6,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "msrbuilds__elementor-mcp",
+    "eligible": 47,
+    "checked": 47,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "nekename__OpenDeck",
+    "eligible": 2,
+    "checked": 2,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "paritytech__revive",
+    "eligible": 234,
+    "checked": 119,
+    "kana": 0,
+    "before": [
+      {
+        "commit": "40e97d11ebd6f5f85b85d50716549d3047ecf404",
+        "path": "CLAUDE.md",
+        "line": 59,
+        "change": "retire"
+      }
+    ],
+    "after": [
+      {
+        "commit": "40e97d11ebd6f5f85b85d50716549d3047ecf404",
+        "path": "CLAUDE.md",
+        "line": 59,
+        "change": "retire"
+      }
+    ]
+  },
+  {
+    "repo": "samanhappy__mcphub",
+    "eligible": 281,
+    "checked": 266,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "semos-labs__attyx",
+    "eligible": 197,
+    "checked": 197,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "symfony__ai",
+    "eligible": 78,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "vllm-project__agentic-api",
+    "eligible": 296,
+    "checked": 293,
+    "kana": 0,
+    "before": [
+      {
+        "commit": "e2317c10f4bb45b0bd3a56df571d1904232433e0",
+        "path": "AGENTS.md",
+        "line": 136,
+        "change": "optional"
+      }
+    ],
+    "after": []
+  },
+  {
+    "repo": "xxraincandyxx__Amadeus",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "yanyiwu__nodejieba",
+    "eligible": 6,
+    "checked": 5,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "yelog__antdv-next-admin",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "anthropics__claude-code",
+    "eligible": 34,
+    "checked": 4,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "cli__cli",
+    "eligible": 219,
+    "checked": 36,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "modelcontextprotocol__python-sdk",
+    "eligible": 72,
+    "checked": 71,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "openai__openai-node",
+    "eligible": 1065,
+    "checked": 1003,
+    "kana": 0,
+    "before": [
+      {
+        "commit": "4517ca801b79a93ccc17826b0b63ba2313355307",
+        "path": "AGENTS.md",
+        "line": 7,
+        "change": "optional"
+      },
+      {
+        "commit": "94e2c6d5d77f633afbce90ad2ba171e0d23b351c",
+        "path": "AGENTS.md",
+        "line": 19,
+        "change": "optional"
+      }
+    ],
+    "after": []
+  },
+  {
+    "repo": "openai__openai-python",
+    "eligible": 727,
+    "checked": 631,
+    "kana": 0,
+    "before": [
+      {
+        "commit": "18d10c381cac674c56620acc3c1b547fb691f5ea",
+        "path": "AGENTS.md",
+        "line": 20,
+        "change": "optional"
+      },
+      {
+        "commit": "a996ce2df402c241d042f6d0164361536a99e31a",
+        "path": "AGENTS.md",
+        "line": 20,
+        "change": "optional"
+      },
+      {
+        "commit": "be9d66628ad7377bd36fe5a76ae6d735843f0e76",
+        "path": "AGENTS.md",
+        "line": 55,
+        "change": "optional"
+      }
+    ],
+    "after": []
+  },
+  {
+    "repo": "Ark0N__LogoLight",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "valkey-io__valkey-glide-csharp",
+    "eligible": 126,
+    "checked": 111,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "eclipse-tractusx__tractus-x-umbrella",
+    "eligible": 61,
+    "checked": 2,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "jfroy__flatops",
+    "eligible": 3427,
+    "checked": 3415,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "inseq-team__inseq",
+    "eligible": 21,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "RichardKnop__minisql",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "chronoxor__NetCoreServer",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "rngtng__NabaztagHackKit",
+    "eligible": 67,
+    "checked": 67,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "boot-industries__claudezilla",
+    "eligible": 2,
+    "checked": 2,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "clice-io__xclang",
+    "eligible": 62,
+    "checked": 4,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "Piebald-AI__gemini-cli-desktop",
+    "eligible": 63,
+    "checked": 63,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "securego__gosec",
+    "eligible": 298,
+    "checked": 121,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "AmanSikarwar__freedium_mobile",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "dajudge__kindcontainer",
+    "eligible": 146,
+    "checked": 20,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "FriendsOfREDAXO__search_it",
+    "eligible": 10,
+    "checked": 4,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "enisn__AbpDevTools",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "go-sigma__sigma",
+    "eligible": 181,
+    "checked": 181,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "realiti4__claude-swap",
+    "eligible": 49,
+    "checked": 30,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "fuzhengwei__WaLiAPI",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "BrainLesion__BraTS",
+    "eligible": 1,
+    "checked": 1,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "cardmagic__solid-objects-js",
+    "eligible": 89,
+    "checked": 87,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "joesdu__EasilyNET",
+    "eligible": 9,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "baiyea__workbuddy2api-ui",
+    "eligible": 5,
+    "checked": 5,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "Galapix__galapix",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "altasoft__DomainPrimitives",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "tizuio__TizuMark-Markdown-Editor",
+    "eligible": 3,
+    "checked": 3,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "overpressure__phoenix",
+    "eligible": 10,
+    "checked": 10,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "ringsaturn__tzf-rs",
+    "eligible": 107,
+    "checked": 31,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "gre__react-native-view-shot",
+    "eligible": 31,
+    "checked": 16,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "vladkens__macmon",
+    "eligible": 6,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "objectbox__objectbox-python",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "csmarvz__g-lite",
+    "eligible": 1,
+    "checked": 1,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "thecfu__scraparr",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "BenchmarkSims__bms-helper",
+    "eligible": 4,
+    "checked": 2,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "adrianlyjak__obsidian-aloud-tts",
+    "eligible": 39,
+    "checked": 26,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "lucavb__homebridge-esphome-ts",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "dejuknow__md-redline",
+    "eligible": 4,
+    "checked": 4,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "max-sixty__jean-claude",
+    "eligible": 5,
+    "checked": 5,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "Homebrew__BrewUI",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "tagyoureit__nodejs-poolController",
+    "eligible": 8,
+    "checked": 8,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "Yuelioi__bdl",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "xavierjohn__Trellis",
+    "eligible": 609,
+    "checked": 520,
+    "kana": 0,
+    "before": [
+      {
+        "commit": "6d7c59521bbd9383088ecb801265ae4414b5d8e8",
+        "path": ".github/copilot-instructions.md",
+        "line": 210,
+        "change": "optional"
+      },
+      {
+        "commit": "c329e4b1ba01191c613ef3f03a2311f6648f5d22",
+        "path": ".github/copilot-instructions.md",
+        "line": 35,
+        "change": "optional"
+      },
+      {
+        "commit": "959ef283aa9237eaf93652ffcef67c9f83aa0b0f",
+        "path": ".github/copilot-instructions.md",
+        "line": 136,
+        "change": "optional"
+      }
+    ],
+    "after": []
+  },
+  {
+    "repo": "PaulKinlan__Co-do",
+    "eligible": 157,
+    "checked": 157,
+    "kana": 0,
+    "before": [
+      {
+        "commit": "3ecf0b6c8270f5b0987e2fd0b5b429618e67be56",
+        "path": "CLAUDE.md",
+        "line": 283,
+        "change": "retire"
+      },
+      {
+        "commit": "a839bbd446800adcc909d16694c882d8aef7b017",
+        "path": "CLAUDE.md",
+        "line": 20,
+        "change": "retire"
+      }
+    ],
+    "after": [
+      {
+        "commit": "3ecf0b6c8270f5b0987e2fd0b5b429618e67be56",
+        "path": "CLAUDE.md",
+        "line": 283,
+        "change": "retire"
+      },
+      {
+        "commit": "a839bbd446800adcc909d16694c882d8aef7b017",
+        "path": "CLAUDE.md",
+        "line": 20,
+        "change": "retire"
+      }
+    ]
+  },
+  {
+    "repo": "hahwul__OmniOAST",
+    "eligible": 3,
+    "checked": 3,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "gitkb__meta",
+    "eligible": 149,
+    "checked": 149,
+    "kana": 0,
+    "before": [
+      {
+        "commit": "91883f3570b8392bb6137ea62dc58ba8c6429940",
+        "path": "CLAUDE.md",
+        "line": 10,
+        "change": "retire"
+      }
+    ],
+    "after": [
+      {
+        "commit": "91883f3570b8392bb6137ea62dc58ba8c6429940",
+        "path": "CLAUDE.md",
+        "line": 10,
+        "change": "retire"
+      }
+    ]
+  },
+  {
+    "repo": "peetzweg__opendisplay",
+    "eligible": 55,
+    "checked": 36,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "contentauth__c2pa-js",
+    "eligible": 103,
+    "checked": 15,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "AdriaanBoshoff__OpenMailClient",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "sitkoru__Sitko.Core",
+    "eligible": 11,
+    "checked": 11,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "hermeum__hermeum",
+    "eligible": 65,
+    "checked": 40,
+    "kana": 0,
+    "before": [
+      {
+        "commit": "8df475e1e0f8d24a81b8d6fd807803b05e0a6462",
+        "path": ".claude/CLAUDE.md",
+        "line": 48,
+        "change": "retire"
+      }
+    ],
+    "after": [
+      {
+        "commit": "8df475e1e0f8d24a81b8d6fd807803b05e0a6462",
+        "path": ".claude/CLAUDE.md",
+        "line": 48,
+        "change": "retire"
+      }
+    ]
+  },
+  {
+    "repo": "neur1n__x.h",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "mandiant__flare-floss",
+    "eligible": 44,
+    "checked": 5,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "girishr__SpecPilot",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "sonofmagic__uni-app-tailwindcss-template",
+    "eligible": 10,
+    "checked": 9,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "BULDEE__ai-craftsman-superpowers",
+    "eligible": 50,
+    "checked": 50,
+    "kana": 0,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "larsderidder__tether",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "afaneca__myfin",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "jatcwang__difflicious",
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "MuckRock__documentcloud-frontend",
+    "eligible": 4,
+    "before": [],
+    "after": []
+  },
+  {
+    "repo": "OpenAEC-Foundation__open-bim-studio",
+    "eligible": 2,
+    "checked": 2,
+    "kana": 0,
+    "before": [],
+    "after": []
+  }
+]
