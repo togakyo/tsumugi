@@ -6,7 +6,7 @@
 
 tsumugi watches how you work with coding agents (Claude Code, GitHub Copilot, Codex) on your own machine. It turns repeated corrections, requests and failures into drafts you review: instruction files, skills, hooks, CI workflows and a harness design report.
 
-Before changing an API, run `tsumugi preflight --task "Replace oldFactory with newFactory"` to find instructions that might conflict. After the change, run `tsumugi audit` to find rules pointing to removed code. In [712 public PRs](docs/preflight-03.md), a blinded reviewer judged 2 of 23 flagged lines in Japanese and 1 of 4 in English to be conflicts. This small sample contains false alarms and missed conflicts. [Try the local checks](docs/review.md#preflight).
+Before changing an API, run `tsumugi preflight --task "Replace oldFactory with newFactory"` to find instructions that might conflict. After the change, run `tsumugi audit` to find rules pointing to removed code. In [712 public PRs](docs/preflight-03.md), a blinded reviewer judged 2 of 23 flagged lines in Japanese and 1 of 4 in English to be conflicts. This small sample contains false alarms and missed conflicts. The match is now narrower: on [776 further Japanese PRs](docs/preflight-04.md) false alarms fell from 12 lines to 3, but neither version found a real conflict. [Try the local checks](docs/review.md#preflight).
 
 | When you keep… | tsumugi drafts |
 |---|---|

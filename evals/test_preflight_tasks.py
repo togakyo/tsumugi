@@ -17,6 +17,30 @@ class TaskDescriptionsTest(unittest.TestCase):
         for lang in pr03.LANGS:
             self.assertEqual(sum(data['summary'][lang]['controls'].values()), 25)
 
+    def test_fourth_published_sample(self):
+        data = pr03.published(fourth=True)
+        for row in data['manifest'] + data['results']:
+            self.assertFalse({'title', 'body', 'note', 'rules', 'task', 'rule'} & row.keys())
+        self.assertEqual(pr03.decision(data['comparison']), 'adopt')
+
+    def test_paired_counts_separate_lost_warnings_and_controls(self):
+        def item(number, label, *arms):
+            return dict(repo='a/b', number=number, label=label, by={a: 'retire' for a in arms})
+        counts = pr03.comparison([item(1, 'clear', 'before'), item(1, 'uncertain', 'before'),
+                                  item(2, 'conflict', 'after'), item(3, 'conflict', 'before', 'after'),
+                                  item(4, 'clear')])
+        self.assertEqual(counts['removed'], dict(prs=1, labels={'clear': 1, 'uncertain': 1}))
+        self.assertEqual(counts['added'], dict(prs=1, labels={'conflict': 1}))
+        self.assertEqual(counts['shared'], dict(prs=1, labels={'conflict': 1}))
+
+    def test_pair_decision_stops_on_lost_conflicts(self):
+        def verdict(labels, extra=0):
+            return pr03.decision(dict(removed=dict(labels=labels), added=dict(labels={'clear': extra})))
+        self.assertEqual(verdict(dict(clear=4, conflict=1)), 'reconsider')
+        self.assertEqual(verdict(dict(clear=4, uncertain=1)), 'needs review')
+        self.assertEqual(verdict(dict(clear=4)), 'adopt')
+        self.assertEqual(verdict(dict(clear=1), 1), 'no demonstrated reduction')
+
     def test_bilingual_examples(self):
         seen = set()
         for lang, name, expected, result in task_cases.cases():

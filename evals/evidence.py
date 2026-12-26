@@ -405,3 +405,8 @@ if __name__ == '__main__':
             arm = result[version]
             print('preflight-03', lang, version, 'correct', arm['hits'].get('conflict', 0),
                   'of', arm['judged'], 'judged', 'below sample threshold' if not arm['measurable'] else '')
+    fourth = published_prs(fourth=True)
+    for version in ('before', 'after'):
+        arm = fourth['summary']['ja'][version]
+        print('preflight-04', 'ja', version, 'correct', arm['hits'].get('conflict', 0), 'of', arm['judged'], 'judged',
+              'below sample threshold' if not arm['measurable'] else '')

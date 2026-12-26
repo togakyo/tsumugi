@@ -1,4 +1,4 @@
-"""Offline scoring of preflight-03. PR bodies, prompts and rater notes stay in ignored storage."""
+"""Offline scoring of preflight-03 and preflight-04. PR bodies, prompts and rater notes stay in ignored storage."""
 from collections import Counter
 from hashlib import sha256
 import importlib.util
@@ -15,6 +15,7 @@ from tsumugi.insights import rule_lines
 
 RUN = ROOT / 'evals/results/preflight03'
 VERSIONS = dict(before='0ba3672', after='3451141')
+VERSIONS04 = dict(before='317d92b', after='48ea51c')
 LANGS = ('ja', 'en')
 LABELS = ('conflict', 'clear', 'uncertain')
 
@@ -24,7 +25,7 @@ def digest(value):
 
 
 def detector(revision):
-    if revision not in VERSIONS.values():
+    if revision not in (*VERSIONS.values(), *VERSIONS04.values()):
         raise ValueError('unknown revision')
     code = subprocess.run(['git', 'show', revision + ':src/tsumugi/preflight.py'], cwd=ROOT,
                           capture_output=True, check=True).stdout
@@ -123,41 +124,86 @@ def summarize(results):
     return summary
 
 
-def published():
-    data = json.loads((ROOT / 'docs/preflight-03-evidence.json').read_text())
+def published(*, fourth=False):
+    version = '04' if fourth else '03'
+    data = json.loads((ROOT / f'docs/preflight-{version}-evidence.json').read_text())
     sample = data['manifest']
     selected = {(r['repo'], r['number']): r['lang'] for r in sample if r['status'] == 'included'}
     results = data['results']
+    if fourth:
+        previous = {r['repo'].lower() for r in published()['manifest']}
+        for path in ('stale/sample-04.json', 'preflight/sample-02.json'):
+            previous.update(r['repo'].lower() for r in json.loads((ROOT / 'evals' / path).read_text())['repos'])
+        names = json.loads((ROOT / 'evals/preflight/preflight-01.json').read_text())['repos']
+        previous.update(name.replace('__', '/').lower() for name in names)
+        if max(Counter(r['repo'] for r in sample).values(), default=0) > 30:
+            raise ValueError('repository cap exceeded')
+        if any(r['repo'].lower() in previous or (r['status'] == 'included' and r['lang'] != 'ja') for r in sample):
+            raise ValueError('overlap or wrong language')
     if (len(sample) > 1000 or len({(r['repo'], r['number']) for r in sample}) != len(sample)
-            or any(sum(r['lang'] == lang for r in sample) > 500 for lang in LANGS)
-            or len({r['id'] for r in results}) != len(results) or data['versions'] != VERSIONS):
+            or (not fourth and any(sum(r['lang'] == lang for r in sample) > 500 for lang in LANGS))
+            or len({r['id'] for r in results}) != len(results) or data['versions'] != (VERSIONS04 if fourth else VERSIONS)):
         raise ValueError('invalid sample or versions')
     for r in results:
         if (selected.get((r['repo'], r['number'])) != r['lang'] or r['lang'] not in LANGS
                 or r['label'] not in LABELS or not set(r['by']) <= VERSIONS.keys()
                 or r['id'] != digest([r['repo'], r['number'], r['path'], r['line']])[:16]):
             raise ValueError('invalid result')
+    if fourth and data['comparison'] != comparison(results):
+        raise ValueError('incorrect paired counts')
     if data['summary'] != summarize(results):
         raise ValueError('summary does not match judgements')
     return data
 
 
-def load_rows():
-    return [r for path in sorted(RUN.glob('batch*.json')) for r in json.loads(path.read_text())]
+def comparison(results):
+    counts = {}
+    for arm, keys in [('removed', {'before'}), ('added', {'after'}), ('shared', {'before', 'after'})]:
+        rows = [r for r in results if set(r['by']) == keys]
+        counts[arm] = dict(labels=dict(Counter(r['label'] for r in rows)),
+                           prs=len({(r['repo'], r['number']) for r in rows}))
+    return counts
+
+
+def decision(counts):
+    removed = counts['removed']['labels']
+    if removed.get('conflict'):
+        return 'reconsider'
+    if removed.get('uncertain'):
+        return 'needs review'
+    if removed.get('clear', 0) > counts['added']['labels'].get('clear', 0):
+        return 'adopt'
+    return 'no demonstrated reduction'
+
+
+def load_rows(run=RUN):
+    return [r for path in sorted(run.glob('batch*.json')) for r in json.loads(path.read_text())]
 
 
 if __name__ == '__main__':
-    rows = load_rows()
-    chosen, blind = prepare(rows, {k: detector(v) for k, v in VERSIONS.items()})
-    sheet = RUN / 'blind/sheet.json'
-    if sys.argv[1:] == ['sheet']:
+    args = sys.argv[1:]
+    fourth = args[:1] == ['--04']
+    run = RUN.with_name('preflight04') if fourth else RUN
+    versions = VERSIONS04 if fourth else VERSIONS
+    rows = load_rows(run)
+    if fourth:
+        args = args[1:]
+        for row in rows:
+            if row['lang'] != 'ja':
+                row['lang'] = 'other'
+    chosen, blind = prepare(rows, {k: detector(v) for k, v in versions.items()})
+    sheet = run / 'blind/sheet.json'
+    if args == ['sheet']:
         with sheet.open('x') as out:
             json.dump(blind, out, ensure_ascii=False, indent=2)
         print(len(blind), 'pairs')
-    elif sys.argv[1:] == ['report']:
+    elif args == ['report']:
         if blind != json.loads(sheet.read_text()):
             raise ValueError('sheet changed')
-        labels = json.loads((RUN/'blind/labels.json').read_text())
-        print(json.dumps(report(rows, chosen, labels), indent=2))
+        labels = json.loads((run/'blind/labels.json').read_text())
+        data = report(rows, chosen, labels)
+        if fourth:
+            data.update(versions=versions, comparison=comparison(data['results']))
+        print(json.dumps(data, indent=2))
     else:
         sys.exit('expected sheet or report')
