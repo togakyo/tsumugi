@@ -6,7 +6,7 @@ Claude Code、Codex、ほかの Agent と保守者が共有する入口です。
 
 | 項目 | 内容 |
 |---|---|
-| ブランチ | `fix/verification-evidence`（`main` の `9e80866` から分岐）。未プッシュ。前のブランチは PR #1 で `main` に統合済み |
+| ブランチ | `fix/verification-evidence`（`main` の `9e80866` から分岐）。PR のレビュー待ち。状態は `gh pr view` で確認。前のブランチは PR #1 で `main` に統合済み |
 | 担当 | なし。作業を始める Agent がここに名前と対象を書き、終えたら「なし」に戻す |
 | 直前に終えたこと | ① 引数なしの `tsumugi` を入口にした（割合の表示 → 設定 → 確認 → 適用） ② 選んだエージェントに届く場所へ書く ③ 何も出ない理由を示す ④ `tsumugi uninstall` ⑤ 表示を OS の言語に合わせる ⑥ 検証の判定の修正 |
 | 検証 | `tests/test_home.py`、`tests/test_verification_evidence.py` |
