@@ -57,6 +57,37 @@ def ingest_inbox(store: Store, keep_days: int = 7) -> dict[str, int]:
     return stats
 
 
+def waiting(store: Store, repo: Path | str, now: float | None = None) -> dict[str, Any] | None:
+    """Captured hook events of a project that nothing has imported yet. Read-only, counts and times only.
+
+    Views of saved data do not import. When the daemon is stopped they would otherwise present old work as
+    the latest. None while the oldest one is recent enough for a running daemon to pick up."""
+    now = time.time() if now is None else now
+    interval = float(load_config(None)["daemon"].get("ingest_interval_sec", 120))
+    repo, times = str(repo), []
+    for path in sorted(paths.inbox_dir().glob("*.jsonl")):
+        try:
+            offset = int(store.get_meta(f"offset:{path.name}", "0") or 0)
+            size = path.stat().st_size
+            if size == offset:
+                continue
+            with open(path, "rb") as fh:
+                fh.seek(offset if size > offset else 0)
+                chunk = fh.read()
+        except OSError:
+            continue  # tidied by the daemon meanwhile
+        for line in chunk[: chunk.rfind(b"\n") + 1].splitlines():
+            try:
+                ev = json.loads(line)
+                if isinstance(ev, dict) and ev.get("repo") == repo:
+                    times.append(float(ev.get("ts") or path.stat().st_mtime))
+            except (ValueError, TypeError, OSError):
+                continue
+    if not times or now - min(times) < max(600, 2 * interval):
+        return None
+    return dict(events=len(times), latest=max(times))
+
+
 def ingest_transcripts(store: Store, since_ts: float = 0.0) -> int:
     """Parse transcripts referenced by stop/compact events for assistant replies."""
     rows = store.conn.execute(

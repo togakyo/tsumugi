@@ -71,7 +71,7 @@ DEFAULTS: dict[str, Any] = {
         ],
         "ignore_commands": [
             "ls", "cat", "cd", "pwd", "echo", "grep", "rg", "find", "head", "tail", "wc", "which",
-            "sed -n", "git status", "git diff", "git log", "git show", "git branch", "tree",
+            "sed -n", "git status", "git diff", "git log", "git show", "git branch", "tree", "sleep",
         ],
     },
     "outputs": {

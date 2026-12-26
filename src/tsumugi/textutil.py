@@ -133,6 +133,19 @@ def medoid(texts: Sequence[str], members: Iterable[int]) -> int:
     return max(members, key=lambda i: sum(jaccard(sigs[i], sigs[j]) for j in members if j != i))
 
 
+# Messages the client sends in the user's place: background task results, other agents, reminders, open files.
+_MACHINE = re.compile(r"\s*<(task-notification|agent-message|system-reminder|ide_[a-z_]+)(?:\s[^>]*)?>"
+                      r".*?(?:</\1>|…\[\+\d+ chars\]\Z)\s*", re.S)  # storage may have cut the closing tag
+
+
+def typed_text(text: str) -> str:
+    """What the person typed, without the client messages in front of it ('' when there is nothing else)."""
+    text = text or ""
+    while m := _MACHINE.match(text):
+        text = text[m.end():]
+    return text
+
+
 def sentences(text: str) -> list[str]:
     parts = re.split(r"(?<=[。！？!?])|\n+|(?<=\.)\s+", text or "")
     return [p.strip() for p in parts if p and p.strip()]
@@ -231,8 +244,8 @@ def paths_from_tool_input(tool_input: str) -> list[str]:
 _ASSIGN = r"""[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\$\([^()]*\)|`[^`]*`|[^\s;&|])*"""
 _LEADING_ASSIGN = re.compile(r"^\s*(?:" + _ASSIGN + r"\s+)+")
 # Steps that only set up the real command: "cd <project> &&", "date +%T;", "pwd;", "set -e;", "LOG=… &&"
-_LEADING_SETUP = re.compile(r"""^\s*(?:cd\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+)|date(?:\s+[^\s;&|]+)*|mkdir\s+-p(?:\s+[^\s;&|]+)+|pwd|true|set\s+-[A-Za-z]+(?:[ \t]+pipefail)?|"""
-                            r"(?:" + _ASSIGN + r"\s*)+)[ \t]*(?:&&|;|\n)\s*")
+_LEADING_SETUP = re.compile(r"""^\s*(?:cd\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+)|date(?:\s+[^\s;&|]+)*|mkdir\s+-p(?:\s+[^\s;&|]+)+|pwd|true|sleep\s+[\d.]+[smh]?|done|fi|set\s+-[A-Za-z]+(?:[ \t]+pipefail)?|"""
+                            r"(?:export\s+)?(?:" + _ASSIGN + r"\s*)+)[ \t]*(?:&&|;|\n)\s*")
 # Loops and conditions: what counts is the first command of the body
 _COMPOUND = re.compile(r"^\s*(?:(?:for|while|until|select)\b.*?(?:;|\n)\s*do|if\b.*?(?:;|\n)\s*then)\s+(.*)$", re.S)
 # Commands that only wrap the real one
@@ -311,6 +324,14 @@ def is_inline_script(command: str) -> bool:
     return bool(_INLINE_SCRIPT.match(shell_head(command, 2)))
 
 
+def without_setup(command: str) -> str:
+    """Drop leading steps such as "cd <project> &&", so a shortened command still shows what ran."""
+    command = (command or "").strip()
+    while (m := _LEADING_SETUP.match(command)) and command[m.end():].strip():
+        command = command[m.end():]
+    return command
+
+
 def _shell_tokens(command: str, keep_assignments: bool = False) -> list[str]:
     """The words of the command that does the work: without leading setup steps (cd …, date,
     mkdir -p, set -e), wrappers (timeout 60, nohup), redirections and what follows a pipe or
@@ -318,9 +339,8 @@ def _shell_tokens(command: str, keep_assignments: bool = False) -> list[str]:
     command = (command or "").strip()
     # An agent started in a parent folder prefixes most commands with "cd <project> &&"
     while True:
-        if (m := _LEADING_SETUP.match(command)) and command[m.end():].strip():
-            command = command[m.end():]
-        elif m := _COMPOUND.match(command):
+        command = without_setup(command)
+        if m := _COMPOUND.match(command):
             command = m.group(1)
         else:
             break
@@ -354,7 +374,7 @@ def _shell_tokens(command: str, keep_assignments: bool = False) -> list[str]:
                 tokens.pop(0)
         elif name == "nice" and tokens[:1] == ["-n"]:
             del tokens[:2]
-    if not tokens:
+    if not tokens or tokens in (["done"], ["fi"]):  # a loop that only waited
         return []
     tokens[0] = tokens[0].rsplit("/", 1)[-1]
     return tokens

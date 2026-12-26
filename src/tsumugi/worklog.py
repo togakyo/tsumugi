@@ -50,13 +50,15 @@ def _inside(path: str) -> bool:
 
 def recent(store, repo: Path, cfg: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     from .evaluate import sessions as agents_of
+    from .ingest import waiting
     from .signals import _legacy_start, build_sessions
-    from .textutil import followup_kind, is_verification, shell_head, short
+    from .textutil import followup_kind, is_verification, shell_head, short, without_setup
 
     now = time.time() if now is None else now
     redactor = Redactor(cfg)
 
     def clean(command: str) -> str:
+        command = without_setup(command)
         text = redactor.redact(command.splitlines()[0] if command.strip() else "")[0]
         return short(re.sub(r"https?://\S+", "[URL]", text, flags=re.I), 80)
 
@@ -66,6 +68,8 @@ def recent(store, repo: Path, cfg: dict[str, Any], now: float | None = None) -> 
             if not sid.startswith("anon:") and not found.get(sid, {}).get("review") and (s.prompts or s.edits or s.commands)}
     day = Counter(found[sid]["agent"] or "unknown" for sid in work if sid in found and found[sid]["last"] >= now - DAY)
     result: dict[str, Any] = dict(days=WINDOW // DAY, session=None, today=dict(sorted(day.items(), key=lambda x: (-x[1], x[0]))))
+    if missing := waiting(store, repo, now):
+        result["waiting"] = missing
     if not work:
         return result
     last = lambda sid: max([t for seq in (work[sid].prompts, work[sid].edits) for t, *_ in seq] +
@@ -113,9 +117,16 @@ def _names(items, cfg, more: int) -> str:
     return text + (local(cfg, " ほか {0} 件", " and {0} more").format(more) if more else "")
 
 
+def waiting_text(missing: dict[str, Any], cfg=None) -> str:
+    """Mirrored in app.js (waitingText)."""
+    return local(cfg, "⚠ 未取り込みの記録が {0} 件あります（最新 {1}）。以下は古い可能性があります。`tsumugi ingest` で取り込めます。",
+                 "⚠ {0} captured event(s) not imported yet (latest {1}). What follows may be out of date. Run `tsumugi ingest`.").format(
+        missing["events"], _when(missing["latest"], cfg))
+
+
 def lines(work: dict[str, Any], cfg=None) -> list[str]:
     """Markdown bullets for the handoff. Mirrored in app.js (recentWorkLines)."""
-    out = []
+    out = ["- " + waiting_text(work["waiting"], cfg)] if work.get("waiting") else []
     s = work.get("session")
     if s:
         span = _when(s["start"], cfg) + local(cfg, "〜", "–") + (time.strftime("%H:%M", time.localtime(s["end"]))

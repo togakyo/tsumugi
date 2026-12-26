@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 from .agentlogs import EVENT_SOURCE
+from .ingest import waiting
 from . import blocks, decisions, evaluate, paths, hooks, insights, today as daily
 from .config import load_config
 from .lifecycle import state_for, history
@@ -96,6 +97,8 @@ def diagnose(o):
         return '要確認', '収集設定に警告があります。tsumugi doctor で確認してください。'
     if not o['registered']:
         return '未登録', 'tsumugi setup で収集先を設定してください。'
+    if o.get('waiting') and time.time() - (o['last_prompt'] or 0) > 7 * 86400:
+        return '要確認', '未取り込みの記録があります。tsumugi ingest で取り込んでください。'
     if not o['last_prompt']:
         return '未確認', '入力の受信実績がありません。tsumugi doctor --self-test で収集経路を確認できます。'
     if time.time() - o['last_prompt'] > 7 * 86400:
@@ -221,7 +224,8 @@ class ReadService:
         now = time.time() if now is None else now
         if recurrence is None:
             recurrence = measure(store, self.repo, cfg, now)
-        return daily.build(rows, daily.activity(store, self.repo, cfg, now), recurrence, audit)
+        return daily.build(rows, daily.activity(store, self.repo, cfg, now), recurrence, audit,
+                           waiting=waiting(store, self.repo, now))
 
     def agents(self, days=None):
         """Tendencies by agent over the analysis window (counts only)."""
@@ -267,7 +271,7 @@ class ReadService:
                     pending=sum(r['review_status']=='pending' and not r['vetoed'] and not r['snoozed_until'] for r in rows),
                     accepted=sum(r['review_status']=='accepted' and not r['vetoed'] for r in rows),
                     blocked=sum(bool(r['policy_issue'] or r['vetoed']) for r in rows),
-                    incomplete=incomplete, hooks=[dict(path=p, installed=i, note=n) for p,i,n in hooks.status(self.repo)])
+                    incomplete=incomplete, waiting=waiting(store, self.repo), hooks=[dict(path=p, installed=i, note=n) for p,i,n in hooks.status(self.repo)])
         overview['health'], overview['advice'] = diagnose(overview)
         overview['handoff_auto'] = store.get_meta('handoff-auto:' + repo) == 'on'
         return overview

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from . import paths
+from .textutil import typed_text
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS events(
@@ -63,6 +64,7 @@ class Store:
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(_SCHEMA)
         self._migrate_proposals()
+        self._migrate_notices()
         self.conn.commit()
 
     def _migrate_proposals(self) -> None:
@@ -80,6 +82,22 @@ class Store:
                 self.conn.execute("DROP TABLE proposals_legacy")
             if "revision" not in {r[1] for r in self.conn.execute("PRAGMA table_info(proposals)")}:
                 self.conn.execute("ALTER TABLE proposals ADD COLUMN revision TEXT NOT NULL DEFAULT ''")
+            self.conn.commit()
+        except Exception:
+            self.conn.rollback()
+            raise
+
+    def _migrate_notices(self) -> None:
+        """Once: client messages that hooks delivered as prompts. The text and the dedupe key stay."""
+        if self.get_meta("notices-v1"):
+            return
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            rows = self.conn.execute("SELECT id, text FROM events WHERE event='prompt' AND source='hook' "
+                                     "AND ltrim(text) LIKE '<%'").fetchall()
+            self.conn.executemany("UPDATE events SET event='notice' WHERE id=?",
+                                  [(row["id"],) for row in rows if not typed_text(row["text"]).strip()])
+            self.conn.execute("INSERT OR REPLACE INTO meta(key,value) VALUES ('notices-v1','done')")
             self.conn.commit()
         except Exception:
             self.conn.rollback()
@@ -110,6 +128,13 @@ class Store:
                 row = [ev.get(col, "") for col in _EVENT_COLUMNS]
                 row[_EVENT_COLUMNS.index("extra")] = json.dumps(ev.get("extra") or {}, ensure_ascii=False)
                 row[_EVENT_COLUMNS.index("ts")] = float(ev.get("ts") or time.time())
+                if ev.get("event") == "prompt" and ev.get("source") == "hook" and ev.get("text"):
+                    # Hooks report client messages as prompts too. They are not the person's words.
+                    typed = typed_text(ev["text"])
+                    if typed.strip():
+                        row[_EVENT_COLUMNS.index("text")] = typed
+                    else:
+                        row[_EVENT_COLUMNS.index("event")] = "notice"
                 try:
                     cur.execute(
                         f"INSERT INTO events(dedupe,{','.join(_EVENT_COLUMNS)}) VALUES (?{',?' * len(_EVENT_COLUMNS)})",

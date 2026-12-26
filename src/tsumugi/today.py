@@ -73,7 +73,7 @@ def _cleanup(audit: dict[str, Any] | None) -> dict[str, Any] | None:
                 stale=stale, savings=audit["savings"])
 
 
-def build(rows, activity: dict[str, Any], recurrence, audit, limit: int = LIMIT) -> dict[str, Any]:
+def build(rows, activity: dict[str, Any], recurrence, audit, limit: int = LIMIT, waiting=None) -> dict[str, Any]:
     """rows must already be in priority order (service.priority_key)."""
     proposals = [_proposal(r) for r in rows if r["priority"] in OPEN and r["session_count"]]
     upkeep = [_revise(i) for i in sorted(recurrence, key=lambda i: -i["ts"]) if i["verdict"] == "not_improving"]
@@ -83,7 +83,7 @@ def build(rows, activity: dict[str, Any], recurrence, audit, limit: int = LIMIT)
     measured = [i for i in recurrence if "before" in i]
     improving = sorted((i for i in measured if i["verdict"] == "improving"), key=lambda i: -i["ts"])
     status = audit.get('name_check', {}).get('status', 'complete') if audit is not None else 'partial'
-    return dict(audit_pending=int(status == 'pending'), audit_partial=int(status == 'partial'),
+    return dict(waiting=waiting, audit_pending=int(status == 'pending'), audit_partial=int(status == 'partial'),
                 days=activity["days"], activity=activity, actions=ordered[:limit], more=max(0, len(ordered) - limit),
                 results=improving[:RESULTS], deployed=len(recurrence), measured=len(measured), improving=len(improving))
 
@@ -111,7 +111,9 @@ def merge(entries, limit: int = HOME_LIMIT) -> dict[str, Any]:
                 total[side][k] += a[side][k]
         results += [dict(r, project=key, name=name) for r in today["results"]]
     more = len(pool) - min(limit, len(pool)) + sum(t["more"] for _, _, t in entries)
-    return dict(audit_pending=sum(t.get('audit_pending', 0) for _, _, t in entries),
+    missing = [t['waiting'] for _, _, t in entries if t.get('waiting')]
+    waiting = dict(events=sum(w['events'] for w in missing), latest=max(w['latest'] for w in missing)) if missing else None
+    return dict(waiting=waiting, audit_pending=sum(t.get('audit_pending', 0) for _, _, t in entries),
                 audit_partial=sum(t.get('audit_partial', 0) for _, _, t in entries),
                 days=total["days"], activity=total, actions=[x[3] for x in pool[:limit]], more=more,
                 results=sorted(results, key=lambda r: -r["ts"])[:RESULTS],
@@ -158,6 +160,9 @@ def describe(today: dict[str, Any], cfg=None) -> list[str]:
                  _rate(c["verified"], c["edited"], cfg), _rate(p["verified"], p["edited"], cfg)),
              local(cfg, "  ツール失敗率 {0} · その前の7日間 {1}", "  Tool failure rate {0} · previous 7 days: {1}").format(
                  _rate(c["failures"], c["calls"], cfg), _rate(p["failures"], p["calls"], cfg))]
+    if today.get('waiting'):
+        from .worklog import waiting_text
+        lines.insert(1, "  " + waiting_text(today['waiting'], cfg))
     if today.get('audit_partial'):
         lines.append(local(cfg, '⚠ 監査は一部未完了です。tsumugi audit で詳細を確認してください。',
                            '⚠ Audit incomplete. Run tsumugi audit for details.'))

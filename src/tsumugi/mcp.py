@@ -182,6 +182,10 @@ TOOLS: dict[str, tuple[str, str, Callable[..., dict[str, Any]]]] = {
 }
 
 
+# Built from saved events. get_handoff says it in its summary, next to the last session.
+FROM_RECORDS = {"get_project_context", "get_verification_status", "get_common_mistakes"}
+
+
 def _tool_list() -> list[dict[str, Any]]:
     from .preflight import MAX_TASK
     task_schema = dict(SCHEMA, required=['task'], properties=dict(SCHEMA['properties'],
@@ -193,6 +197,7 @@ def _tool_list() -> list[dict[str, Any]]:
 
 
 def call(name: str, arguments: dict[str, Any], start: Path) -> dict[str, Any]:
+    from .ingest import waiting
     from .service import ReadService
     extra = {}
     if name == 'check_task_conflicts':
@@ -206,7 +211,12 @@ def call(name: str, arguments: dict[str, Any], start: Path) -> dict[str, Any]:
         raise ToolError("Only an optional project name (string) is accepted.")
     service = ReadService(resolve(arguments.get("project"), start))
     with service.snapshot() as (store, cfg):
-        return TOOLS[name][2](service, store, cfg, **extra)
+        data = TOOLS[name][2](service, store, cfg, **extra)
+        if name in FROM_RECORDS and (missing := waiting(store, service.repo)):
+            data["not_imported"] = dict(missing, note=local(
+                cfg, "未取り込みの記録があり、この結果は古い可能性があります。利用者に tsumugi ingest の実行を依頼してください。",
+                "Captured events are not imported yet, so this result may be out of date. Ask the user to run tsumugi ingest."))
+        return data
 
 
 def _error(mid: Any, code: int, message: str, data: Any = None) -> dict[str, Any]:

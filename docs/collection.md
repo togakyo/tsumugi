@@ -48,6 +48,8 @@ Claude Code hooks are captured in tsumugi's format too (PascalCase event names, 
 - For hook proposals aimed at Claude Code, set `[outputs] hook_style = "claude-code"` (or `"both"`) in `.tsumugi/config.toml`. Drafts go to `.tsumugi/out/run-*/.claude/hooks/tsumugi-<slug>.hook.md`: a JSON fragment to merge into `.claude/settings.json` by hand, with steps. tsumugi never rewrites the settings file.
 - When the repository is under your home directory, masking turns file paths into `~/…` before saving. Scope inference (`applyTo`) from edit history converts these back to relative paths.
 
+- Claude Code also passes its own messages, such as background task results (`<task-notification>`), to hooks as prompts. tsumugi saves them as `notice` and leaves them out of prompt counts, corrections and repeated requests. Those saved as prompts by earlier versions are reclassified once, the first time the new version runs. Their text is unchanged.
+
 ## Sessions started in a parent folder, and Codex
 
 If you open a folder containing several projects in VS Code and start an agent there, its working directory is that parent folder. Claude Code reads `.claude/settings*.json` only from the folder it started in, so the project's collection hooks do not run. tsumugi does not support Codex hooks. Both kinds of work can be imported from the agents' own session logs.
