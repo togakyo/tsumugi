@@ -41,17 +41,32 @@ def _literal(name, line):
     return re.search(r'(?<![A-Za-z0-9_-])' + re.escape(name.removesuffix("'s")) + r'(?![A-Za-z0-9_-])', line, re.I)
 
 
-def _names(subject, line):
-    """Whether a retired object and the rule share a code name: code-shaped, in Katakana, or quoted alone in the rule.
-    Ordinary words are not enough. In preflight-02 none of 23 commits warned about this way was a real conflict."""
-    quoted = {q.lower() for q in re.findall(r'`([A-Za-z][\w-]*)(?:\(\))?`', line)}
+def _name_reason(subject, line):
+    """A shared Katakana noun needs evidence that the instruction actually names it."""
     for token in subject.split():
         token = token.strip('.').removesuffix("'s")
         if not _words(token):
             continue
-        if re.search(r'[a-z][A-Z]|\w[_/.\-]\w|[ァ-ヴ]', token) and _literal(token, line) or token.lower() in quoted:
-            return True
-    return False
+        if re.fullmatch(r'[ァ-ヴー]+', token):
+            name = re.escape(token)
+            if re.search(r'`' + name + r'`|「' + name + r'」', line):
+                return 'quoted'
+            if re.search(r'(?<![一-龯々ァ-ヴーA-Za-z0-9_])' + name +
+                         r'\s*を\s*(?:使う|使い|使って|使用|利用|呼び出|採用)', line):
+                return 'object'
+        elif re.search(r'[a-z][A-Z]|\w[_/.\-]\w', token) and _literal(token, line):
+            return 'identifier'
+        elif re.fullmatch(r'[A-Za-z][\w-]*', token) and re.search(r'`' + re.escape(token) + r'(?:\(\))?`', line, re.I):
+            return 'quoted'
+    return None
+
+
+REASONS = {
+    'quoted': ('規則で引用された名前と一致', 'Matches a name quoted in the rule'),
+    'object': ('規則が使用を指示する対象と一致', 'Matches the object the rule says to use'),
+    'identifier': ('コード名またはパスと一致', 'Matches a code name or path'),
+    'required': ('必須条件に関する語と一致', 'Matches terms in a requirement'),
+}
 
 
 # An adjective in "read the optional field" does not relax a requirement.
@@ -87,6 +102,7 @@ def _changes(task, *, exact=False):
         if re.search(r"\b(?:do not|don't|never|avoid|without)\b|しない|せず|禁止", clause, re.I):
             continue
         if exact:
+            clause = re.sub(r'「([ァ-ヴー]+)」', r'\1', clause)
             # Keep a separate, affirmative change in the same sentence visible.
             clause = re.sub(r"\b(?:does not|did not|doesn['’]t|didn['’]t|don’t|must not|will not|won['’]t)\s+"
                             r"(?:remove|drop|retire|delete|replace|deprecate|get rid of|stop using|make)\b",
@@ -103,7 +119,7 @@ def _changes(task, *, exact=False):
             yield 'retire', match[1]
 
 
-def conflicts(task, text, exact=False):
+def conflicts(task, text, exact=False, *, explain=False):
     """Report line references, never echo task or rule text. With exact, as in the CLI and the MCP server, a retired
     object must share a code name with the rule. The published replays use the broad match, so it stays the default."""
     if not isinstance(task, str) or not task.strip() or len(task) > MAX_TASK:
@@ -118,8 +134,11 @@ def conflicts(task, text, exact=False):
                 continue
             subject = subject.rstrip('.')
             if exact and kind == 'retire':
-                if _names(subject, line):
+                reason = _name_reason(subject, line)
+                if reason:
                     hits.append(dict(line=number, change=kind))
+                    if explain:
+                        hits[-1]['reason'] = reason
                     break
                 continue
             # A concrete identifier cannot be matched by a shared suffix alone.
@@ -149,6 +168,10 @@ def conflicts(task, text, exact=False):
                     'factory' in overlap and re.search(r'\b(?:the )?factory must\b', line, re.I)):
                 hits.append(dict(line=number, change=kind))
                 break
+    if explain:
+        for hit in hits:
+            if hit['change'] == 'optional':
+                hit['reason'] = 'required'
     return hits
 
 
@@ -161,10 +184,10 @@ def advice(cfg=None):
         'Keep unrelated constraints and safety requirements. Ask first if intent is unclear.')
 
 
-def check(repo, task, cfg=None):
+def check(repo, task, cfg=None, *, explain=False):
     from .audit import collect
     if not isinstance(task, str) or not task.strip() or len(task) > MAX_TASK:
         raise ValueError('Expected 1–4096 characters of task text')
     hits = [dict(path=f['path'], **hit) for f in collect(repo) if f['kind'] == 'rules'
-            for hit in conflicts(task, f['text'], exact=True)]
+            for hit in conflicts(task, f['text'], exact=True, explain=explain)]
     return dict(conflicts=hits, advice=advice(cfg) if hits else None)

@@ -789,9 +789,9 @@ def cmd_effects(args):
 
 
 def cmd_preflight(args: argparse.Namespace) -> int:
-    from .preflight import check, MAX_TASK
+    from .preflight import check, MAX_TASK, REASONS
     task = args.task if args.task is not None else sys.stdin.read(MAX_TASK + 1)
-    result = check(_repo(args), task)
+    result = check(_repo(args), task, explain=args.explain)
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     elif result["conflicts"]:
@@ -799,6 +799,8 @@ def cmd_preflight(args: argparse.Namespace) -> int:
         for hit in result["conflicts"]:
             reason = (tr("削除・置換", "Removal or replacement") if hit['change'] == 'retire'
                       else tr("必須から任意への変更", "Requirement made optional"))
+            if args.explain:
+                reason += " · " + tr(*REASONS[hit['reason']])
             print(f"  {hit['path']}:{hit['line']} · {reason}")
     else:
         print(tr("明示的な削除・置換・任意化に対する矛盾候補はありません。",
@@ -1178,6 +1180,7 @@ def build_parser() -> argparse.ArgumentParser:
     group.add_argument("--task", help=tr("作業内容", "Task description"))
     group.add_argument("--stdin", action="store_true", help=tr("標準入力から作業内容を読む", "Read task from stdin"))
     p.add_argument("--json", action="store_true")
+    p.add_argument("--explain", action="store_true", help=tr("本文を表示せず照合理由を示す", "Explain matches without showing task or rule text"))
     p = add("audit", cmd_audit, tr('既存の指示・スキルの重複・矛盾・古い参照・長さを点検（変更はしない）',
                                     'Check existing rules and skills for duplicates, contradictions, stale references and length (read-only)'))
     p.add_argument("--json", action="store_true")
