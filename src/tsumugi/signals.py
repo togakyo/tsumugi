@@ -32,6 +32,7 @@ from .textutil import (
     is_make_preview,
     is_vague_request,
     is_verification,
+    find_check,
     shell_head,
     shingles,
     short,
@@ -44,6 +45,9 @@ SHELL_TOOL = re.compile(r"(bash|shell|terminal|powershell|command|exec|run_in|ru
 RISKY_HEADS = re.compile(
     r"^(git push|git reset|git clean|rm|sudo|curl|wget|scp|ssh|docker|kubectl|npm publish|gh pr merge|gh release|dd|chmod|chown|mv)\b"
 )
+
+
+RECENT_CHECKS = 7 * 86400  # before the newest record
 
 
 @dataclass
@@ -80,6 +84,8 @@ class Session:
     failures: list[dict[str, Any]] = field(default_factory=list)
     permissions: list[dict[str, Any]] = field(default_factory=list)
     compacts: int = 0
+    repo: str = ""
+    background: set[tuple[float, str]] = field(default_factory=set)  # started, result not recorded
 
 
 _BUILD_LIKE = re.compile(r"(--build|\bmake\b(?!\s+(test|check))|\bninja\b|\bbuild\b)")
@@ -140,13 +146,57 @@ def _legacy_start(ev: dict[str, Any]) -> bool:
             and not re.search(r'"exit_code"\s*:\s*-?\d+', result))
 
 
+_BACKGROUND = re.compile(r'"run_in_background":\s*true|"backgroundTaskId":\s*"|\ACommand running in background')
+_EDITED = re.compile(r"\A(?:File created successfully at: |The file )(\S+)")
+
+
+def _result_path(ev: dict[str, Any]) -> list[str]:
+    """Older records cut the tool input before the file name. Some results repeat it."""
+    m = _EDITED.match(ev.get("tool_result") or "")
+    return [m[1]] if m and "/" in m[1] else []
+
+
+def checks(sess: Session, patterns: list[str]) -> list[tuple[float, str, str, str]]:
+    """Builds and tests of a session: (time, step, passed | failed | unknown, folder of a preceding cd)."""
+    out = []
+    for ts, cmd, ok in sess.commands:
+        if found := find_check(cmd, ok, patterns, (ts, cmd) in sess.background):
+            out.append((ts, *found))
+    return out
+
+
+def verified_after_edit(sess: Session, patterns: list[str]) -> bool:
+    """A build or test ran after the last edit and is not known to have failed."""
+    last_edit = max((ts for ts, _ in sess.edits), default=0.0)
+    return any(ts >= last_edit and outcome != "failed" for ts, _, outcome, _ in checks(sess, patterns))
+
+
+def passed_checks(sessions: dict[str, Session], patterns: list[str]) -> dict[str, tuple[int, float]]:
+    """Commands that are safe to repeat: how often each passed and when last. A check that ran in a subfolder keeps
+    its cd; one from outside the project is left out."""
+    used: dict[str, tuple[int, float]] = {}
+    for sess in sessions.values():
+        for ts, step, outcome, folder in checks(sess, patterns):
+            example = command_example(step) if outcome == "passed" else ""
+            if not example:
+                continue
+            if folder and folder not in (".", "./") and folder.rstrip("/") not in _repo_prefixes(sess.repo):
+                folder = _rel(folder.rstrip("/"), sess.repo).removeprefix("./")
+                if _outside_repo(folder) or not re.fullmatch(r"[A-Za-z0-9_./+-]{1,80}", folder):
+                    continue
+                example = f"cd {folder} && {example}"
+            count, last = used.get(example, (0, 0.0))
+            used[example] = (count + 1, max(last, ts))
+    return used
+
+
 def build_sessions(events: list[dict[str, Any]]) -> dict[str, Session]:
     sessions: dict[str, Session] = {}
     for ev in events:
         if _legacy_start(ev):
             continue
         sid = ev.get("session_id") or f"anon:{ev.get('cwd', '')}:{int(float(ev.get('ts', 0)) // 3600)}"
-        sess = sessions.setdefault(sid, Session(id=sid))
+        sess = sessions.setdefault(sid, Session(id=sid, repo=ev.get("repo") or ""))
         ts = float(ev.get("ts") or 0)
         kind = ev.get("event")
         if kind == "prompt" and ev.get("text"):
@@ -165,9 +215,11 @@ def build_sessions(events: list[dict[str, Any]]) -> dict[str, Session]:
                 cmd = command_from_tool_input(ev.get("tool_input", ""))
                 if cmd:
                     sess.commands.append((ts, cmd, not failed))
+                    if _BACKGROUND.search(ev.get("tool_input") or "") or _BACKGROUND.search(ev.get("tool_result") or ""):
+                        sess.background.add((ts, cmd))
             elif EDIT_TOOL.search(tool) and not failed:
                 sess.edit_count += 1
-                for p in paths_from_tool_input(ev.get("tool_input", "")) or [""]:
+                for p in paths_from_tool_input(ev.get("tool_input", "")) or _result_path(ev) or [""]:
                     sess.edits.append((ts, _rel(p, ev.get("repo", ""))))
         if is_failure(ev):
             cmd = command_from_tool_input(ev.get("tool_input", "")) if _is_shell(ev) else ""
@@ -462,17 +514,16 @@ def verification_gap_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
     edited = [s for s in sessions.values() if s.edit_count > 0]
     gaps = []
     for sess in edited:
-        last_edit = max((ts for ts, _ in sess.edits), default=0.0)
-        verified_after = any(ok and ts >= last_edit and is_verification(cmd, verify) for ts, cmd, ok in sess.commands)
-        if not verified_after:
+        if not verified_after_edit(sess, verify):
             gaps.append(sess)
     if len(gaps) < int(cfg["analysis"]["min_sessions"]):
         return []
-    used: Counter[str] = Counter()
-    for sess in sessions.values():
-        for _, cmd, ok in sess.commands:
-            if ok and is_verification(cmd, verify) and (example := command_example(cmd)):
-                used[example] += 1
+    # Prefer what the project runs now. A command from an abandoned workflow only stands in, marked for review.
+    used = passed_checks(sessions, verify)
+    newest = max(ts for s in sessions.values() for seq in (s.prompts, s.edits, s.commands) for ts, *_ in seq)
+    current = {c: v for c, v in used.items() if v[1] >= newest - RECENT_CHECKS}
+    stale = {"verify_stale": True} if used and not current else {}
+    suggested = sorted(current or used, key=lambda c: (-used[c][0], -used[c][1], c))[:3]
     return [Signal(
         id=stable_id("verification-gap", prefix="s-"),
         kind="verification_gap",
@@ -494,7 +545,7 @@ def verification_gap_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
         targets=[],
         dimensions=["verification"],
         strength=len(gaps) * 1.3,
-        data={"edited_sessions": len(edited), "gap_sessions": len(gaps), "verify_commands": order_build_first([c for c, _ in used.most_common(3)])},
+        data={"edited_sessions": len(edited), "gap_sessions": len(gaps), "verify_commands": order_build_first(suggested), **stale},
     )]
 
 

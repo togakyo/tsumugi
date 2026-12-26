@@ -60,6 +60,8 @@ def _priority(row, signals, evidence, recent=frozenset()):
         level, reason = '要検討', '記録のあるエージェントは出力先を読まない'
     elif evaluate.flagged(row, 'recent'):
         level, reason = '要検討', '最近のセッションでは発生していない'
+    elif any((s.get('data') or {}).get('verify_stale') for s in matched):
+        level, reason = '要検討', '勧めるコマンドが最近使われていない'
     elif row['matches']:
         level, reason = '要検討', '既存ルールと照合し、適用範囲を確認'
     elif row['existing']:

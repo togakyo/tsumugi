@@ -5,8 +5,8 @@ import time
 
 from .inventory import read_frontmatter
 from .policy import safe_target
-from .signals import build_sessions
-from .textutil import norm, is_verification
+from .signals import build_sessions, verified_after_edit
+from .textutil import norm
 
 
 def rule_lines(text, *, max_length=500):
@@ -87,9 +87,7 @@ def _rates(events, patterns):
     for session in sessions.values():
         if session.edits:
             edited += 1
-            last = session.edits[-1][0]
-            verified += any(ok and ts >= last and is_verification(cmd, patterns)
-                            for ts, cmd, ok in session.commands)
+            verified += verified_after_edit(session, patterns)
     tools = [e for e in events if e['event'] in ('tool_post', 'tool_fail')]
     from .normalize import is_failure
     return dict(edited=edited, verified=verified, calls=len(tools), failures=sum(map(is_failure, tools)))

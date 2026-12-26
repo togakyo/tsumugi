@@ -100,6 +100,7 @@ const translations = {
   "複数のセッションで繰り返し発生し、リスクが低い": "Repeated across sessions with low risk.",
   "頻度または確信度の根拠が限られる": "Limited evidence for frequency or confidence.",
   "記録のあるエージェントは出力先を読まない": "The agents in the records do not read the output.",
+  "勧めるコマンドが最近使われていない": "The suggested command has not been used recently.",
   "最近のセッションでは発生していない": "Not seen in recent sessions.",
   "未完了の適用があります。履歴と実ファイルを確認してください。": "Incomplete deployment. Check history and files.",
   "収集設定に警告があります。tsumugi doctor で確認してください。": "Collection configuration warning. Run tsumugi doctor.",

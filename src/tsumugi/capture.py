@@ -28,6 +28,34 @@ def _truncate(text: str, limit: int) -> str:
     return text[:limit] + f"…[+{len(text) - limit} chars]"
 
 
+_KEEP = ("file_path", "filePath", "path", "filename", "target_file", "file", "notebook_path", "workdir")
+
+
+def _shorten(value: Any, size: int) -> Any:
+    if isinstance(value, dict):
+        return {k: v if k in _KEEP and isinstance(v, str) else _shorten(v, size) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_shorten(v, size) for v in value]
+    return _truncate(value, size) if isinstance(value, str) else value
+
+
+def _compact_input(text: str, limit: int) -> str:
+    """Shorten long values instead of cutting the JSON, so the file name after a long body survives."""
+    if limit < 600 or len(text) <= limit:
+        return _truncate(text, limit)
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return _truncate(text, limit)
+    if isinstance(data, dict):
+        for size in (limit - 200, limit // 2, limit // 3, 300):
+            result = json.dumps(_shorten(data, size), ensure_ascii=False)
+            # Imports read a log again. The part that identifies an event (store.dedupe_key) must not change.
+            if len(result) <= limit and result[:300] == text[:300]:
+                return result
+    return _truncate(text, limit)
+
+
 def sanitize(event: dict[str, Any], cfg: dict[str, Any], redactor: Redactor) -> dict[str, Any]:
     ccfg = cfg.get("collect", {})
     text_limit = int(ccfg.get("max_text_chars", 2000))
@@ -44,7 +72,7 @@ def sanitize(event: dict[str, Any], cfg: dict[str, Any], redactor: Redactor) -> 
         value, kinds = redactor.redact_kinds(value)
         hits += sum(kinds.values())
         secrets += sum(n for name, n in kinds.items() if name not in NOT_SECRET_KINDS)
-        event[key] = _truncate(value, limit)
+        event[key] = _compact_input(value, limit) if key == "tool_input" else _truncate(value, limit)
     if hits:
         event.setdefault("extra", {}).update(redactions=hits, secrets=secrets)
     return event

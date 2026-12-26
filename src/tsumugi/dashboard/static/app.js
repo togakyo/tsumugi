@@ -572,6 +572,7 @@ function recentWorkLines(w){
     const at=hm(v.ts);
     out.push({passed:english?`Last check: ✓ passed \`${v.command}\` (${at})`:`最後の検証: ✓ 成功 \`${v.command}\`（${at}）`,
       failed:english?`Last check: ✗ failed \`${v.command}\` (${at})`:`最後の検証: ✗ 失敗 \`${v.command}\`（${at}）`,
+      unknown:english?`Last check: ran \`${v.command}\` (${at}); the records do not show whether it passed`:`最後の検証: \`${v.command}\`（${at}）を実行。成否は記録から分かりません`,
       stale:english?`Last check: ⚠ files were edited after \`${v.command}\` (${at})`:`最後の検証: ⚠ \`${v.command}\`（${at}）の後に編集があります`,
       missing:english?`Last check: ⚠ no test or build after the last edit (${at})`:`最後の検証: ⚠ 編集（${at}）の後にテストやビルドを実行していません`}[v.status]);
   }

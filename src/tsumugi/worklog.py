@@ -51,8 +51,8 @@ def _inside(path: str) -> bool:
 def recent(store, repo: Path, cfg: dict[str, Any], now: float | None = None) -> dict[str, Any]:
     from .evaluate import sessions as agents_of
     from .ingest import waiting
-    from .signals import _legacy_start, build_sessions
-    from .textutil import followup_kind, is_verification, shell_head, short, without_setup
+    from .signals import _legacy_start, build_sessions, checks as checks_of
+    from .textutil import followup_kind, shell_head, short, without_setup
 
     now = time.time() if now is None else now
     redactor = Redactor(cfg)
@@ -85,11 +85,11 @@ def recent(store, repo: Path, cfg: dict[str, Any], now: float | None = None) -> 
             edited.setdefault(path, []).append(ts)
     order = sorted(edited, key=lambda p: -max(edited[p]))
     result.update(files=[dict(path=p, count=len(edited[p])) for p in order[:FILES]], more_files=max(0, len(order) - FILES))
-    checks = [(ts, cmd, ok) for ts, cmd, ok in s.commands if is_verification(cmd, cfg["analysis"]["verify_patterns"])]
+    checks = checks_of(s, cfg["analysis"]["verify_patterns"])
     edit = s.edits[-1][0] if s.edits else None
     if checks:
-        ts, cmd, ok = checks[-1]
-        status = "stale" if edit is not None and edit > ts else "passed" if ok else "failed"
+        ts, cmd, outcome, _ = checks[-1]
+        status = "stale" if edit is not None and edit > ts else outcome
         result["verification"] = dict(status=status, command=clean(cmd), ts=ts)
     elif edit is not None:
         result["verification"] = dict(status="missing", ts=edit)
@@ -150,6 +150,8 @@ def lines(work: dict[str, Any], cfg=None) -> list[str]:
         out.append({
             "passed": local(cfg, "- 最後の検証: ✓ 成功 `{0}`（{1}）", "- Last check: ✓ passed `{0}` ({1})"),
             "failed": local(cfg, "- 最後の検証: ✗ 失敗 `{0}`（{1}）", "- Last check: ✗ failed `{0}` ({1})"),
+            "unknown": local(cfg, "- 最後の検証: `{0}`（{1}）を実行。成否は記録から分かりません",
+                             "- Last check: ran `{0}` ({1}); the records do not show whether it passed"),
             "stale": local(cfg, "- 最後の検証: ⚠ `{0}`（{1}）の後に編集があります", "- Last check: ⚠ files were edited after `{0}` ({1})"),
             "missing": local(cfg, "- 最後の検証: ⚠ 編集（{1}）の後にテストやビルドを実行していません",
                              "- Last check: ⚠ no test or build after the last edit ({1})"),
