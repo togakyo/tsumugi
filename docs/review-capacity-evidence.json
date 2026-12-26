@@ -1,0 +1,244 @@
+[
+  {
+    "repo": "Automattic__simplenote-android",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "NaverPayDev__pie",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "apache__reqsign",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "apache__spark-kubernetes-operator",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "dwebagents__AgentPipe",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "gogpu__gg",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "marcobambini__gravity",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "msrbuilds__elementor-mcp",
+    "seed": 42,
+    "name_check": "partial",
+    "occurrences": 6,
+    "arms": {
+      "on_demand": 2,
+      "inline": 3
+    },
+    "comparable": true
+  },
+  {
+    "repo": "nekename__OpenDeck",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 3,
+    "arms": {
+      "on_demand": 2,
+      "inline": 1
+    },
+    "comparable": true
+  },
+  {
+    "repo": "paritytech__revive",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 2,
+    "arms": {
+      "on_demand": 1,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "samanhappy__mcphub",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "semos-labs__attyx",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "symfony__ai",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 11,
+    "arms": {
+      "on_demand": 4,
+      "inline": 3
+    },
+    "comparable": true
+  },
+  {
+    "repo": "vllm-project__agentic-api",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 1,
+    "arms": {
+      "on_demand": 1,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "xxraincandyxx__Amadeus",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "yanyiwu__nodejieba",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "yelog__antdv-next-admin",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 3,
+    "arms": {
+      "on_demand": 1,
+      "inline": 1
+    },
+    "comparable": true
+  },
+  {
+    "repo": "anthropics__claude-code",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "cli__cli",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 2,
+    "arms": {
+      "on_demand": 1,
+      "inline": 1
+    },
+    "comparable": true
+  },
+  {
+    "repo": "modelcontextprotocol__python-sdk",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "openai__openai-node",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  },
+  {
+    "repo": "openai__openai-python",
+    "seed": 42,
+    "name_check": "complete",
+    "occurrences": 0,
+    "arms": {
+      "on_demand": 0,
+      "inline": 0
+    },
+    "comparable": false
+  }
+]

@@ -110,3 +110,24 @@ make rubric-report RUN=rubric07
 ```
 
 Label `blind-labels.json` without looking up the arm. Each label needs a note. The report adds the resolved counts as a secondary measure. Run rubric07 is published as [history-07](../docs/history-07.md); `make evidence` verifies it against the frozen plan.
+
+## 保守者の確認負担を測る（任意・オフライン）
+
+自分が判断できるプロジェクトを指定し、非公開の端末で実行する。外部サービスやモデルは使わない。stale-04 の標本は使わない。
+
+```sh
+python3.12 evals/review_effort.py /path/to/project --seed 42 --plan  # 件数だけを確認
+python3.12 evals/review_effort.py /path/to/project --seed 42         # 端末で判断
+```
+
+通常の監査で未判定のファイル参照・コード名・コマンドを対象にする。同じ種類・同じ参照先から最大1か所を選ぶ。候補の少ない参照先から順に、未使用の行を無作為に選ぶ。同じ行を再び見せると先の修正案が次の判断に影響するため、未使用の行がなければ除外する。種類ごとに件数差が1以内になるよう2群に割り振って表示順を混ぜる。監査結果とシードが同じなら順序は同じ。同じ人が同じ対象で繰り返すと前の判断を覚えてしまうため、独立した試行には数えない。
+
+`--plan` は判定を求めず、元の指摘箇所数（`occurrences`）と割り振り後の各群の件数（`arms`）を出す。`comparable` は両群に1件以上ある場合に true になる。効果を推定できるだけの件数があるかは別途判断する。[取得済み22件での確認](../docs/review-continuity.md#表示方法を比較できる件数)では5件だけがこの条件を満たした。
+
+- `on_demand` では監査の指摘を読み、必要なら p で修正案を開く。`inline` では初めから修正案も表示する。
+- 維持・非表示・保留を選ぶ。表示開始から初回の選択までを計測する。監査と修正案の生成時間は含まない。調査や中断の時間は含む。
+- 全員が修正案を見た状態で再判断し、指摘が役立ったかを別に回答する。判定は保存せず、ルールも変更しない。Ctrl+C で集計せずに中止できる。
+
+本文やパスは端末（標準エラー）に表示する。標準出力だけを保存すれば集計 JSON のみが残る。各群の `n` は件数、`median_seconds` は判断時間の中央値（0件なら null）、`preview` は初回判断までに修正案を見た件数。`changed` は判断の変更数、`initial_mute` のうち非表示を取り消した件数が `mute_reversed`、最終保留数が `deferred`。指摘への回答は `useful`、`unnecessary`、`unknown` に分ける。`name_check` が complete 以外なら名前の監査は不完全。
+
+両群の対象は異なり、少数では難易度が偏り得る。片方が0件なら比較できない。判断の変更は誤りの確定を意味しない。後日の復帰や再通知も測れないため、この結果だけで既定表示を変更しない。

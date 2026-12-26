@@ -45,3 +45,25 @@ diff -u docs/review-continuity-evidence.json /tmp/review-continuity.json
 ```
 
 `history` は編集回数（edits）、共通行（shared）、行移動（shifted）、移動して文脈も一致（retained）、同じ位置で文脈変更（context_changed）。`audit` は実指摘（occurrences）、位置変更後の一致（preserved）、本文変更後の誤一致（wrong）、設定をずらした件数（frontmatter）と誤一致（wrong_scope）、検査未完了（partial）。ない項目は0。60件のベアクローンには監査を実施していない。
+
+## 表示方法を比較できる件数
+
+2026-12-26 · [リポジトリ別集計](review-capacity-evidence.json) · [対話手順](../evals/README.md#保守者の確認負担を測る任意オフライン)
+
+修正案を最初から表示する場合と必要時に開く場合を、同じプロジェクト内で比較できるか調べた。上記の22件の作業コピーで利用者の保存済み判断を読み込まず、シード42で対象を割り振った。同じ参照先（種類別）と同じ行を繰り返し出さないようにすると、28か所から21件が残った。
+
+| 提示できる件数 | リポジトリ数 |
+|---|---:|
+| 0 | 15 |
+| 1 | 2 |
+| 2〜3（片方は1件） | 3 |
+| 4以上（両方に2件以上） | 2 |
+
+両方に1件以上あるのは5件。うち elementor-mcp は名前の照合が一部未完了だった。保守者の参加前に各プロジェクトで `--plan` を実行し、片方が0件なら比較を見送る。既存の開発用標本での件数であり、一般的な出現頻度や判断時間の短縮は分からない。既定表示は維持する。
+
+再実行には最初の22件の固定リビジョンだけが必要。監査の所要時間によって照合できる範囲は変わり得る。
+
+```sh
+python3.12 evals/review_capacity.py > /tmp/review-capacity.json
+diff -u docs/review-capacity-evidence.json /tmp/review-capacity.json
+```

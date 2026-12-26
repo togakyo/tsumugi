@@ -99,6 +99,8 @@ CLI・ダッシュボード・生成する内容の既定は日本語です。�
 
 `make evidence` で公開記録（[history-01](docs/history-evidence.json)、[history-02](docs/history-02-evidence.json)）の集計、`make eval` でオフラインテストを実行できます。[実モデル評価](evals/README.md)は外部 CLI を直接呼び出し、利用枠を消費します。改善作業を再開する際は[共通の引き継ぎ資料](docs/evaluation-handoff.md)を参照してください。
 
+[手元での比較](evals/README.md#保守者の確認負担を測る任意オフライン)では、監査の修正案を最初から表示する場合と必要時に開く場合を試せます。両方に対象があったのは[22件中5件](docs/review-continuity.md#表示方法を比較できる件数)で、保守者の判断時間はまだ測定していません。
+
 ## 3文で参加する
 
 [どの言語でも例を募集しています](CONTRIBUTING.md#検出例を送る)。指示を1つ、警告が必要な依頼と不要な依頼を1つずつ用意してください。`make pairs` はモデル契約なしで実行できます。この方法で、日本語の空白による見逃しを2件修正しました。
