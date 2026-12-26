@@ -166,7 +166,11 @@ def describe(today: dict[str, Any], cfg=None) -> list[str]:
     if today.get('audit_partial'):
         lines.append(local(cfg, '⚠ 監査は一部未完了です。tsumugi audit で詳細を確認してください。',
                            '⚠ Audit incomplete. Run tsumugi audit for details.'))
-    elif not today["actions"]:
+    if not today["actions"] and today.get("state", {}).get("kind", "quiet") != "quiet":
+        if not today.get("waiting"):  # already said above
+            from .state import lines as state_lines
+            lines += state_lines(today["state"], cfg)
+    elif not today["actions"] and not today.get('audit_partial'):
         lines.append(local(cfg, "今すぐ確認したい提案や整理はありません。", "Nothing needs your attention right now."))
     for n, x in enumerate(today["actions"], 1):
         if x["kind"] == "proposal":

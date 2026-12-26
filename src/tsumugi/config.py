@@ -263,6 +263,15 @@ def repo_config_path(repo_root: Path) -> Path:
     return Path(repo_root) / ".tsumugi" / "config.toml"
 
 
+def configured_language(repo_root: Path | None = None) -> str:
+    """The language a config file names, or '' when the choice is left to the system."""
+    found = ""
+    for path in [paths.config_dir() / "config.toml"] + ([repo_config_path(repo_root)] if repo_root is not None else []):
+        general = _read_toml(path).get("general")
+        found = (general.get("language") if isinstance(general, dict) else "") or found
+    return found
+
+
 def load_config(repo_root: Path | None = None) -> dict[str, Any]:
     cfg = copy.deepcopy(DEFAULTS)
     _deep_merge(cfg, _read_toml(paths.config_dir() / "config.toml"))

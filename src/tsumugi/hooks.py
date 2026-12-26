@@ -196,22 +196,39 @@ def install_user() -> Path:
     return user_hook_path()
 
 
-def uninstall(repo_root: Path | None, scope: str) -> list[str]:
+def _is_capture_file(raw: bytes) -> bool:
+    """A generated hook file from any installation (the interpreter path changes when a virtualenv moves)."""
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return False
+    if not isinstance(data, dict) or set(data) != {"version", "hooks"} or not isinstance(data["hooks"], dict):
+        return False
+    known = {*COMMON_EVENTS, *COPILOT_EXTRA_EVENTS, *USER_EVENTS}
+    return bool(data["hooks"]) and all(
+        event in known and isinstance(entries, list) and _is_capture_group({"hooks": entries}, known)
+        for event, entries in data["hooks"].items())
+
+
+def uninstall(repo_root: Path | None, scope: str, dry_run: bool = False) -> list[str]:
     if scope == "claude":
-        return uninstall_claude(repo_root) if repo_root is not None else []
+        return uninstall_claude(repo_root, dry_run) if repo_root is not None else []
     groups = []
     if scope in ("workspace", "all") and repo_root is not None:
         groups.append((repo_root, _workspace_contents(), False))
     if scope in ("user", "all"):
         groups.append((paths.copilot_home(), {"hooks/tsumugi-capture.json": _json_content(USER_EVENTS)}, True))
     for root, files, _ in groups:
-        _check_existing(root, files)
+        ours = {rel for rel in files if rel.endswith("tsumugi-capture.json") or rel in WORKSPACE_FILES}
+        same = {rel for rel in ours if (t := safe_target(root, rel)).is_file() and _is_capture_file(t.read_bytes())}
+        _check_existing(root, {rel: content for rel, content in files.items() if rel not in same})
     removed = []
     for root, files, absolute in groups:
         for rel in files:
             target = safe_target(root, rel)
             if target.exists():
-                target.unlink()
+                if not dry_run:
+                    target.unlink()
                 removed.append(str(target) if absolute else rel)
     return removed
 
@@ -220,7 +237,7 @@ def claude_settings_path(repo_root: Path) -> Path:
     return repo_root / CLAUDE_SETTINGS
 
 
-def _is_capture_group(group: object) -> bool:
+def _is_capture_group(group: object, events=CLAUDE_EVENTS) -> bool:
     """Recognize generated groups, leaving wrappers and customized hooks alone."""
     if not isinstance(group, dict) or set(group) != {"hooks"}:
         return False
@@ -241,7 +258,7 @@ def _is_capture_group(group: object) -> bool:
     if parts and parts[0].startswith("PYTHONPATH="):
         parts = parts[1:]
     return (len(parts) == 6 and Path(parts[0]).is_absolute()
-            and parts[1:5] == ["-m", "tsumugi", "capture", "--event"] and parts[5] in CLAUDE_EVENTS)
+            and parts[1:5] == ["-m", "tsumugi", "capture", "--event"] and parts[5] in events)
 
 
 def _read_claude_settings(path: Path) -> dict:
@@ -302,7 +319,7 @@ def install_claude(repo_root: Path) -> Path:
     return path
 
 
-def uninstall_claude(repo_root: Path) -> list[str]:
+def uninstall_claude(repo_root: Path, dry_run: bool = False) -> list[str]:
     path = claude_settings_path(repo_root)
     if not path.exists():
         return []
@@ -312,6 +329,8 @@ def uninstall_claude(repo_root: Path) -> list[str]:
     stripped = _without_capture(hooks)
     if stripped == hooks:
         return []
+    if dry_run:
+        return [CLAUDE_SETTINGS]
     rest = {k: v for k, v in data.items() if k != "hooks"}
     if stripped:
         rest["hooks"] = stripped

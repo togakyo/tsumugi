@@ -4,7 +4,17 @@
 
 [Pilot results](docs/benchmarks.md) · [Git history replay](docs/history-replay.md) · [Unseen change](docs/history-02.md) · [Stale rules](docs/stale-01.md) · [Agent handoff](docs/evaluation-handoff.md) · [Roadmap](docs/ROADMAP.md) · [Related tools and research (Japanese)](docs/research-2026-12.md)
 
-tsumugi watches how you work with coding agents (Claude Code, GitHub Copilot, Codex) on your own machine. It turns repeated corrections, requests and failures into drafts you review: instruction files, skills, hooks, CI workflows and a harness design report.
+**Say "go ahead" to your coding agent less.** tsumugi counts how often you were just the continue button for Claude Code or Codex, on your own machine, and proposes instructions to bring that down, one at a time.
+
+```text
+$ tsumugi
+75% of your requests were one-liners like "go ahead".
+██████████████████░░░░░░  12 of 16 · last 30 days · 4 sessions
+```
+
+(Shown with sample conversations.) Press `y` to set up, import past conversations, review a proposal and apply it. You can undo what you apply. Counting saves nothing, and nothing is sent out.
+
+It also drafts instruction files, skills, hooks and CI workflows from repeated corrections, requests and failures.
 
 Before changing an API, run `tsumugi preflight --task "Replace oldFactory with newFactory"` to find instructions that might conflict. After the change, run `tsumugi audit` to find rules pointing to removed code. In [712 public PRs](docs/preflight-03.md), a blinded reviewer judged 2 of 23 flagged lines in Japanese and 1 of 4 in English to be conflicts. This small sample contains false alarms and missed conflicts. The match is now narrower: on [776 further Japanese PRs](docs/preflight-04.md) false alarms fell from 12 lines to 3, but neither version found a real conflict. [Try the local checks](docs/review.md#preflight).
 
@@ -18,7 +28,7 @@ Before changing an API, run `tsumugi preflight --task "Replace oldFactory with n
 
 Permission waits, missed verification, context pressure and leaked secrets become findings in the harness design report.
 
-Choose which agents instruction files and skills are written for with `[outputs] agents` (default `["copilot"]`; see [Where files go](docs/review.md#where-files-go)).
+Choose which agents instruction files and skills are written for with `[outputs] agents` (set to the agents you choose during setup; see [Where files go](docs/review.md#where-files-go)).
 
 ```mermaid
 flowchart LR
@@ -43,20 +53,32 @@ tsumugi demo                  # the whole loop on sample conversations
 In your repository:
 
 ```bash
-tsumugi setup                 # choose Claude Code, Copilot or both; shows the changes first
-tsumugi doctor                # after working with your agent: are events arriving?
+tsumugi                       # see where you are, set up, review, apply; writes nothing until you say yes
+tsumugi undo <deployment-ID>  # take an applied instruction back
+tsumugi uninstall             # stop collecting (saved records stay)
+```
+
+Plain `tsumugi` is enough for everyday use. Run it again after about two weeks: with enough records it shows before and after.
+
+<details>
+<summary>Individual commands</summary>
+
+```bash
+tsumugi setup                 # choose Claude Code, Copilot or both
+tsumugi doctor                # are events arriving?
 tsumugi run                   # analyze and draft proposals
-tsumugi today                 # what to look at first: the last 7 days, up to three actions, recent results
+tsumugi today                 # the last 7 days, up to three actions, recent results
 tsumugi dashboard             # review in the browser (read-only), or use tsumugi list / show
 tsumugi accept <ID> --revision <SHA256>
-tsumugi apply --id <ID> --mode write    # create the new files
-tsumugi undo <deployment-ID>            # take them back
-tsumugi audit                 # check your existing rules for duplicates, stale references, removed code and length
+tsumugi apply --id <ID> --mode write    # write an accepted proposal
+tsumugi audit                 # check existing rules for duplicates, stale references, removed code and length
 tsumugi audit-review ID preview  # review before choosing keep, mute or later
-tsumugi common                # rules and proposals your projects share, for your user-level instructions
-tsumugi agents                # how work with Claude Code, Codex and Copilot differs, with counts
-tsumugi mcp --show-config     # let agents ask tsumugi while they work (read-only MCP server)
+tsumugi common                # rules and proposals your projects share
+tsumugi agents                # how work with each agent differs, with counts
+tsumugi mcp --show-config     # read-only MCP server for agents
 ```
+
+</details>
 
 To keep it running, see [Running in the background](docs/reference.md#running-in-the-background).
 
@@ -81,7 +103,7 @@ To keep it running, see [Running in the background](docs/reference.md#running-in
 
 ## Language
 
-The CLI, dashboard and generated content default to Japanese. Add `--lang en` to any command, choose English in the dashboard header, or set `language = "en"` under `[general]` in `.tsumugi/config.toml`. See [Display language](docs/reference.md#display-language).
+The CLI follows your system language: Japanese, otherwise English. Setup saves that choice for the project. Add `--lang en` to any command, choose English in the dashboard header, or set `language = "en"` under `[general]` in `.tsumugi/config.toml`. See [Display language](docs/reference.md#display-language).
 
 ## Do generated instructions help?
 

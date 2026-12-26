@@ -146,6 +146,18 @@ def typed_text(text: str) -> str:
     return text
 
 
+_LEAD = re.compile(r"^\s*(?:(?:いや|いえ|違う|違います|ちがう|だから|そうじゃなくて|そうじゃなく|そうではなくて|そうではなく|そうじゃない)[、,。\s]+"
+                   r"|(?:no|nope|wrong|actually|i said|as i said)\s*[,.:!]\s*)+", re.IGNORECASE)
+
+
+def plain_rule(text: str) -> str:
+    """A correction without the words that only answered the agent ("No, always use X" -> "Always use X")."""
+    rest = _LEAD.sub("", text or "")
+    if not DIRECTIVE.search(rest):
+        return text  # the lead carried the meaning ("no console.log")
+    return rest[:1].upper() + rest[1:] if rest != text and rest[:1].isascii() else rest
+
+
 def sentences(text: str) -> list[str]:
     parts = re.split(r"(?<=[。！？!?])|\n+|(?<=\.)\s+", text or "")
     return [p.strip() for p in parts if p and p.strip()]
@@ -324,6 +336,98 @@ def is_verification(command: str, patterns: list[str]) -> bool:
     return any(invocation == p or invocation.startswith(p + " ") for p in patterns if p)
 
 
+_HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
+_BLOCK = re.compile(r"(?:(?:if|then|else|elif|while|until|do)\s+|!\s+|[{(]\s*)+")
+_CONDITIONAL = re.compile(r"(?:if|elif|else|while|until|for|case)\b")
+
+
+def shell_steps(command: str) -> list[tuple[str, str]]:
+    """The simple commands of a shell line, each with the operator after it (&&, ||, ;, |, & or '').
+    Quotes, $(…), comments and here-document bodies are not split. Approximate, never executed."""
+    text = command or ""
+    steps: list[tuple[str, str]] = []
+    start = i = depth = 0
+    quote = ""
+    bodies: list[str] = []
+
+    def add(end: int, op: str) -> None:
+        if step := text[start:end].strip():
+            steps.append((step, op))
+
+    while i < len(text):
+        c = text[i]
+        if quote:
+            if c == "\\" and quote != "'":
+                i += 1
+            elif c == quote:
+                quote = ""
+        elif c == "\\":
+            i += 1
+        elif c in "'\"`":
+            quote = c
+        elif text.startswith("$(", i):
+            depth += 1
+            i += 1
+        elif depth:
+            depth += (c == "(") - (c == ")")
+        elif text.startswith("<<", i) and not text.startswith("<<<", i) and (m := _HEREDOC.match(text, i)):
+            bodies.append(m[2])
+            i = m.end()
+            continue
+        elif c == "#" and (i == 0 or text[i - 1].isspace()):
+            end = text.find("\n", i)
+            end = len(text) if end < 0 else end
+            text = text[:i] + text[end:]
+            continue
+        elif c in "&|;\n":
+            if c == "&" and (text[i - 1:i] in ("<", ">") or text[i + 1:i + 2] == ">"):
+                i += 1  # 2>&1, &>file
+                continue
+            op = text[i:i + 2] if text[i:i + 2] in ("&&", "||") else ";" if c == "\n" else c
+            add(i, op)
+            i += len(op)
+            if c == "\n":
+                for word in bodies:
+                    m = re.compile(r"^\s*" + word + r"\s*$", re.M).search(text, i)
+                    i = m.end() if m else len(text)
+                bodies = []
+            start = i
+            continue
+        i += 1
+    add(len(text), "")
+    return steps
+
+
+def find_check(command: str, ok: bool, patterns: list[str], background: bool = False) -> tuple[str, str, str] | None:
+    """The last build or test in a command: (step, outcome, folder of a preceding cd).
+
+    The recorded result belongs to the whole line. "make test; echo done" succeeds whatever the tests did, so
+    its outcome is unknown. None when there is no check, or when it may never have started."""
+    steps = shell_steps(command)
+    folder, found, conditional, strict = "", None, False, False
+    for n, (step, _) in enumerate(steps):
+        conditional = conditional or bool(_CONDITIONAL.match(step))
+        body = _BLOCK.sub("", step, count=1) if _BLOCK.match(step) else step
+        strict = strict or bool(re.match(r"set\s+-[a-z]*e", body))
+        if m := re.match(r"cd\s+(\"[^\"]*\"|'[^']*'|\S+)$", body):
+            folder = m[1].strip("'\"")
+        elif is_verification(body, patterns):
+            found = (n, body, folder, conditional, strict)
+    if not found:
+        return None
+    n, body, folder, conditional, strict = found
+    before = steps[n - 1][1] if n else ""
+    after = [op for _, op in steps[n:-1]] + ([steps[-1][1]] if steps[-1][1] == "&" else [])
+    sure = all(op in ("&&", "|") or (strict and op == ";") for op in after)
+    if ok:
+        certain = sure and not background and not conditional and before != "||"
+        return body, "passed" if certain else "unknown", folder
+    first = all(_LEADING_SETUP.fullmatch(step + ";") for step, _ in steps[:n])
+    if not first and before != ";":
+        return None
+    return body, "failed" if sure and not conditional else "unknown", folder
+
+
 def is_inline_script(command: str) -> bool:
     """A script passed on the command line or stdin (python - <<EOF, bash -c …): different every time."""
     return bool(_INLINE_SCRIPT.match(shell_head(command, 2)))
@@ -377,6 +481,10 @@ def _shell_tokens(command: str, keep_assignments: bool = False) -> list[str]:
                     tokens.pop(0)
             if tokens:
                 tokens.pop(0)
+        elif name == "caffeinate":  # caffeinate -is [-t 60] cmd
+            while tokens and tokens[0].startswith("-"):
+                if tokens.pop(0) in ("-t", "-w") and tokens:
+                    tokens.pop(0)
         elif name == "nice" and tokens[:1] == ["-n"]:
             del tokens[:2]
     if not tokens or tokens in (["done"], ["fi"]):  # a loop that only waited

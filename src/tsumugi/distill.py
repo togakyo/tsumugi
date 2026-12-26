@@ -14,7 +14,7 @@ from .llmcache import LLMCache, cache_key
 from .proposals import Proposal, from_dict, schema_json
 from .redact import Redactor
 from .signals import Signal
-from .textutil import short, slugify
+from .textutil import plain_rule, short, slugify
 
 FORMATTER = re.compile(r"(clang-format|clang-tidy|prettier|black|ruff|gofmt|rustfmt|eslint)", re.IGNORECASE)
 
@@ -70,7 +70,7 @@ def _heuristic_draft(sig: Signal, cfg: dict[str, Any]) -> Proposal:
     common = {"evidence": [sig.id], "dimensions": list(sig.dimensions), "engine": "heuristic"}
 
     if kind == "instruction" and sig.kind in ("correction", "review_feedback"):
-        rule = data.get("rule", sig.title)
+        rule = plain_rule(data.get("rule", sig.title))
         content = (
             local(
                 cfg,
@@ -202,8 +202,8 @@ def _heuristic_draft(sig: Signal, cfg: dict[str, Any]) -> Proposal:
     if kind == "instruction" and sig.kind == "routine_followup":
         lines = [local(cfg, '依頼された作業は、区切りごとに確認を求めず最後まで進めてください。',
                        'Carry a requested task through to the end without asking for approval at each step.'),
-                 local(cfg, '確認するのは、方針の選択が必要なときと、削除や外部への送信など取り消しにくい操作の前だけにしてください。',
-                       'Ask only when a decision between approaches is needed, or before hard-to-undo actions such as deleting files or sending data out.')]
+                 local(cfg, '確認するのは、方針の選択が必要なときと、削除・公開・外部への送信・費用がかかる実行など、取り消しにくい操作の前だけにしてください。',
+                       'Ask only when a decision between approaches is needed, or before hard-to-undo actions such as deleting files, publishing, sending data out or running something that costs money.')]
         if data.get("verify"):
             lines.append(local(cfg, '変更後はテストやビルドを自分で実行し、結果を添えて報告してください。',
                                'After changes, run the tests or build yourself and report the results.'))

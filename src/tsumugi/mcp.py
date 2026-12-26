@@ -94,17 +94,12 @@ def handoff(service, store, cfg) -> dict[str, Any]:
 
 
 def verification(service, store, cfg) -> dict[str, Any]:
-    from .signals import _legacy_start, build_sessions
-    from .textutil import command_example, is_verification
+    from .signals import _legacy_start, build_sessions, passed_checks
     from .worklog import recent
     patterns = cfg["analysis"]["verify_patterns"]
     since = time.time() - cfg["analysis"]["lookback_days"] * 86400
     events = [e for e in store.events(str(service.repo), since) if not _legacy_start(e)]
-    used: Counter[str] = Counter()
-    for s in build_sessions(events).values():
-        for _, cmd, ok in s.commands:
-            if ok and is_verification(cmd, patterns) and (example := command_example(cmd)):
-                used[example] += 1
+    used = Counter({c: n for c, (n, _) in passed_checks(build_sessions(events), patterns).items()})
     work = recent(store, service.repo, cfg)
     return dict(project=service.repo.name, days=cfg["analysis"]["lookback_days"],
                 checks_that_passed=[dict(command=c, runs=n) for c, n in used.most_common(5)],

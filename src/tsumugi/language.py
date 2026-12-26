@@ -5,6 +5,28 @@ override = ContextVar("language_override", default=None)
 display = ContextVar("display_language", default="ja")
 
 
+def system_language() -> str:
+    """ja or en from TSUMUGI_LANG, the locale variables or, where a terminal sets none, the macOS preference."""
+    import os
+    import subprocess
+    import sys
+
+    chosen = os.environ.get("TSUMUGI_LANG", "")
+    if chosen in ("ja", "en"):
+        return chosen
+    for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        value = os.environ.get(name, "")
+        if value and value.split(".")[0] not in ("C", "POSIX"):
+            return "ja" if value.lower().startswith("ja") else "en"
+    if sys.platform == "darwin":
+        try:
+            out = subprocess.run(["defaults", "read", "-g", "AppleLanguages"], capture_output=True, text=True, timeout=5).stdout
+            return "ja" if out.strip(" (\n\"").lower().startswith("ja") else "en"
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return "en"
+
+
 def english(cfg=None):
     if cfg is not None:
         return cfg.get("general", {}).get("language", "ja") == "en"
@@ -44,6 +66,7 @@ _LABELS = {
     "複数のセッションで繰り返し発生し、リスクが低い": "Repeated across sessions with low risk.",
     "頻度または確信度の根拠が限られる": "Limited evidence for frequency or confidence.",
     "記録のあるエージェントは出力先を読まない": "The agents in the records do not read the output.",
+    "勧めるコマンドが最近使われていない": "The suggested command has not been used recently.",
     "最近のセッションでは発生していない": "Not seen in recent sessions.",
     "未完了の適用があります。履歴と実ファイルを確認してください。": "Incomplete deployment. Check history and files.",
     "収集設定に警告があります。tsumugi doctor で確認してください。": "Collection configuration warning. Run tsumugi doctor.",

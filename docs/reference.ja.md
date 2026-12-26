@@ -32,6 +32,8 @@
 | `tsumugi handoff [--goal …] [--decision …] [--result …] [--next …] [--stdout \| --auto \| --stop-auto]` | 引き継ぎファイルの作成・自動更新 |
 | `tsumugi import --claude-code --codex [--all-projects]` / `--copilot-sessions` / `FILE…` | 会話記録やエクスポートの取り込み |
 | `tsumugi review-mine [--since-days N]` | マージ済みPRのレビューコメントを取り込む（`gh` が必要） |
+| `tsumugi` | 引数なし。「進めて」のような一言の割合を表示し、設定・取り込み・提案の確認・適用まで続ける。端末以外では表示だけ |
+| `tsumugi uninstall [--repo PATH] [--dry-run\|--yes]` | 収集をやめる。全プロジェクトの hooks、ユーザー共通の hook、常駐を外す。保存した記録と適用したファイルは残す。`--repo` で1つに絞る |
 | `tsumugi hooks install\|uninstall\|status [--scope workspace\|user\|all\|claude]` | 収集hooksの管理（`claude` は `.claude/settings.local.json`。`all` には含めない） |
 | `tsumugi daemon [--once]` / `systemd install` / `launchd install` | 常駐（systemd は Linux、launchd は macOS） |
 | `tsumugi clean [--days N] [--execute]` | 古いイベントの削除（既定はプレビュー） |
@@ -43,7 +45,7 @@
 
 ## 表示言語
 
-CLI・ダッシュボード・生成する内容の既定は日本語です。英語にするには、ダッシュボード右上の言語メニューで切り替えるか、コマンドごとに `--lang en` を付けます。`tsumugi --lang en --help` で全コマンドの説明を英語で表示します。`--lang ja` で日本語に戻ります。
+表示は OS の言語に合わせ、日本語以外の環境では英語になります（`TSUMUGI_LANG=ja` か `en` でも指定できます）。設定時の言語は `.tsumugi/config.toml` に残り、以後はそれを使います。変えるには、ダッシュボード右上の言語メニューで切り替えるか、コマンドごとに `--lang en` を付けます。`tsumugi --lang en --help` で全コマンドの説明を英語で表示します。`--lang ja` で日本語に戻ります。
 
 ```bash
 tsumugi dashboard --lang en

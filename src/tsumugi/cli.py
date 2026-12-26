@@ -11,9 +11,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .language import display, generation_summary, label, override, tr
-from . import __version__, hooks, paths
-from .config import DEFAULT_CONFIG_TOML, load_config, repo_config_path
+from .language import display, generation_summary, label, override, system_language, tr
+from . import __version__, hooks, paths, state
+from .config import DEFAULT_CONFIG_TOML, configured_language, load_config, repo_config_path
 from .engines import make_engine
 from .distill import cache_summary, quota_warning
 from .ingest import import_copilot_sessions, import_files, ingest_all
@@ -21,6 +21,7 @@ from .pipeline import analyze, apply, load_proposals, propose, report_saved, run
 from .store import Store
 from .lifecycle import state_for, sync, history, undo
 from .templates import CI_REVIEW_MINER, SYSTEMD_UNIT
+from .uninstall import LAUNCHD_LABEL
 
 
 def _repo(args: argparse.Namespace) -> Path:
@@ -89,8 +90,20 @@ def _print_result(result: dict[str, Any]) -> None:
     print(tr('レポート: {0}', 'Report: {0}').format(result.get('report')))
 
 
-def _initialize(repo: Path, *, workspace: bool, claude: bool, user_hooks: bool = False,
-                hook_style: str = "copilot") -> None:
+def _output_agents(cfg: dict[str, Any], agents: list[str]) -> list[str]:
+    """Who generated files must reach: the clients just chosen, plus any the user configured globally."""
+    chosen = cfg["outputs"]["agents"]
+    return agents if chosen == ["copilot"] else [*chosen, *(a for a in agents if a not in chosen)]
+
+
+def _initialize(repo: Path, *, workspace: bool, claude: bool, user_hooks: bool = False, hook_style: str = "copilot",
+                agents: list[str] | None = None, agent_logs: list[str] | None = None, quiet: bool = False) -> None:
+    def say(text: str) -> None:
+        if not quiet:
+            print(text)
+
+    if agents is None:
+        agents = [a for a, on in (("copilot", workspace or not claude), ("claude", claude)) if on]
     hooks.check_project_install(repo, workspace=workspace, claude=claude)
     paths.repo_work_dir(repo)
     cfg_path = repo_config_path(repo)
@@ -100,19 +113,26 @@ def _initialize(repo: Path, *, workspace: bool, claude: bool, user_hooks: bool =
         config = DEFAULT_CONFIG_TOML.replace('hook_style = "copilot"', f'hook_style = "{hook_style}"')
         if cfg["general"]["language"] == "en":
             config = config.replace('language = "ja"', 'language = "en"', 1)
+        config = config.replace('agents = ["copilot"]', f"agents = {json.dumps(_output_agents(cfg, agents))}", 1)
+        if agent_logs:
+            config = config.replace("agent_logs = []", f"agent_logs = {json.dumps(agent_logs)}", 1)
         with cfg_path.open("x", encoding="utf-8") as fh:
             fh.write(config)
+    elif missing := [a for a in agents if a not in cfg["outputs"]["agents"]]:
+        say(tr('⚠ 今の設定では、提案が {0} に届きません。.tsumugi/config.toml の [outputs] を agents = {1} に変えてください（自動では変更しません）。',
+               '⚠ With the current settings, proposals do not reach {0}. Set agents = {1} under [outputs] in .tsumugi/config.toml (not changed automatically).').format(
+            ", ".join(missing), json.dumps([*cfg["outputs"]["agents"], *missing])))
     if workspace:
         for rel in hooks.install_workspace(repo):
-            print(tr('  設定済み: {0}', '  Configured: {0}').format(rel))
+            say(tr('  設定済み: {0}', '  Configured: {0}').format(rel))
     if user_hooks:
-        print(tr('  作成: {0}（Copilot CLI 全体）', '  Created: {0} (all Copilot CLI projects)').format(hooks.install_user()))
+        say(tr('  作成: {0}（Copilot CLI 全体）', '  Created: {0} (all Copilot CLI projects)').format(hooks.install_user()))
     if claude:
         hooks.install_claude(repo)
-        print(tr('  設定済み: {0}', '  Configured: {0}').format(hooks.CLAUDE_SETTINGS))
+        say(tr('  設定済み: {0}', '  Configured: {0}').format(hooks.CLAUDE_SETTINGS))
     paths.register_repo(repo)
-    print(tr('tsumugi を有効にしました: {0}', 'Enabled tsumugi in {0}').format(repo))
-    print(tr('  設定: {0}', '  Settings: {0}').format(cfg_path))
+    say(tr('tsumugi を有効にしました: {0}', 'Enabled tsumugi in {0}').format(repo))
+    say(tr('  設定: {0}', '  Settings: {0}').format(cfg_path))
 
 
 def cmd_setup(args: argparse.Namespace) -> int:
@@ -168,6 +188,9 @@ def cmd_setup(args: argparse.Namespace) -> int:
     check_capture(repo)
     print(tr('[PASS] 一時環境で模擬イベントの収集・マスク・取り込みを確認しました。', '[PASS] Verified collection, masking and ingestion with synthetic events.'))
     print(tr('対象フォルダで新しいセッションを開始し、入力後に tsumugi doctor で受信件数を確認してください。', 'Start a new session in the project, enter a prompt, then run tsumugi doctor.'))
+    current = state.with_logs({"kind": "empty"}, repo)
+    if current["kind"] == "logs":
+        print("\n".join(state.lines(current)))
     return 0
 
 
@@ -206,12 +229,52 @@ def cmd_hooks(args: argparse.Namespace) -> int:
             paths.register_repo(repo)
             print(tr('更新: {0}（tsumugi の記録用 hooks だけを足し、他の設定は残します）', 'Updated {0}. Added only the tsumugi collection hooks.').format(hooks.CLAUDE_SETTINGS))
     elif args.action == "uninstall":
-        for item in hooks.uninstall(repo, args.scope):
+        removed = hooks.uninstall(repo, args.scope)
+        for item in removed:
             print(tr('削除: {0}', 'Removed: {0}').format(item))
+        if not removed:
+            print(tr('この範囲（{0}）に、削除する hooks はありませんでした。', 'No hooks to remove in this scope ({0}).').format(args.scope))
+        left = [location for location, installed, _ in hooks.status(repo) if installed]
+        for location in left:
+            print(tr('⚠ まだ記録しています: {0}', '⚠ Still collecting: {0}').format(location))
+        if left:
+            print(tr('→ まとめて外すには tsumugi uninstall', '→ To remove all of them: tsumugi uninstall'))
     else:
         for location, installed, note in hooks.status(repo):
             print(f"{'✔' if installed else '·'} {location}: {label(note)}")
     return 0
+
+
+def cmd_uninstall(args: argparse.Namespace) -> int:
+    from .home import ask
+    from .uninstall import run
+    repo = _repo(args) if args.repo else None
+    plan = run(repo, dry_run=True)
+    if not plan["removed"] and not plan["failed"] and not plan["projects"]:
+        print(tr('外すものはありません。', 'Nothing to remove.'))
+        return 0
+    print(tr('収集をやめて、次を外します。', 'Stop collecting and remove:'))
+    for item in plan["removed"] or [tr('（hooks と常駐はありません。登録だけを外します）', '(no hooks or service; only the registration)')]:
+        print(f"  {item}")
+    for item in plan["failed"]:
+        print(f"  ⚠ {item}")
+    if args.dry_run:
+        print(tr('プレビューのみ。変更していません。', 'Preview only. No changes made.'))
+        return 0
+    if not args.yes and ask("[y/N] > ") not in ("y", "yes"):
+        print(tr('何も変更していません。', 'Nothing was changed.'))
+        return 0
+    done = run(repo)
+    print(tr('✓ {0} 個を外しました。', '✓ Removed {0}.').format(len(done["removed"])))
+    for item in done["failed"]:
+        print(tr('⚠ 外せませんでした: {0}', '⚠ Not removed: {0}').format(item), file=sys.stderr)
+    print(tr('残っているもの（不要なら自分で削除できます）:', 'Still on disk (delete them yourself if unwanted):'))
+    print(tr('  保存した会話の記録: {0}', '  Saved conversation records: {0}').format(done["data"]))
+    for item in done["kept"]:
+        print(tr('  設定と下書き: {0}', '  Settings and drafts: {0}').format(item))
+    print(tr('  適用した指示とスキル: tsumugi undo で取り消せます。MCP に登録した場合は、登録したツールで外してください。',
+             '  Applied instructions and skills: use tsumugi undo. If you added the MCP server, remove it in that tool.'))
+    return 1 if done["failed"] else 0
 
 
 def cmd_capture(args: argparse.Namespace) -> int:
@@ -342,6 +405,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(tr('取り込み: {0} 件', 'Imported: {0}').format(stats['inserted']))
     result = run_cycle(repo, store, args.engine, "stage", _print_progress, args.force)
     _print_result(result)
+    if not result.get("signals"):
+        print("\n".join(state.lines(state.with_logs(state.of(store, repo), repo))))
     return 0
 
 
@@ -536,6 +601,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         print(tr('  前回の提案サイクル: {0}', '  Last proposal cycle: {0}').format(_fmt_time(last['ts']) if last else tr('未実行', 'Never')))
         if generation := store.last_generation(r):
             print("  " + generation_summary(generation))
+        print("\n".join("  " + line for line in state.lines(state.with_logs(state.of(store, repo), repo))))
     print("hooks:")
     for location, installed, note in hooks.status(repo):
         print(f"  {'✔' if installed else '·'} {location}: {label(note)}")
@@ -842,6 +908,8 @@ def cmd_today(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
+        if "state" in result:
+            result["state"] = state.with_logs(result["state"], _repo(args))
         print("\n".join(describe(result)))
     return 0
 
@@ -928,7 +996,6 @@ def cmd_daemon(args: argparse.Namespace) -> int:
     return run_daemon(args.interval, args.once)
 
 
-LAUNCHD_LABEL = "io.github.togakyo.tsumugi"
 
 
 def launchd_plist() -> bytes:
@@ -1027,8 +1094,8 @@ def cmd_demo(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="tsumugi", description=tr(
-        'Copilotとのやり取りを集めて、ハーネス（指示・スキル・hooks・CI）の改善案を作る',
-        'Turn Copilot interactions into proposals for instructions, skills, hooks and CI.',
+        'AI への「進めて」を減らす。はじめは引数なしの tsumugi だけで足ります（現状の表示・設定・提案の確認・適用）。',
+        'Say "go ahead" to your agent less. Start with plain "tsumugi": it shows, sets up, reviews and applies.',
     ))
     parser.add_argument("--lang", choices=["ja", "en"], help="日本語 / English")
     parser.add_argument("--version", action="version", version=f"tsumugi {__version__}")
@@ -1066,6 +1133,12 @@ def build_parser() -> argparse.ArgumentParser:
                        'workspace / user / all は Copilot 用。claude は .claude/settings.local.json（all には含めない）',
                        'workspace, user and all apply to Copilot. Use claude for Claude Code.',
                    ))
+
+    p = add("uninstall", cmd_uninstall, tr('収集をやめる（全プロジェクトの hooks と常駐を外す。保存した記録は残す）',
+                                          'Stop collecting: remove hooks from every project and the service, keep saved data'))
+    action = p.add_mutually_exclusive_group()
+    action.add_argument("--dry-run", action="store_true", help=tr('外すものだけを表示', 'Preview what would be removed'))
+    action.add_argument("--yes", action="store_true", help=tr('確認を省略', 'Skip confirmation'))
 
     p = add("capture", cmd_capture, tr('（hooksから呼ばれる）イベントを1件記録', 'Record one event from a hook'), repo=False)
     p.add_argument("--event", required=True)
@@ -1237,7 +1310,7 @@ def main(argv: list[str] | None = None) -> int:
     early.add_argument("--repo")
     early.add_argument("--all-projects", action="store_true")
     options, _ = early.parse_known_args(argv)
-    language = options.lang
+    language, unset = options.lang, None
     if not language and argv[:1] == ["capture"]:
         language = "ja"
     if not language:
@@ -1245,10 +1318,12 @@ def main(argv: list[str] | None = None) -> int:
             root = None
             if not options.all_projects:
                 root = Path(options.repo).resolve() if options.repo else paths.find_repo_root()
-            language = load_config(root)["general"]["language"]
+            language = configured_language(root)
+            if not language:
+                language = unset = system_language()
         except (OSError, ValueError, RuntimeError):
-            language = "ja"  # Keep help and config diagnostics accessible.
-    setting = override.set(options.lang)
+            language = system_language()  # Keep help and config diagnostics accessible.
+    setting = override.set(options.lang or unset)
     ui = display.set(language)
     try:
         return _main(argv)
@@ -1261,9 +1336,20 @@ def _main(argv):
     parser = build_parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):
-        parser.print_help()
-        return 0
+        repo = paths.find_repo_root()
+        if repo is None:
+            parser.print_help()
+            return 0
+        from .home import run
+        try:
+            return run(repo, sys.stdin.isatty() and sys.stdout.isatty())
+        except (ValueError, RuntimeError, OSError) as exc:
+            print(f"tsumugi: {exc}", file=sys.stderr)
+            return 1
     try:
+        if args.cmd in {"run", "today"} and not getattr(args, "json", False) and state.untouched(_repo(args)):
+            print("\n".join(state.lines({"kind": "setup"})))
+            return 1 if args.cmd == "run" else 0
         if args.cmd in {"init", "analyze", "distill", "apply", "run", "report", "reject", "accept", "revoke", "undo", "clean",
                         "snooze", "restore"}:
             from .policy import repo_lock

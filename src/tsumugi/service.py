@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .agentlogs import EVENT_SOURCE
 from .ingest import waiting
-from . import blocks, decisions, evaluate, paths, hooks, insights, today as daily
+from . import blocks, decisions, evaluate, paths, hooks, insights, state, today as daily
 from .config import load_config
 from .lifecycle import state_for, history
 from .pipeline import load_proposals, rejected_signals
@@ -60,6 +60,8 @@ def _priority(row, signals, evidence, recent=frozenset()):
         level, reason = '要検討', '記録のあるエージェントは出力先を読まない'
     elif evaluate.flagged(row, 'recent'):
         level, reason = '要検討', '最近のセッションでは発生していない'
+    elif any((s.get('data') or {}).get('verify_stale') for s in matched):
+        level, reason = '要検討', '勧めるコマンドが最近使われていない'
     elif row['matches']:
         level, reason = '要検討', '既存ルールと照合し、適用範囲を確認'
     elif row['existing']:
@@ -224,8 +226,11 @@ class ReadService:
         now = time.time() if now is None else now
         if recurrence is None:
             recurrence = measure(store, self.repo, cfg, now)
-        return daily.build(rows, daily.activity(store, self.repo, cfg, now), recurrence, audit,
-                           waiting=waiting(store, self.repo, now))
+        result = daily.build(rows, daily.activity(store, self.repo, cfg, now), recurrence, audit,
+                             waiting=waiting(store, self.repo, now))
+        if not result["actions"]:
+            result["state"] = state.of(store, self.repo)
+        return result
 
     def agents(self, days=None):
         """Tendencies by agent over the analysis window (counts only)."""
