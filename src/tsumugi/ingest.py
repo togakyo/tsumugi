@@ -57,13 +57,14 @@ def ingest_inbox(store: Store, keep_days: int = 7) -> dict[str, int]:
     return stats
 
 
-def waiting(store: Store, repo: Path | str, now: float | None = None) -> dict[str, Any] | None:
+def waiting(store: Store, repo: Path | str, now: float | None = None, grace: float | None = None) -> dict[str, Any] | None:
     """Captured hook events of a project that nothing has imported yet. Read-only, counts and times only.
 
     Views of saved data do not import. When the daemon is stopped they would otherwise present old work as
     the latest. None while the oldest one is recent enough for a running daemon to pick up."""
     now = time.time() if now is None else now
-    interval = float(load_config(None)["daemon"].get("ingest_interval_sec", 120))
+    if grace is None:
+        grace = max(600, 2 * float(load_config(None)["daemon"].get("ingest_interval_sec", 120)))
     repo, times = str(repo), []
     for path in sorted(paths.inbox_dir().glob("*.jsonl")):
         try:
@@ -83,7 +84,7 @@ def waiting(store: Store, repo: Path | str, now: float | None = None) -> dict[st
                     times.append(float(ev.get("ts") or path.stat().st_mtime))
             except (ValueError, TypeError, OSError):
                 continue
-    if not times or now - min(times) < max(600, 2 * interval):
+    if not times or now - min(times) < grace:
         return None
     return dict(events=len(times), latest=max(times))
 

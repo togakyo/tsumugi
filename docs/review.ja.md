@@ -41,7 +41,7 @@ tsumugi reject <ID>
 
 ```toml
 [outputs]
-agents = ["claude", "codex"]   # copilot（既定）・claude・codex から1つ以上
+agents = ["claude", "codex"]   # copilot・claude・codex から1つ以上（設定時に選んだものが入る）
 ```
 
 | エージェント | 指示 | スキル |

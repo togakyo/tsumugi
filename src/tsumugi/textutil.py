@@ -146,6 +146,18 @@ def typed_text(text: str) -> str:
     return text
 
 
+_LEAD = re.compile(r"^\s*(?:(?:いや|いえ|違う|違います|ちがう|だから|そうじゃなくて|そうじゃなく|そうではなくて|そうではなく|そうじゃない)[、,。\s]+"
+                   r"|(?:no|nope|wrong|actually|i said|as i said)\s*[,.:!]\s*)+", re.IGNORECASE)
+
+
+def plain_rule(text: str) -> str:
+    """A correction without the words that only answered the agent ("No, always use X" -> "Always use X")."""
+    rest = _LEAD.sub("", text or "")
+    if not DIRECTIVE.search(rest):
+        return text  # the lead carried the meaning ("no console.log")
+    return rest[:1].upper() + rest[1:] if rest != text and rest[:1].isascii() else rest
+
+
 def sentences(text: str) -> list[str]:
     parts = re.split(r"(?<=[。！？!?])|\n+|(?<=\.)\s+", text or "")
     return [p.strip() for p in parts if p and p.strip()]

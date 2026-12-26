@@ -491,6 +491,7 @@ function renderToday(box,t,home){
   if(t.audit_partial)box.append(el('small',english?'Some rule checks are incomplete. See Diagnostics.':
     '一部の監査が未完了です。診断画面で確認してください。','warning'));
   if(t.actions.length)box.append(list);
+  else if(t.state&&t.state.kind!=='quiet')t.waiting||box.append(el('p',stateText(t.state.kind),'muted'));
   else if(!t.audit_pending&&!t.audit_partial)box.append(el('p',english?'Nothing needs your attention right now.':'今すぐ確認したい提案や整理はありません。','muted'));
   if(t.more)box.append(el('p',english?`and ${t.more} more`:`ほか ${t.more} 件`,'muted'));
   if(t.deployed){
@@ -546,6 +547,13 @@ function renderCommon(box,c){
 }
 const workAgents={claude:'Claude Code',codex:'Codex',copilot:'Copilot'};
 // Mirrors worklog.lines: the recent-work section of the handoff, from saved metadata only.
+function stateText(kind){ // mirrors state.py
+  const text={setup:['このプロジェクトはまだ設定していません。端末で tsumugi を実行してください。','This project is not set up yet. Run tsumugi in a terminal.'],
+    empty:['まだ記録がありません。このフォルダで新しいセッションを始めて、何か依頼してください。','No records yet. Start a new agent session in this folder and ask for something.'],
+    waiting:['取り込みを待っている記録があります。端末で tsumugi を実行してください。','Captured records are waiting to be imported. Run tsumugi in a terminal.'],
+    analyze:['前回の分析より後の記録があります。端末で tsumugi を実行してください。','There are records newer than the last analysis. Run tsumugi in a terminal.']}[kind];
+  return text?text[english?1:0]:'';
+}
 function waitingText(w){
   const d=new Date(w.latest*1000),pad=n=>String(n).padStart(2,'0');
   const at=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;

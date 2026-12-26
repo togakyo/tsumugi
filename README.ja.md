@@ -4,7 +4,17 @@
 
 [評価結果](docs/benchmarks.md) · [Git 履歴による再実装](docs/history-replay.md) · [未使用の変更での比較](docs/history-02.md) · [古い規則の検出](docs/stale-01.md) · [Agent 引き継ぎ](docs/evaluation-handoff.md) · [ロードマップ](docs/ROADMAP.md) · [OSS・論文調査と改善方針](docs/research-2026-12.md)
 
-tsumugi は、Claude Code・GitHub Copilot・Codex とのやり取りを手元で集め、繰り返しの指摘・依頼・失敗から、人がレビューする下書き（指示ファイル・スキル・hooks・CI ワークフロー・ハーネス設計レポート）を作るツールです。
+**AI への「進めて」を減らすツールです。** Claude Code や Codex との会話を手元で数え、あなたが何回「続行ボタン」になっていたかを示し、減らすための指示を1つずつ提案します。
+
+```text
+$ tsumugi
+あなたの依頼の 75% は「進めて」のような一言でした。
+██████████████████░░░░░░  12/16 件 · 直近 30 日 · 4 セッション
+```
+
+（サンプルの会話での表示例）続けて `y` を押すと、設定、過去の会話の取り込み、提案の確認、適用まで進みます。適用した指示は取り消せます。数えるだけなら何も保存せず、外部にも送信しません。
+
+繰り返しの指摘・依頼・失敗からは、指示ファイル・スキル・hooks・CI ワークフローの下書きも作ります。
 
 仕様変更の前に `tsumugi preflight --task "oldFactoryを廃止"` を実行すると、古い指示と衝突しそうな行を確認できます。変更後は `tsumugi audit` で、消えたコードを参照する指示を探せます。削除・置換は共通のコード名などを手がかりにします。[公開PR 712件での検証](docs/preflight-03.md)では日本語23行中2行、英語4行中1行が実際の衝突と判定されました。警告は少なく、一般語による誤警告や見逃しもあります。その後の絞り込みで、[別の日本語PR 776件](docs/preflight-04.md)の誤警告は12行から3行に減りましたが、正しい警告は前後とも0件でした。[使い方](docs/review.ja.md#preflight)
 
@@ -18,7 +28,7 @@ tsumugi は、Claude Code・GitHub Copilot・Codex とのやり取りを手元�
 
 承認待ち・検証漏れ・文脈の圧迫・秘密情報の混入は、ハーネス設計レポートの所見になります。
 
-指示ファイルとスキルをどのエージェント向けに書き出すかは `[outputs] agents` で選びます（既定は `["copilot"]`。[出力先](docs/review.ja.md#出力先)）。
+指示ファイルとスキルをどのエージェント向けに書き出すかは `[outputs] agents` で選びます（設定時に選んだエージェントに合わせます。[出力先](docs/review.ja.md#出力先)）。
 
 ```mermaid
 flowchart LR
@@ -43,20 +53,32 @@ tsumugi demo                  # サンプルの会話で一連の流れを見る
 自分のリポジトリで:
 
 ```bash
-tsumugi setup                 # Claude Code・Copilot・両方から選ぶ。変更内容を先に表示
-tsumugi doctor                # エージェントで作業した後、記録が届いているか確認
+tsumugi                       # 現状の表示 → 設定 → 提案の確認 → 適用。確認するまで何も書き込まない
+tsumugi undo <適用ID>          # 適用した指示を取り消す
+tsumugi uninstall             # 収集をやめる（保存した記録は残る）
+```
+
+ふだんは引数なしの `tsumugi` だけで足ります。2週間ほどしてからもう一度実行すると、比べられるだけの記録があれば、適用の前後の変化を表示します。
+
+<details>
+<summary>個別のコマンド</summary>
+
+```bash
+tsumugi setup                 # Claude Code・Copilot・両方から選んで設定
+tsumugi doctor                # 記録が届いているか診断
 tsumugi run                   # 分析して提案の下書きを作る
-tsumugi today                 # 先に見るもの：直近7日間の状況、次の操作3件、改善成果
+tsumugi today                 # 直近7日間の状況、次の操作3件、改善成果
 tsumugi dashboard             # ブラウザで確認（閲覧専用）。tsumugi list / show でも可
 tsumugi accept <ID> --revision <SHA256>
-tsumugi apply --id <ID> --mode write    # 新規ファイルを作成
-tsumugi undo <適用ID>                    # 作成したファイルを取り消す
+tsumugi apply --id <ID> --mode write    # 承認した提案を書き込む
 tsumugi audit                 # 既存の指示の重複・古い参照・消えたコード・長さを点検
 tsumugi audit-review ID preview  # 該当行を確認し、維持・非表示・保留を判断
-tsumugi common                # 複数のプロジェクトに共通する指示・提案（ユーザー共通の指示の候補）
-tsumugi agents                # Claude Code・Codex・Copilot ごとの作業の傾向（件数つき）
-tsumugi mcp --show-config     # エージェントが作業中に tsumugi を参照（読み取り専用の MCP サーバー）
+tsumugi common                # 複数のプロジェクトに共通する指示・提案
+tsumugi agents                # エージェントごとの作業の傾向（件数つき）
+tsumugi mcp --show-config     # エージェントが作業中に参照する読み取り専用の MCP サーバー
 ```
+
+</details>
 
 常駐させる方法は[常駐させる](docs/reference.ja.md#常駐させる)を参照してください。
 
@@ -81,7 +103,7 @@ tsumugi mcp --show-config     # エージェントが作業中に tsumugi を参
 
 ## 表示言語
 
-CLI・ダッシュボード・生成する内容の既定は日本語です。コマンドに `--lang en` を付けるか、ダッシュボード右上で English を選ぶか、`.tsumugi/config.toml` の `[general]` に `language = "en"` を設定すると英語になります。詳しくは[表示言語](docs/reference.ja.md#表示言語)を参照してください。
+表示は OS の言語に合わせ、日本語以外の環境では英語になります。設定時の言語はプロジェクトに残ります。コマンドに `--lang en` を付けるか、ダッシュボード右上で English を選ぶか、`.tsumugi/config.toml` の `[general]` に `language = "en"` を設定すると英語になります。詳しくは[表示言語](docs/reference.ja.md#表示言語)を参照してください。
 
 ## 生成した指示は役立つか
 

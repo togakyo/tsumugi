@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .agentlogs import EVENT_SOURCE
 from .ingest import waiting
-from . import blocks, decisions, evaluate, paths, hooks, insights, today as daily
+from . import blocks, decisions, evaluate, paths, hooks, insights, state, today as daily
 from .config import load_config
 from .lifecycle import state_for, history
 from .pipeline import load_proposals, rejected_signals
@@ -226,8 +226,11 @@ class ReadService:
         now = time.time() if now is None else now
         if recurrence is None:
             recurrence = measure(store, self.repo, cfg, now)
-        return daily.build(rows, daily.activity(store, self.repo, cfg, now), recurrence, audit,
-                           waiting=waiting(store, self.repo, now))
+        result = daily.build(rows, daily.activity(store, self.repo, cfg, now), recurrence, audit,
+                             waiting=waiting(store, self.repo, now))
+        if not result["actions"]:
+            result["state"] = state.of(store, self.repo)
+        return result
 
     def agents(self, days=None):
         """Tendencies by agent over the analysis window (counts only)."""

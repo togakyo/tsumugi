@@ -16,7 +16,8 @@ class TsumugiTestCase(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory(prefix="tsumugi-test-")
         self.tmp = Path(self._tmp.name)
         self._env = {k: os.environ.get(k) for k in ("TSUMUGI_HOME", "TSUMUGI_CONFIG_HOME", "COPILOT_HOME",
-                                                    "CLAUDE_CONFIG_DIR", "CODEX_HOME")}
+                                                    "CLAUDE_CONFIG_DIR", "CODEX_HOME", "TSUMUGI_LANG")}
+        os.environ["TSUMUGI_LANG"] = "ja"  # not the language of the machine that runs the tests
         os.environ["TSUMUGI_HOME"] = str(self.tmp / "home")
         os.environ["TSUMUGI_CONFIG_HOME"] = str(self.tmp / "config")
         os.environ["COPILOT_HOME"] = str(self.tmp / "copilot")

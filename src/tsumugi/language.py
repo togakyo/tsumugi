@@ -5,6 +5,28 @@ override = ContextVar("language_override", default=None)
 display = ContextVar("display_language", default="ja")
 
 
+def system_language() -> str:
+    """ja or en from TSUMUGI_LANG, the locale variables or, where a terminal sets none, the macOS preference."""
+    import os
+    import subprocess
+    import sys
+
+    chosen = os.environ.get("TSUMUGI_LANG", "")
+    if chosen in ("ja", "en"):
+        return chosen
+    for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        value = os.environ.get(name, "")
+        if value and value.split(".")[0] not in ("C", "POSIX"):
+            return "ja" if value.lower().startswith("ja") else "en"
+    if sys.platform == "darwin":
+        try:
+            out = subprocess.run(["defaults", "read", "-g", "AppleLanguages"], capture_output=True, text=True, timeout=5).stdout
+            return "ja" if out.strip(" (\n\"").lower().startswith("ja") else "en"
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return "en"
+
+
 def english(cfg=None):
     if cfg is not None:
         return cfg.get("general", {}).get("language", "ja") == "en"

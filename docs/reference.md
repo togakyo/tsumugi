@@ -32,6 +32,8 @@
 | `tsumugi handoff [--goal …] [--decision …] [--result …] [--next …] [--stdout \| --auto \| --stop-auto]` | Create or keep updating a handoff file |
 | `tsumugi import --claude-code --codex [--all-projects]` / `--copilot-sessions` / `FILE…` | Import session logs or exports |
 | `tsumugi review-mine [--since-days N]` | Import review comments from merged PRs (requires `gh`) |
+| `tsumugi` | No arguments: shows the share of one-liners like "go ahead", then sets up, imports, reviews and applies. Prints only when there is no terminal |
+| `tsumugi uninstall [--repo PATH] [--dry-run\|--yes]` | Stop collecting: removes hooks from every project, the user-wide hook and the background service. Saved records and applied files stay. `--repo` limits it to one project |
 | `tsumugi hooks install\|uninstall\|status [--scope workspace\|user\|all\|claude]` | Manage collection hooks (`claude` is `.claude/settings.local.json`, not included in `all`) |
 | `tsumugi daemon [--once]` / `systemd install` / `launchd install` | Run in the background (systemd on Linux, launchd on macOS) |
 | `tsumugi clean [--days N] [--execute]` | Prune old events (preview by default) |
@@ -43,7 +45,7 @@
 
 ## Display language
 
-The CLI, the dashboard and generated content default to Japanese. To use English, pick **English** in the dashboard header, or add `--lang en` to a command. `tsumugi --lang en --help` lists every command in English; `--lang ja` switches back.
+The display follows your system language: Japanese, otherwise English (or set `TSUMUGI_LANG=ja` or `en`). Setup saves the language in `.tsumugi/config.toml`, which is used from then on. To change it, pick **English** in the dashboard header, or add `--lang en` to a command. `tsumugi --lang en --help` lists every command in English; `--lang ja` switches back.
 
 ```bash
 tsumugi dashboard --lang en

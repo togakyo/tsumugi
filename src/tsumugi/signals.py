@@ -375,7 +375,7 @@ def recurring_prompt_signals(sessions: dict[str, Session], cfg: dict[str, Any]) 
     items = []
     for sess in sessions.values():
         for ts, text in sess.prompts:
-            if text.lstrip().startswith("/tsumugi") or followup_kind(text):
+            if text.lstrip().startswith(("/tsumugi", "<command-")) or followup_kind(text):
                 continue  # approvals and routine follow-ups are not requests worth a skill
             sents = sentences(text)
             directives = directive_sentences(text)
