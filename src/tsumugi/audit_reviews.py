@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
+from collections import Counter
+from typing import NamedTuple
 
 from . import blocks, paths
 from .language import tr
@@ -35,6 +38,35 @@ def _load(repo):
     return data, decisions
 
 
+class Anchor(NamedTuple):
+    section: tuple[str, ...]
+    previous: str
+    line: str
+    position: int | None
+    frontmatter: str
+
+
+def anchors(lines):
+    """A unique line can move within a section. Identical copies need their own positions."""
+    counts = Counter(lines)
+    metadata = ''
+    if lines and lines[0] == '---' and '---' in lines[1:]:
+        metadata = _digest(lines[:lines.index('---', 1) + 1])
+    sections = {}
+    previous = ''
+    result = []
+    for n, line in enumerate(lines, 1):
+        heading = re.match(r'^[ ]{0,3}(#{1,6})\s+', line)
+        if heading:
+            level = len(heading[1])
+            sections = {k: v for k, v in sections.items() if k < level}
+            sections[level] = line
+        result.append(Anchor(tuple(sections.values()), previous, line, n if counts[line] > 1 else None, metadata))
+        if line.strip():
+            previous = line
+    return result
+
+
 def apply_reviews(repo, files, findings):
     """Keep grouped name findings, but review each occurrence separately."""
     _, decisions = _load(repo)
@@ -51,9 +83,13 @@ def apply_reviews(repo, files, findings):
         for place in f['places']:
             path, number = place.rsplit(':', 1)
             if path not in lines:
-                lines[path] = texts[path].splitlines()
-            line = lines[path][int(number) - 1]
-            key = _digest([str(repo), place, line, evidence])[:16]
+                lines[path] = anchors(texts[path].splitlines())
+            anchor = lines[path][int(number) - 1]
+            key = _digest([str(repo), path, anchor, evidence])[:16]
+            # Decisions made before anchors only identify the original location.
+            legacy = _digest([str(repo), place, anchor.line, evidence])[:16]
+            if key not in decisions and legacy in decisions:
+                key = legacy
             decision = decisions.get(key)
             if decision and (decision['action'] != 'later' or now < decision['time'] + WEEK):
                 reviewed.append(dict(**evidence, places=[place], review_ids={place: key}, **decision))

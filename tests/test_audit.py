@@ -106,6 +106,43 @@ class AuditTest(TsumugiTestCase):
         with self.assertRaises(ValueError):
             review(self.repo, key, 'keep')
 
+    def test_review_tracks_line_shifts_but_stops_at_changed_context(self):
+        from tsumugi.audit_reviews import review
+        src = self.repo / 'AGENTS.md'
+        key = self.kinds(run(self.repo))['dead_path'][0]['review_ids']['AGENTS.md:5']
+        review(self.repo, key, 'keep')
+        original = src.read_text()
+        src.write_text('Intro\n\n' + original)
+        saved, = run(self.repo)['reviewed']
+        self.assertEqual(saved['review_ids'], {'AGENTS.md:7': key})
+        for changed in (original.replace('# Agents', '# Examples'), original.replace('git push', 'git pull'),
+                        original + original.splitlines()[4] + '\n'):
+            src.write_text(changed)
+            self.assertFalse(run(self.repo)['reviewed'])
+        src.write_text('Intro\n\n' + original)
+        review(self.repo, key, 'restore')
+        self.assertIn('dead_path', self.kinds(run(self.repo)))
+
+    def test_legacy_decision_is_read_and_reversible(self):
+        from tsumugi import audit_reviews as reviews
+        place = 'AGENTS.md:5'
+        evidence = dict(kind='dead_path', ref='docs/design.md', moved_to='')
+        key = reviews._digest([str(self.repo.resolve()), place, FILES['AGENTS.md'].splitlines()[4], evidence])[:16]
+        path = reviews._path(self.repo.resolve())
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({key: dict(action='mute', time=1)}))
+        self.assertEqual(run(self.repo)['reviewed'][0]['review_ids'], {place: key})
+        reviews.review(self.repo, key, 'restore')
+        self.assertIn('dead_path', self.kinds(run(self.repo)))
+
+    def test_review_anchor_distinguishes_scope_and_identical_copies(self):
+        from tsumugi.audit_reviews import anchors
+        def scope(pattern):
+            return anchors(['---', 'applyTo: ' + pattern, '---', '# Guide', 'Use oldCall()'])[-1]
+        self.assertNotEqual(scope('src/**'), scope('tests/**'))
+        a, b, c = anchors(['same'] * 3)
+        self.assertNotEqual(b, c)
+
     def test_deferred_command_returns_after_a_week(self):
         from unittest.mock import patch
         from tsumugi.audit_reviews import review, WEEK

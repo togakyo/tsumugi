@@ -2,7 +2,7 @@
 
 **English** | [日本語](README.ja.md)
 
-[Pilot results](docs/benchmarks.md) · [Git history replay](docs/history-replay.md) · [Unseen change](docs/history-02.md) · [Stale rules](docs/stale-01.md) · [Agent handoff](docs/evaluation-handoff.md) · [Roadmap](docs/ROADMAP.md)
+[Pilot results](docs/benchmarks.md) · [Git history replay](docs/history-replay.md) · [Unseen change](docs/history-02.md) · [Stale rules](docs/stale-01.md) · [Agent handoff](docs/evaluation-handoff.md) · [Roadmap](docs/ROADMAP.md) · [Related tools and research (Japanese)](docs/research-2026-12.md)
 
 tsumugi watches how you work with coding agents (Claude Code, GitHub Copilot, Codex) on your own machine. It turns repeated corrections, requests and failures into drafts you review: instruction files, skills, hooks, CI workflows and a harness design report.
 

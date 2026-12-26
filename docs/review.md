@@ -133,7 +133,7 @@ tsumugi audit --reviewed          # List reviewed or deferred references still p
 tsumugi audit-review ID restore   # Show again
 ```
 
-Replace `ID` with the displayed value. Choose one of `keep`, `mute` or `later` to take this occurrence out of the active audit and Today queue. Only IDs, actions and times are saved per project under `audit-reviews/` in the local data directory. A different line, edited wording or a new removal commit prompts a fresh review. The dashboard shows the CLI commands to use.
+Replace `ID` with the displayed value. Choose one of `keep`, `mute` or `later` to take this occurrence out of the active audit and Today queue. Only IDs, actions and times are saved per project under `audit-reviews/` in the local data directory. A unique line can move without losing a decision. Changed wording, heading hierarchy, preceding nonblank line, frontmatter or removal evidence prompts another review. Duplicate lines and decisions from older versions still depend on the original line number. The dashboard shows the CLI commands to use.
 
 ## Preflight
 

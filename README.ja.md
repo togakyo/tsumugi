@@ -2,7 +2,7 @@
 
 [English](README.md) | **日本語**
 
-[評価結果](docs/benchmarks.md) · [Git 履歴による再実装](docs/history-replay.md) · [未使用の変更での比較](docs/history-02.md) · [古い規則の検出](docs/stale-01.md) · [Agent 引き継ぎ](docs/evaluation-handoff.md) · [ロードマップ](docs/ROADMAP.md)
+[評価結果](docs/benchmarks.md) · [Git 履歴による再実装](docs/history-replay.md) · [未使用の変更での比較](docs/history-02.md) · [古い規則の検出](docs/stale-01.md) · [Agent 引き継ぎ](docs/evaluation-handoff.md) · [ロードマップ](docs/ROADMAP.md) · [OSS・論文調査と改善方針](docs/research-2026-12.md)
 
 tsumugi は、Claude Code・GitHub Copilot・Codex とのやり取りを手元で集め、繰り返しの指摘・依頼・失敗から、人がレビューする下書き（指示ファイル・スキル・hooks・CI ワークフロー・ハーネス設計レポート）を作るツールです。
 

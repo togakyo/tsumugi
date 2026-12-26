@@ -1,0 +1,781 @@
+[
+  {
+    "repo": "Automattic__simplenote-android",
+    "history": {
+      "edits": 2,
+      "shared": 20,
+      "shifted": 16,
+      "retained": 16
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "NaverPayDev__pie",
+    "history": {},
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "apache__reqsign",
+    "history": {
+      "edits": 20,
+      "shared": 420,
+      "shifted": 60,
+      "retained": 57,
+      "context_changed": 5
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "apache__spark-kubernetes-operator",
+    "history": {
+      "edits": 9,
+      "shared": 115,
+      "context_changed": 5,
+      "shifted": 14,
+      "retained": 13
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "dwebagents__AgentPipe",
+    "history": {
+      "edits": 3
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "gogpu__gg",
+    "history": {
+      "edits": 1,
+      "shared": 3,
+      "shifted": 1,
+      "retained": 1
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "marcobambini__gravity",
+    "history": {
+      "edits": 4,
+      "shared": 42,
+      "shifted": 28,
+      "retained": 28
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "msrbuilds__elementor-mcp",
+    "history": {
+      "edits": 298,
+      "shared": 67230,
+      "shifted": 28815,
+      "retained": 28623,
+      "context_changed": 165
+    },
+    "audit": {
+      "partial": 1,
+      "occurrences": 6,
+      "preserved": 6,
+      "wrong": 0
+    }
+  },
+  {
+    "repo": "nekename__OpenDeck",
+    "history": {
+      "edits": 3,
+      "shared": 131,
+      "context_changed": 1,
+      "shifted": 88,
+      "retained": 52
+    },
+    "audit": {
+      "partial": 0,
+      "occurrences": 3,
+      "preserved": 3,
+      "wrong": 0
+    }
+  },
+  {
+    "repo": "paritytech__revive",
+    "history": {
+      "edits": 7,
+      "shared": 46,
+      "shifted": 6,
+      "retained": 3
+    },
+    "audit": {
+      "partial": 0,
+      "occurrences": 2,
+      "preserved": 2,
+      "wrong": 0
+    }
+  },
+  {
+    "repo": "samanhappy__mcphub",
+    "history": {
+      "edits": 31,
+      "shared": 373,
+      "shifted": 63,
+      "retained": 43
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "semos-labs__attyx",
+    "history": {
+      "edits": 8,
+      "shared": 8
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "symfony__ai",
+    "history": {
+      "edits": 30,
+      "shared": 59,
+      "shifted": 22,
+      "retained": 22
+    },
+    "audit": {
+      "partial": 0,
+      "occurrences": 11,
+      "preserved": 11,
+      "frontmatter": 7,
+      "wrong_scope": 0,
+      "wrong": 0
+    }
+  },
+  {
+    "repo": "vllm-project__agentic-api",
+    "history": {
+      "edits": 16,
+      "shared": 251,
+      "shifted": 186,
+      "retained": 169
+    },
+    "audit": {
+      "partial": 0,
+      "occurrences": 1,
+      "preserved": 1,
+      "wrong": 0
+    }
+  },
+  {
+    "repo": "xxraincandyxx__Amadeus",
+    "history": {
+      "edits": 45,
+      "shared": 889,
+      "context_changed": 3,
+      "shifted": 287,
+      "retained": 267
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "yanyiwu__nodejieba",
+    "history": {},
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "yelog__antdv-next-admin",
+    "history": {
+      "edits": 6,
+      "shared": 129,
+      "shifted": 126,
+      "retained": 83
+    },
+    "audit": {
+      "partial": 0,
+      "occurrences": 3,
+      "preserved": 3,
+      "wrong": 0
+    }
+  },
+  {
+    "repo": "anthropics__claude-code",
+    "history": {
+      "edits": 1,
+      "shared": 5,
+      "shifted": 2,
+      "retained": 2
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "cli__cli",
+    "history": {
+      "edits": 18,
+      "shared": 323,
+      "shifted": 105,
+      "retained": 105
+    },
+    "audit": {
+      "partial": 0,
+      "occurrences": 2,
+      "preserved": 2,
+      "frontmatter": 2,
+      "wrong_scope": 0,
+      "wrong": 0
+    }
+  },
+  {
+    "repo": "modelcontextprotocol__python-sdk",
+    "history": {
+      "edits": 32,
+      "shared": 275,
+      "shifted": 185,
+      "retained": 183
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "openai__openai-node",
+    "history": {
+      "edits": 10,
+      "shared": 80,
+      "shifted": 32,
+      "retained": 32
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "openai__openai-python",
+    "history": {
+      "edits": 8,
+      "shared": 41,
+      "shifted": 24,
+      "retained": 24
+    },
+    "audit": {
+      "partial": 0
+    }
+  },
+  {
+    "repo": "Ark0N__LogoLight",
+    "history": {
+      "edits": 74,
+      "shared": 7163,
+      "shifted": 3224,
+      "retained": 3196,
+      "context_changed": 6
+    }
+  },
+  {
+    "repo": "valkey-io__valkey-glide-csharp",
+    "history": {
+      "edits": 16,
+      "shared": 413,
+      "shifted": 184,
+      "retained": 174,
+      "context_changed": 3
+    }
+  },
+  {
+    "repo": "eclipse-tractusx__tractus-x-umbrella",
+    "history": {
+      "edits": 2,
+      "shared": 13,
+      "shifted": 1,
+      "retained": 1
+    }
+  },
+  {
+    "repo": "jfroy__flatops",
+    "history": {
+      "edits": 28,
+      "shared": 1281,
+      "context_changed": 9,
+      "shifted": 424,
+      "retained": 369
+    }
+  },
+  {
+    "repo": "inseq-team__inseq",
+    "history": {
+      "edits": 1,
+      "shared": 22
+    }
+  },
+  {
+    "repo": "RichardKnop__minisql",
+    "history": {
+      "edits": 21,
+      "shared": 1220,
+      "shifted": 509,
+      "retained": 464,
+      "context_changed": 1
+    }
+  },
+  {
+    "repo": "chronoxor__NetCoreServer",
+    "history": {}
+  },
+  {
+    "repo": "rngtng__NabaztagHackKit",
+    "history": {
+      "edits": 42,
+      "shared": 1274,
+      "shifted": 590,
+      "retained": 582,
+      "context_changed": 12
+    }
+  },
+  {
+    "repo": "boot-industries__claudezilla",
+    "history": {
+      "edits": 48,
+      "shared": 645,
+      "context_changed": 20,
+      "shifted": 290,
+      "retained": 252
+    }
+  },
+  {
+    "repo": "clice-io__xclang",
+    "history": {}
+  },
+  {
+    "repo": "Piebald-AI__gemini-cli-desktop",
+    "history": {
+      "edits": 28,
+      "shared": 3490,
+      "shifted": 1159,
+      "retained": 1076,
+      "context_changed": 1
+    }
+  },
+  {
+    "repo": "securego__gosec",
+    "history": {}
+  },
+  {
+    "repo": "AmanSikarwar__freedium_mobile",
+    "history": {}
+  },
+  {
+    "repo": "dajudge__kindcontainer",
+    "history": {
+      "edits": 3,
+      "shared": 42,
+      "shifted": 39,
+      "retained": 39
+    }
+  },
+  {
+    "repo": "FriendsOfREDAXO__search_it",
+    "history": {}
+  },
+  {
+    "repo": "enisn__AbpDevTools",
+    "history": {
+      "edits": 2,
+      "shared": 17,
+      "shifted": 1,
+      "retained": 1
+    }
+  },
+  {
+    "repo": "go-sigma__sigma",
+    "history": {
+      "edits": 23,
+      "shared": 1484,
+      "shifted": 596,
+      "retained": 586,
+      "context_changed": 4
+    }
+  },
+  {
+    "repo": "realiti4__claude-swap",
+    "history": {
+      "edits": 3,
+      "shared": 3
+    }
+  },
+  {
+    "repo": "fuzhengwei__WaLiAPI",
+    "history": {
+      "edits": 8,
+      "shared": 171,
+      "context_changed": 7
+    }
+  },
+  {
+    "repo": "BrainLesion__BraTS",
+    "history": {
+      "edits": 3,
+      "shared": 32,
+      "shifted": 7,
+      "retained": 6
+    }
+  },
+  {
+    "repo": "cardmagic__solid-objects-js",
+    "history": {
+      "edits": 2,
+      "shared": 2,
+      "shifted": 1,
+      "retained": 1
+    }
+  },
+  {
+    "repo": "joesdu__EasilyNET",
+    "history": {
+      "edits": 7,
+      "shared": 73,
+      "context_changed": 2,
+      "shifted": 25,
+      "retained": 23
+    }
+  },
+  {
+    "repo": "baiyea__workbuddy2api-ui",
+    "history": {
+      "edits": 11,
+      "shared": 175,
+      "shifted": 81,
+      "retained": 75,
+      "context_changed": 3
+    }
+  },
+  {
+    "repo": "Galapix__galapix",
+    "history": {
+      "edits": 36,
+      "shared": 1013,
+      "shifted": 463,
+      "retained": 450,
+      "context_changed": 2
+    }
+  },
+  {
+    "repo": "altasoft__DomainPrimitives",
+    "history": {}
+  },
+  {
+    "repo": "tizuio__TizuMark-Markdown-Editor",
+    "history": {
+      "edits": 6,
+      "shared": 142,
+      "shifted": 56,
+      "retained": 56
+    }
+  },
+  {
+    "repo": "overpressure__phoenix",
+    "history": {
+      "edits": 65,
+      "shared": 2197,
+      "shifted": 996,
+      "retained": 964,
+      "context_changed": 63
+    }
+  },
+  {
+    "repo": "ringsaturn__tzf-rs",
+    "history": {
+      "edits": 3,
+      "shared": 12,
+      "context_changed": 2,
+      "shifted": 10,
+      "retained": 10
+    }
+  },
+  {
+    "repo": "gre__react-native-view-shot",
+    "history": {
+      "edits": 12,
+      "shared": 199,
+      "shifted": 43,
+      "retained": 40,
+      "context_changed": 1
+    }
+  },
+  {
+    "repo": "vladkens__macmon",
+    "history": {
+      "edits": 1,
+      "shared": 10
+    }
+  },
+  {
+    "repo": "objectbox__objectbox-python",
+    "history": {
+      "edits": 31,
+      "shared": 803,
+      "context_changed": 22,
+      "shifted": 63,
+      "retained": 55
+    }
+  },
+  {
+    "repo": "csmarvz__g-lite",
+    "history": {
+      "edits": 179,
+      "shared": 7324,
+      "shifted": 782,
+      "retained": 743,
+      "context_changed": 149
+    }
+  },
+  {
+    "repo": "thecfu__scraparr",
+    "history": {}
+  },
+  {
+    "repo": "BenchmarkSims__bms-helper",
+    "history": {
+      "edits": 2,
+      "shared": 106,
+      "shifted": 70,
+      "retained": 68
+    }
+  },
+  {
+    "repo": "adrianlyjak__obsidian-aloud-tts",
+    "history": {
+      "edits": 1,
+      "shared": 1
+    }
+  },
+  {
+    "repo": "lucavb__homebridge-esphome-ts",
+    "history": {}
+  },
+  {
+    "repo": "dejuknow__md-redline",
+    "history": {
+      "edits": 429,
+      "shared": 215949,
+      "shifted": 79980,
+      "retained": 79711,
+      "context_changed": 85
+    }
+  },
+  {
+    "repo": "max-sixty__jean-claude",
+    "history": {
+      "edits": 34,
+      "shared": 815,
+      "shifted": 514,
+      "retained": 502,
+      "context_changed": 1
+    }
+  },
+  {
+    "repo": "Homebrew__BrewUI",
+    "history": {
+      "edits": 20,
+      "shared": 612,
+      "shifted": 167,
+      "retained": 166
+    }
+  },
+  {
+    "repo": "tagyoureit__nodejs-poolController",
+    "history": {
+      "edits": 15,
+      "shared": 1016,
+      "shifted": 496,
+      "retained": 478
+    }
+  },
+  {
+    "repo": "Yuelioi__bdl",
+    "history": {
+      "edits": 7,
+      "shared": 10,
+      "shifted": 10,
+      "retained": 10
+    }
+  },
+  {
+    "repo": "xavierjohn__Trellis",
+    "history": {
+      "edits": 10,
+      "shared": 264,
+      "context_changed": 3,
+      "shifted": 11,
+      "retained": 11
+    }
+  },
+  {
+    "repo": "PaulKinlan__Co-do",
+    "history": {
+      "edits": 24,
+      "shared": 675,
+      "shifted": 417,
+      "retained": 411,
+      "context_changed": 1
+    }
+  },
+  {
+    "repo": "hahwul__OmniOAST",
+    "history": {
+      "edits": 2,
+      "shared": 92,
+      "context_changed": 1
+    }
+  },
+  {
+    "repo": "gitkb__meta",
+    "history": {
+      "edits": 19,
+      "shared": 179,
+      "shifted": 48,
+      "retained": 46
+    }
+  },
+  {
+    "repo": "peetzweg__opendisplay",
+    "history": {
+      "edits": 4,
+      "shared": 22,
+      "shifted": 7,
+      "retained": 7
+    }
+  },
+  {
+    "repo": "contentauth__c2pa-js",
+    "history": {
+      "edits": 4,
+      "shared": 51,
+      "shifted": 25,
+      "retained": 24
+    }
+  },
+  {
+    "repo": "AdriaanBoshoff__OpenMailClient",
+    "history": {
+      "edits": 164,
+      "shared": 2778,
+      "context_changed": 28,
+      "shifted": 3,
+      "retained": 3
+    }
+  },
+  {
+    "repo": "sitkoru__Sitko.Core",
+    "history": {
+      "edits": 2
+    }
+  },
+  {
+    "repo": "hermeum__hermeum",
+    "history": {
+      "edits": 16,
+      "shared": 429,
+      "context_changed": 8,
+      "shifted": 99,
+      "retained": 97
+    }
+  },
+  {
+    "repo": "neur1n__x.h",
+    "history": {}
+  },
+  {
+    "repo": "mandiant__flare-floss",
+    "history": {
+      "edits": 2,
+      "shared": 1,
+      "shifted": 1,
+      "retained": 1
+    }
+  },
+  {
+    "repo": "girishr__SpecPilot",
+    "history": {
+      "edits": 6,
+      "shared": 14
+    }
+  },
+  {
+    "repo": "sonofmagic__uni-app-tailwindcss-template",
+    "history": {
+      "edits": 13,
+      "shared": 101,
+      "context_changed": 4,
+      "shifted": 24,
+      "retained": 21
+    }
+  },
+  {
+    "repo": "BULDEE__ai-craftsman-superpowers",
+    "history": {
+      "edits": 130,
+      "shared": 2852,
+      "shifted": 329,
+      "retained": 321,
+      "context_changed": 1
+    }
+  },
+  {
+    "repo": "larsderidder__tether",
+    "history": {
+      "edits": 19,
+      "shared": 35,
+      "shifted": 23,
+      "retained": 18,
+      "context_changed": 1
+    }
+  },
+  {
+    "repo": "afaneca__myfin",
+    "history": {
+      "edits": 1
+    }
+  },
+  {
+    "repo": "jatcwang__difflicious",
+    "history": {
+      "edits": 1,
+      "shared": 2
+    }
+  },
+  {
+    "repo": "MuckRock__documentcloud-frontend",
+    "history": {
+      "edits": 3,
+      "shared": 22,
+      "shifted": 7,
+      "retained": 7
+    }
+  },
+  {
+    "repo": "OpenAEC-Foundation__open-bim-studio",
+    "history": {
+      "edits": 8,
+      "shared": 29,
+      "shifted": 12,
+      "retained": 11
+    }
+  }
+]
