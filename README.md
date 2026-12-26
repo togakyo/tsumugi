@@ -2,9 +2,7 @@
 
 **English** | [日本語](README.ja.md)
 
-[Pilot results](docs/benchmarks.md) · [Git history replay](docs/history-replay.md) · [Unseen change](docs/history-02.md) · [Stale rules](docs/stale-01.md) · [Agent handoff](docs/evaluation-handoff.md) · [Roadmap](docs/ROADMAP.md) · [Related tools and research (Japanese)](docs/research-2026-12.md)
-
-**Say "go ahead" to your coding agent less.** tsumugi counts how often you were just the continue button for Claude Code or Codex, on your own machine, and proposes instructions to bring that down, one at a time.
+**Say "go ahead" to your coding agent less.** tsumugi looks at your conversations with Claude Code or Codex, on your own machine, and shows how often you were just the continue button. Then it proposes instructions to bring that number down, one at a time.
 
 ```text
 $ tsumugi
@@ -12,32 +10,9 @@ $ tsumugi
 ██████████████████░░░░░░  12 of 16 · last 30 days · 4 sessions
 ```
 
-(Shown with sample conversations.) Press `y` to set up, import past conversations, review a proposal and apply it. You can undo what you apply. Counting saves nothing, and nothing is sent out.
+This output comes from sample conversations. If you only look at your share, nothing is saved and nothing leaves your machine.
 
-It also drafts instruction files, skills, hooks and CI workflows from repeated corrections, requests and failures.
-
-Before changing an API, run `tsumugi preflight --task "Replace oldFactory with newFactory"` to find instructions that might conflict. After the change, run `tsumugi audit` to find rules pointing to removed code. In [712 public PRs](docs/preflight-03.md), a blinded reviewer judged 2 of 23 flagged lines in Japanese and 1 of 4 in English to be conflicts. This small sample contains false alarms and missed conflicts. The match is now narrower: on [776 further Japanese PRs](docs/preflight-04.md) false alarms fell from 12 lines to 3, but neither version found a real conflict. [Try the local checks](docs/review.md#preflight).
-
-| When you keep… | tsumugi drafts |
-|---|---|
-| giving the same correction | an instruction file (`.github/instructions/`; for Claude Code `.claude/rules/`, for Codex a block in `AGENTS.md`) |
-| making the same request | a skill (`.github/skills/`; for Claude Code `.claude/skills/`, for Codex `.agents/skills/`) |
-| fixing the same failing command | a "use B instead of A" instruction |
-| asking for the formatter | a hook |
-| watching the agent run builds and tests by hand | a CI workflow |
-
-Permission waits, missed verification, context pressure and leaked secrets become findings in the harness design report.
-
-Choose which agents instruction files and skills are written for with `[outputs] agents` (set to the agents you choose during setup; see [Where files go](docs/review.md#where-files-go)).
-
-```mermaid
-flowchart LR
-  A[Agent hooks and<br/>session logs] --> B[(Local SQLite<br/>masked)]
-  B --> C[Signals<br/>rule-based]
-  C --> D[Proposals<br/>rules / local LLM / Copilot CLI]
-  D --> E[You review<br/>CLI or dashboard]
-  E --> F[New files<br/>undoable]
-```
+tsumugi then asks whether to set itself up. Answer `y` and it imports your past conversations and shows proposals one by one. Only the proposals you answer `y` to are written to your instruction files, and you can undo them.
 
 ## Quick start
 
@@ -47,48 +22,112 @@ Requires Python 3.10+ (Python 3.10 also uses tomli).
 git clone https://github.com/togakyo/tsumugi.git && cd tsumugi
 python3 -m venv ~/.venvs/tsumugi && ~/.venvs/tsumugi/bin/pip install .
 mkdir -p ~/.local/bin && ln -sf ~/.venvs/tsumugi/bin/tsumugi ~/.local/bin/tsumugi
-tsumugi demo                  # the whole loop on sample conversations
+tsumugi demo                  # from sample conversations to finished drafts
 ```
 
-In your repository:
+Then run it in your own repository:
 
 ```bash
-tsumugi                       # see where you are, set up, review, apply; writes nothing until you say yes
-tsumugi undo <deployment-ID>  # take an applied instruction back
+tsumugi                       # see your share, set up, review, apply; writes nothing until you agree to set up
+tsumugi undo <deployment-ID>  # take back an instruction you applied
 tsumugi uninstall             # stop collecting (saved records stay)
 ```
 
-Plain `tsumugi` is enough for everyday use. Run it again after about two weeks: with enough records it shows before and after.
+Plain `tsumugi` is all you need day to day. Run it again after about two weeks and, if there are enough records, it compares before and after.
 
 <details>
 <summary>Individual commands</summary>
 
 ```bash
 tsumugi setup                 # choose Claude Code, Copilot or both
-tsumugi doctor                # are events arriving?
+tsumugi doctor                # check that records are arriving
 tsumugi run                   # analyze and draft proposals
-tsumugi today                 # the last 7 days, up to three actions, recent results
+tsumugi today                 # the last 7 days, up to three next actions, recent results
 tsumugi dashboard             # review in the browser (read-only), or use tsumugi list / show
 tsumugi accept <ID> --revision <SHA256>
 tsumugi apply --id <ID> --mode write    # write an accepted proposal
+tsumugi preflight --task "…"  # find instructions that may conflict with a task you are about to give
 tsumugi audit                 # check existing rules for duplicates, stale references, removed code and length
-tsumugi audit-review ID preview  # review before choosing keep, mute or later
+tsumugi audit-review ID preview  # look at the lines, then choose keep, mute or later
 tsumugi common                # rules and proposals your projects share
 tsumugi agents                # how work with each agent differs, with counts
-tsumugi mcp --show-config     # read-only MCP server for agents
+tsumugi mcp --show-config     # read-only MCP server that agents can consult while working
 ```
 
 </details>
 
-To keep it running, see [Running in the background](docs/reference.md#running-in-the-background).
+To have it analyze on a schedule, see [Running in the background](docs/reference.md#running-in-the-background).
+
+## What it can propose
+
+"Go ahead" is one pattern. tsumugi also drafts from other things that keep coming up in your conversations.
+
+| When you keep… | tsumugi drafts |
+|---|---|
+| saying "go ahead" | an instruction to work through to a natural stopping point without asking |
+| giving the same correction | an instruction file |
+| making the same request | a skill |
+| seeing a command fail and fixing it with another one | a "use B instead of A" instruction |
+| asking for the formatter | a hook |
+| watching the agent run builds and tests by hand | a CI workflow |
+
+Permission waits, missed verification, context pressure and leaked secrets are reported as findings in the harness design report.
+
+Instructions and skills go where the agents you chose during setup will read them. To change that later, edit `[outputs] agents` ([Where files go](docs/review.md#where-files-go)).
+
+| Agent | Instructions | Skills |
+|---|---|---|
+| Claude Code | `.claude/rules/` | `.claude/skills/` |
+| Codex | appended to `AGENTS.md` | `.agents/skills/` |
+| GitHub Copilot | `.github/instructions/` | `.github/skills/` |
+
+```mermaid
+flowchart LR
+  A[Agent hooks and<br/>session logs] --> B[(Local SQLite<br/>masked)]
+  B --> C[Signals<br/>rule-based]
+  C --> D[Proposals<br/>rules / local LLM / Copilot CLI]
+  D --> E[You review<br/>CLI or dashboard]
+  E --> F[Instructions and skills<br/>undoable]
+```
+
+## Find outdated instructions
+
+When a design changes, yesterday's instructions can get in the way of today's work.
+
+```bash
+tsumugi preflight --task "Replace oldFactory with newFactory"   # before: lines that may conflict
+tsumugi audit                                                   # after: rules pointing to removed code
+```
+
+Neither command edits your instructions. `preflight` warns when the task and an instruction share something like a code name. It raises false alarms and misses real conflicts, so no warning does not mean no conflict ([how to use it](docs/review.md#preflight)).
 
 ## Safe by default
 
-- Conversations are masked before they are written and stay in a local SQLite database.
-- Review and approve each proposal revision before applying it. Local writes create files or append a managed block to AGENTS.md. See [review and undo](docs/review.md) for limits.
+- Secrets are masked before a conversation is written to disk, and conversations are saved only in a local SQLite database.
+- Only proposals you approve are applied, and a proposal that changes after approval needs approving again. Local writes create new files or append a managed block to AGENTS.md. See [the review guide](docs/review.md) for when an undo is possible.
 - Hooks and CI workflows are only ever drafts.
 - Sending data to an external LLM (Copilot CLI, remote APIs) stays off until you allow it in your global configuration.
-- The dashboard is read-only unless started with `--allow-write`, listens on 127.0.0.1 only and needs a per-start token.
+- The dashboard is read-only unless started with `--allow-write`. It listens on 127.0.0.1 only and requires a token that changes at every start.
+
+## Do generated instructions help?
+
+We have not yet measured whether you really end up saying "go ahead" less.
+
+On synthetic tasks, agents followed project rules more often when they had instructions. On a task where the design had changed, an old instruction blocked a change that was needed. These are all small experiments and do not show the effect on real projects.
+
+| Question | Result | Limits |
+|---|---|---|
+| Do agents follow rules more often with instructions? ([18 synthetic trials](docs/benchmarks.md)) | Codex and Claude Code combined: 3/6 without instructions, 6/6 with either manual or generated ones | One trial per task, condition and agent |
+| Does feedback bring the code closer to the original change? ([replay of three open-source changes](docs/history-replay.md)) | On the car code, Claude Code went from 6 of 14 matching checks to 13 after two rounds of feedback | Static comparison on the same task. One permission annotation still differed |
+| Do old instructions get in the way? ([an AndroidX change](docs/history-02.md), [retried with a warning](docs/validation-03.md)) | The obsolete API was removed in 0/3 trials with generated instructions alone, 3/3 with a conflict warning added | One model, one known task, builds not verified |
+| Is pointing to the conflicting line better than a generic reminder? ([24 trials](docs/history-04.md), [24 more](docs/history-06.md), [36 with a corrected rubric](docs/history-07.md)) | None of the three met the improvement criterion set in advance. On the car task in the 36-session study, both kinds of reminder retired the old state in 6/6, against 1/3 without instructions | In the second study the grader mistook a difference in syntax for a failure. In the third, none of the 9 widget answers used the requested `if` |
+| Are `preflight` warnings right? ([712 public PRs](docs/preflight-03.md), [776 other Japanese PRs](docs/preflight-04.md)) | In the 712, 2 of 23 flagged lines in Japanese and 1 of 4 in English were real conflicts. After the match was narrowed, false alarms in the 776 fell from 12 lines to 3 | In the 776, there were no correct warnings before or after narrowing |
+| Does `audit` find stale references? ([blind labelling](docs/stale-03.md), [timing](docs/validation-03.md)) | In the repositories used to develop it, it flagged 6 of 8 stale references, and 6 of the 7 findings that matched a candidate were right. It checked every name within 30 seconds in 16 of 17 earlier repositories and all 5 added ones | The 5 held-out repositories had no stale references, so accuracy on new repositories is unmeasured. The remaining repository hit the name limit and reports how many were left unchecked |
+| Where should "code only" go in a prompt? ([12 trials](docs/history-05.md)) | 5/6 right after the task, 6/6 at the end | A difference of one, so the default stays as it is |
+
+We have not measured how long maintainers take to judge a suggested audit edit either. You can [compare showing the edit at once with opening it on demand](evals/README.md#保守者の確認負担を測る任意オフライン) on your own machine, though only [5 of 22 projects](docs/review-continuity.md#表示方法を比較できる件数) had cases for both.
+
+`make evidence` summarizes the published records ([history-01](docs/history-evidence.json), [history-02](docs/history-02-evidence.json)), and `make eval` runs the offline tests. [Live evaluations](evals/README.md) call external CLIs directly and consume quota.
 
 ## Documentation
 
@@ -100,34 +139,19 @@ To keep it running, see [Running in the background](docs/reference.md#running-in
 | [Multiple projects and handoffs](docs/projects.md) | All-projects view, guidance shared across projects, reusing deployments, improvement trends, handoff files, the MCP server |
 | [Reference](docs/reference.md) | Commands, language, configuration, background service, signals, data handling, CI, limitations |
 | [Design](docs/DESIGN.md) · [Roadmap](docs/ROADMAP.md) | Design notes and plans (Japanese) |
+| [Related tools and research](docs/research-2026-12.md) · [Stale rules](docs/stale-01.md) | The survey (Japanese) and experiment behind the current direction |
 
 ## Language
 
-The CLI follows your system language: Japanese, otherwise English. Setup saves that choice for the project. Add `--lang en` to any command, choose English in the dashboard header, or set `language = "en"` under `[general]` in `.tsumugi/config.toml`. See [Display language](docs/reference.md#display-language).
+tsumugi follows your system language: Japanese on a Japanese system, English everywhere else. Setup saves that choice for the project. To switch to English ([details](docs/reference.md#display-language)):
 
-## Do generated instructions help?
+- add `--lang en` to a command
+- choose English at the top right of the dashboard
+- set `language = "en"` under `[general]` in `.tsumugi/config.toml`
 
-In [18 synthetic trials](docs/benchmarks.md), Codex and Claude Code followed the project rule in 3 of 6 trials without instructions and 6 of 6 with either manual or generated instructions. Each condition ran once per task and agent.
+## Contribute three sentences
 
-In a [separate replay of three upstream changes](docs/history-replay.md), Claude Code matched 6 of 14 AndroidX checks initially and 13 after two rounds of feedback. One permission annotation still differed. These are same-task code checks.
-
-On an [unseen AndroidX change](docs/history-02.md), generated guidance interfered with removing an obsolete API. In a [follow-up on the same task](docs/validation-03.md), the agent removed it in 3/3 trials with a warning, up from 0/3 previously. One model, one known task, no build verification.
-
-In a [24-trial comparison on three new changes](docs/history-04.md), Claude Code and Codex passed both structural checks under all four conditions. Pointing to conflicting lines showed no advantage over a generic reminder. Three Claude Code answers added Markdown fences.
-
-[AndroidX and Simplenote, 24 further trials](docs/history-06.md) tested changes across files. Targeted warnings met every car check twice, compared with once for generic reminders. Neither domain met the predeclared improvement criterion. A follow-up review found the widget grader penalized equivalent-looking syntax. [history-07](docs/history-07.md) repeated those prompts in 36 new sessions. It scored them with an independently reviewed rubric that separates retirement from syntax. Guidance retired the car banner state 6/6, against 1/3 without it, and the two kinds of warning tied. All 9 widget answers retired the old substitution, but none used the requested `if`.
-
-[Follow-up audits](docs/validation-03.md) checked all extracted names in under 30 seconds in 16 of 17 previous repositories and all five additional ones. One hit the name limit and reported the unchecked count. In a [blind labelling study](docs/stale-03.md), the check flagged 6 of 8 stale references in repositories used to develop it, and 6 of 7 matched findings were right. The five held-out repositories contained no stale reference, so accuracy on new repositories remains unmeasured.
-
-Run `make evidence` to summarize the published checks ([history-01](docs/history-evidence.json), [history-02](docs/history-02-evidence.json)) or `make eval` for offline tests. [Live evaluations](evals/README.md) call external CLIs directly and consume quota. Contributors can resume from the [shared handoff](docs/evaluation-handoff.md).
-
-An optional [local rehearsal](evals/README.md#保守者の確認負担を測る任意オフライン) compares showing a suggested edit immediately with opening it on demand. [Only 5 of 22 projects](docs/review-continuity.md#表示方法を比較できる件数) had examples for both groups. We have no maintainer timings yet.
-
-## Contribute an example
-
-[Share three sentences in any language](CONTRIBUTING.md). Give one rule, a task that should trigger a warning and a similar task that should stay quiet. Run `make pairs` locally without a model account. These examples caught two missed Japanese warnings.
-
-[Our latest format experiment](docs/history-05.md) found 5/6 code-only responses with an early instruction and 6/6 with the same sentence at the end. One differing answer was too little to change defaults.
+We are collecting `preflight` examples [in any language](CONTRIBUTING.md#share-a-pair): one instruction, one task that should trigger a warning and one that should not. `make pairs` checks them without a model account. Examples like these led to fixes for two missed warnings caused by spaces in Japanese text.
 
 ## Development
 
@@ -135,5 +159,7 @@ An optional [local rehearsal](evals/README.md#保守者の確認負担を測る�
 make test        # standard-library unittest, e.g. make test PY=python3.12
 make demo
 ```
+
+To pick up evaluation or improvement work, start from the [shared handoff](docs/evaluation-handoff.md).
 
 License: MIT
