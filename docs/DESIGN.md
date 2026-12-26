@@ -86,7 +86,7 @@ capture は日付ごとの JSONL に `flock` をかけて追記するだけに�
 | `recurring_prompt` | 指示語が過半の文はプロンプトから除く。キーワードの Jaccard 係数 0.45 以上でクラスタリングする。すべてが40文字以下で対象の語が1つ以下なら、観測だけにしてスキルを作らない | `min_cluster_size` `min_sessions` |
 | `tool_failure` | （ツール, コマンド先頭2語, エラー署名）でまとめる。数字・パス・引用符を正規化する。失敗後10分以内に成功した別コマンドを「回復手段」として数える | — |
 | `permission_friction` | 許可要求をコマンド先頭2語でまとめる。危険な操作（`git push`、`rm`、`curl` など）は区別する | `min_cluster_size` |
-| `verification_gap` | 最後の編集の後に、検証パターンに当てはまるコマンドが成功していないセッション | `verify_patterns` |
+| `verification_gap` | 最後の編集の後に、検証パターンに当てはまるコマンドが成功していないセッション。複合コマンドは分けて調べ、合否が分からない検証は不足に数えない | `verify_patterns` |
 | `context_pressure` | `preCompact` イベント、プロンプト数が閾値以上のセッション | `long_session_prompts` |
 | `command_recurrence` | 成功したコマンドを先頭2語でまとめる。`uv run` は実行先も区別する。検証系はまとめて1件、それ以外は個別に出す | `ignore_commands` |
 | `review_feedback` | PR レビューコメントの指示文を `correction` と同じ方法でまとめる | — |
@@ -104,7 +104,7 @@ capture は日付ごとの JSONL に `flock` をかけて追記するだけに�
 | recurring_prompt | skill（`prompt_files = true` で手順が単純なら prompt） |
 | tool_failure | 回復手段があれば「AではなくBを使う」instruction、なければ所見 |
 | permission_friction | 危険な操作なら「人が実行する」instruction、それ以外は所見（許可リスト） |
-| verification_gap | 検証コマンドが分かれば「変更後は必ず検証」instruction |
+| verification_gap | 検証コマンドが分かれば「変更後は必ず検証」instruction。直近7日に成功したものを優先し、古いものしかなければ「要検討」にする |
 | command_recurrence | 短いコマンドから同じ操作を再現できる場合、検証系なら workflow、それ以外は skill。引数が欠ける場合や操作が異なる場合は harness（レポートのみ）として扱い、LLM による提案生成も省く |
 | context_pressure / secret_exposure | 所見 |
 
