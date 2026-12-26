@@ -6,7 +6,7 @@
 
 tsumugi watches how you work with coding agents (Claude Code, GitHub Copilot, Codex) on your own machine. It turns repeated corrections, requests and failures into drafts you review: instruction files, skills, hooks, CI workflows and a harness design report.
 
-Before changing an API, run `tsumugi preflight --task "Replace oldFactory with newFactory"` to find instructions that might conflict. After the change, run `tsumugi audit` to find rules pointing to removed code. [Try the local checks](docs/review.md#preflight).
+Before changing an API, run `tsumugi preflight --task "Replace oldFactory with newFactory"` to find instructions that might conflict. After the change, run `tsumugi audit` to find rules pointing to removed code. The task check matches code names only. An earlier, broader version gave [no correct warning in 23 judged commits](docs/preflight-02.md) of 60 new repositories; the current one is not yet measured. [Try the local checks](docs/review.md#preflight).
 
 | When you keep… | tsumugi drafts |
 |---|---|

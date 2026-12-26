@@ -20,5 +20,5 @@ class PairsTest(unittest.TestCase):
                     self.assertTrue(isinstance(value, str) and value.strip() and len(value) <= 500
                                     and len(value.splitlines()) == 1)
                 self.assertIn(row['change'], ('retire', 'optional'))
-                self.assertEqual(conflicts(row['quiet'], row['rule']), [])
-                self.assertEqual(conflicts(row['warn'], row['rule']), [dict(line=1, change=row['change'])])
+                self.assertEqual(conflicts(row['quiet'], row['rule'], exact=True), [])
+                self.assertEqual(conflicts(row['warn'], row['rule'], exact=True), [dict(line=1, change=row['change'])])

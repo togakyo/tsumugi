@@ -106,3 +106,14 @@ stale-new-plan stale-new-freeze:
 
 stale-new-clone stale-new-sheet stale-new-settle stale-new-seal stale-new-reveal stale-new-settle-mixed stale-new-report:
 	PYTHONPATH=src $(PY) evals/stale/stale04.py $(@:stale-new-%=%) "$(RUN)"
+
+.PHONY: preflight-history-run preflight-history-report
+preflight-history-run preflight-history-report:
+	$(PY) evals/preflight/history.py $(@:preflight-history-%=%) "$(RUN)"
+
+.PHONY: preflight-new-freeze preflight-new-clone preflight-new-run preflight-new-report
+preflight-new-freeze:
+	$(PY) evals/preflight/history02.py freeze
+
+preflight-new-clone preflight-new-run preflight-new-report:
+	$(PY) evals/preflight/history02.py $(@:preflight-new-%=%) "$(RUN)"

@@ -1,0 +1,45 @@
+{
+  "question": "Do the added wordings find real conflicts without adding more false warnings?",
+  "task": "Subject of each non-merge commit whose parent has a rule file, without a trailing (#number).",
+  "guidance": "Rule files at the parent, as preflight reads them. Nested rule files are not read.",
+  "old": "829511e",
+  "labels": {
+    "correct": "The commit retires, replaces or relaxes something this line tells agents to use or require.",
+    "false": "The line still holds after the commit, or is about something else.",
+    "uncertain": "The commit and the line do not settle it."
+  },
+  "rules": "(?:AGENTS\\.md|CLAUDE\\.md|\\.claude/CLAUDE\\.md|GEMINI\\.md|\\.github/copilot-instructions\\.md|\\.github/instructions/.+\\.instructions\\.md|\\.claude/rules/.+\\.md)\\Z",
+  "reference": "Independent of the detector: the subject and a rule line removed by the same commit share a code-shaped name that no added rule line contains. Recall counts the lines warned about.",
+  "decisions": "Fewer than 10 judged warnings: precision not measurable. Remove an added wording whose false warnings are at least its correct ones.",
+  "limits": "The labeller is the session that wrote the change and sees every warning, not which detector gave it. Subjects are shorter than real tasks. The repositories were used to develop the audit, not preflight.",
+  "repos": {
+    "Automattic__simplenote-android": "2e064cd844526325e9553cf3cb3c333574442b08",
+    "NaverPayDev__pie": "81d1ac6c1824cb30f2b6047c54b2bedb5604259d",
+    "apache__reqsign": "1eaa23113548aa2b2efdc3019453130c2f6803f1",
+    "apache__spark-kubernetes-operator": "215d180e4ed0d7de14f6c811484001e2b8ecf8cd",
+    "dwebagents__AgentPipe": "2a0de94071a87148da7934243c7d34053de789b0",
+    "gogpu__gg": "50d231b204ae8ba7c33313f9e5b815cc2cc76705",
+    "marcobambini__gravity": "fd28a7383e996c083b85774c3858d7ab4d6b3070",
+    "msrbuilds__elementor-mcp": "f7e312f3e7844d85a66c9023ff70916f6c0a3985",
+    "nekename__OpenDeck": "285ff45ca8ef6c29e9b03c5cb471232b5ac6db98",
+    "paritytech__revive": "7c5211cbf81eed1e0944e8ab32ab8e949791eeef",
+    "samanhappy__mcphub": "092753825ad49703c68b945cc710334b5fd81063",
+    "semos-labs__attyx": "b0e9282dca39a0d7feb417e4f7d5fa628c77da3d",
+    "symfony__ai": "a31c1f6565cd0e74d15b8c199db1fee927c32728",
+    "vllm-project__agentic-api": "81d207e1b7df3263f5aab79096edbda12a2328a9",
+    "xxraincandyxx__Amadeus": "50e61cbdacac85d5afb2ad646d57bc4e6b89ab83",
+    "yanyiwu__nodejieba": "99a3e8147237b983c9068213405a8f0edb340421",
+    "yelog__antdv-next-admin": "4e458b4cfe81c6960bc34cc09e1c145c8a710ab4",
+    "anthropics__claude-code": "c0b4966359f4063b7c3fbf190e8fa3aa31c10c60",
+    "cli__cli": "18686526c8ca92e83c2bbc20cfe17987b2b98fb5",
+    "modelcontextprotocol__python-sdk": "528341bdd3b0a60b68823050865b18243e6c49ac",
+    "openai__openai-node": "79577b85875523abc2e9f7d01a013f385da47820",
+    "openai__openai-python": "3e432ed070623e8b2ea7e131d06b297ca0d36b73"
+  },
+  "sha256": {
+    "evals/preflight/history.py": "b76479a0829ba040af9e95192b44593cc12874a4d07b1aa185561a63f9f036cb",
+    "src/tsumugi/preflight.py": "6e5261eeb5059d80132d06f8c3ca8637c22fb0da823f7f18fda0d00bf9000f00",
+    "src/tsumugi/insights.py": "644910fa3446e726ee8a302521c7b83d0b100718a91d865ca9181064e108a5a8",
+    "src/tsumugi/audit.py": "d222ae892cb2337aee78a57e2524b45e4118c31a1c422afb899b439bfdc2e0d6"
+  }
+}

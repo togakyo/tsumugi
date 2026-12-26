@@ -126,7 +126,7 @@ tsumugi preflight --task "Replace oldFactory with newFactory"
 tsumugi preflight --stdin --json < task.txt
 ```
 
-With `Always use oldFactory()` in AGENTS.md, the first command reports its path, line and change type. Review the affected rule and preserve unrelated constraints and safety requirements. A warning exits successfully. The detector recognizes some explicit English and Japanese requests to remove, replace or make a requirement optional.
+With `Always use oldFactory()` in AGENTS.md, the first command reports its path, line and change type. Review the affected rule and preserve unrelated constraints and safety requirements. A warning exits successfully. The detector recognizes some explicit English and Japanese requests to remove, replace or make a requirement optional. For removals and replacements, the task and the rule must share a code name such as `oldFactory`, `old-tools` or a word quoted alone in backticks. Rules written only in ordinary words are not reported, so no warning does not mean no conflict.
 
 Supply 1–4,096 characters. Use stdin to keep the task out of command history and process arguments. The check runs locally without saving the task, calling a model or editing rules. The CLI checks repository instruction files. [MCP](projects.md) checks approved instructions only. Both skip skills and lines longer than 500 characters. They cannot determine full meaning or whether a rule applies to the files you intend to edit.
 

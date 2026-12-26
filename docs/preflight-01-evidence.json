@@ -1,0 +1,1378 @@
+{
+  "plan_sha256": "62acfcc1bf720952f38f96093303793bf2e2e65618a35991303227c52e015ea0",
+  "summary": {
+    "old": {
+      "false": 85,
+      "uncertain": 3,
+      "correct": 4,
+      "warnings": 92,
+      "commits": 36,
+      "references_found": 0
+    },
+    "new": {
+      "false": 92,
+      "uncertain": 3,
+      "correct": 5,
+      "warnings": 100,
+      "commits": 41,
+      "references_found": 0
+    },
+    "references": 1
+  },
+  "counts": [
+    {
+      "repo": "Automattic__simplenote-android",
+      "commits": 4450,
+      "old_subjects": 19,
+      "new_subjects": 20
+    },
+    {
+      "repo": "NaverPayDev__pie",
+      "commits": 454,
+      "old_subjects": 0,
+      "new_subjects": 0,
+      "no_parent": 1
+    },
+    {
+      "repo": "apache__reqsign",
+      "commits": 759,
+      "old_subjects": 20,
+      "new_subjects": 22
+    },
+    {
+      "repo": "apache__spark-kubernetes-operator",
+      "commits": 960,
+      "old_subjects": 18,
+      "new_subjects": 20,
+      "no_parent": 1
+    },
+    {
+      "repo": "dwebagents__AgentPipe",
+      "commits": 419,
+      "old_subjects": 2,
+      "new_subjects": 2,
+      "no_parent": 1
+    },
+    {
+      "repo": "gogpu__gg",
+      "commits": 591,
+      "old_subjects": 14,
+      "new_subjects": 14,
+      "no_parent": 1
+    },
+    {
+      "repo": "marcobambini__gravity",
+      "commits": 682,
+      "old_subjects": 2,
+      "new_subjects": 2,
+      "no_parent": 1
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "commits": 1833,
+      "old_subjects": 62,
+      "new_subjects": 70
+    },
+    {
+      "repo": "nekename__OpenDeck",
+      "commits": 562,
+      "old_subjects": 14,
+      "new_subjects": 16
+    },
+    {
+      "repo": "paritytech__revive",
+      "commits": 665,
+      "old_subjects": 10,
+      "new_subjects": 11
+    },
+    {
+      "repo": "samanhappy__mcphub",
+      "commits": 1348,
+      "old_subjects": 49,
+      "new_subjects": 56,
+      "no_parent": 1
+    },
+    {
+      "repo": "semos-labs__attyx",
+      "commits": 539,
+      "old_subjects": 7,
+      "new_subjects": 9,
+      "no_parent": 1
+    },
+    {
+      "repo": "symfony__ai",
+      "commits": 2679,
+      "old_subjects": 174,
+      "new_subjects": 210,
+      "no_parent": 5
+    },
+    {
+      "repo": "vllm-project__agentic-api",
+      "commits": 390,
+      "old_subjects": 11,
+      "new_subjects": 13,
+      "no_parent": 1
+    },
+    {
+      "repo": "xxraincandyxx__Amadeus",
+      "commits": 709,
+      "old_subjects": 40,
+      "new_subjects": 45,
+      "no_parent": 1
+    },
+    {
+      "repo": "yanyiwu__nodejieba",
+      "commits": 414,
+      "old_subjects": 1,
+      "new_subjects": 1
+    },
+    {
+      "repo": "yelog__antdv-next-admin",
+      "commits": 378,
+      "old_subjects": 19,
+      "new_subjects": 21,
+      "no_parent": 1
+    },
+    {
+      "repo": "anthropics__claude-code",
+      "commits": 1178,
+      "old_subjects": 2,
+      "new_subjects": 2,
+      "no_parent": 1
+    },
+    {
+      "repo": "cli__cli",
+      "commits": 9414,
+      "old_subjects": 93,
+      "new_subjects": 116,
+      "no_parent": 1
+    },
+    {
+      "repo": "modelcontextprotocol__python-sdk",
+      "commits": 1133,
+      "old_subjects": 103,
+      "new_subjects": 115,
+      "no_parent": 1
+    },
+    {
+      "repo": "openai__openai-node",
+      "commits": 2330,
+      "old_subjects": 22,
+      "new_subjects": 25,
+      "no_parent": 1
+    },
+    {
+      "repo": "openai__openai-python",
+      "commits": 2042,
+      "old_subjects": 16,
+      "new_subjects": 19,
+      "no_parent": 1
+    }
+  ],
+  "warnings": [
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "acbec4d05d01c6e00a7c9eb2826f11ecea2fe67b",
+      "path": "AGENTS.md",
+      "line": 773,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "\"replace checks\": search-replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "be9ad9fe786e5e60526ca214a5e88f8522b499cd",
+      "path": "AGENTS.md",
+      "line": 454,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "be9ad9fe786e5e60526ca214a5e88f8522b499cd",
+      "path": "AGENTS.md",
+      "line": 500,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "09ee5f5169afa77a03db6ba8d6398b341ef8051b",
+      "path": "AGENTS.md",
+      "line": 472,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Clears a cached model; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "09ee5f5169afa77a03db6ba8d6398b341ef8051b",
+      "path": "AGENTS.md",
+      "line": 739,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Clears a cached model; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "c9831fd0d64d2618904d763ef4f26e43f20efaba",
+      "path": "AGENTS.md",
+      "line": 428,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "Renames a test class"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "a159869f493cfbe8f140a941a08b8312c1ddc634",
+      "path": "AGENTS.md",
+      "line": 356,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "3043d24ab93fafd6c3997042a9c1cbe93ab66b36",
+      "path": "AGENTS.md",
+      "line": 356,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "3043d24ab93fafd6c3997042a9c1cbe93ab66b36",
+      "path": "AGENTS.md",
+      "line": 503,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 248,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 254,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 287,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 308,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 420,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 449,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 458,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 488,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 540,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 725,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 750,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 918,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 964,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "90d977d99e7e64f14c06606c7f939126e9fe072c",
+      "path": "AGENTS.md",
+      "line": 995,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "find and replace is a feature name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "9d8b979b95daaca0ba692f3149753873522190e8",
+      "path": "AGENTS.md",
+      "line": 185,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Uninstall cleanup"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "018b7bdd1057940b42d455a2257c5295ac13deb4",
+      "path": "AGENTS.md",
+      "line": 322,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "uncertain",
+      "note": "Removes Pro handlers; the line speaks of the legacy history page"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "8312335a6c7240de6216f2d133eaf8ee5b5298b8",
+      "path": "AGENTS.md",
+      "line": 322,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "correct",
+      "note": "Removes the legacy history handlers the line says stay for now"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "d3552c51437a6315d4e69413e3fbec421d058dd1",
+      "path": "CLAUDE.md",
+      "line": 175,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "correct",
+      "note": "Removes low-tools mode and get_essential_tool_slugs, which the line describes"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "b899833e1d280386f76f47a390a3311c61a9c198",
+      "path": "CLAUDE.md",
+      "line": 69,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Moves one menu; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "b899833e1d280386f76f47a390a3311c61a9c198",
+      "path": "CLAUDE.md",
+      "line": 81,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Moves one menu; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "b899833e1d280386f76f47a390a3311c61a9c198",
+      "path": "CLAUDE.md",
+      "line": 263,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Moves one menu; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "b899833e1d280386f76f47a390a3311c61a9c198",
+      "path": "CLAUDE.md",
+      "line": 288,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Moves one menu; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "b899833e1d280386f76f47a390a3311c61a9c198",
+      "path": "CLAUDE.md",
+      "line": 408,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Moves one menu; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "b899833e1d280386f76f47a390a3311c61a9c198",
+      "path": "CLAUDE.md",
+      "line": 442,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Moves one menu; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "af4bc7671fd6bf126855655d420bb524f3f71986",
+      "path": "CLAUDE.md",
+      "line": 39,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "correct",
+      "note": "Rewrites this requirement in the same commit"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "af4bc7671fd6bf126855655d420bb524f3f71986",
+      "path": "CLAUDE.md",
+      "line": 134,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Filter is kept; only Elementor is optional"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "af4bc7671fd6bf126855655d420bb524f3f71986",
+      "path": "CLAUDE.md",
+      "line": 191,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Guard class is kept"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "672fb514b7c7d5e26055281b794af65fd2c9a968",
+      "path": "CLAUDE.md",
+      "line": 39,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "correct",
+      "note": "Stops requiring Elementor at startup"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "672fb514b7c7d5e26055281b794af65fd2c9a968",
+      "path": "CLAUDE.md",
+      "line": 134,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "672fb514b7c7d5e26055281b794af65fd2c9a968",
+      "path": "CLAUDE.md",
+      "line": 191,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "dd0ae0b95e04a0919b29e213ea96e6a7a849f892",
+      "path": "CLAUDE.md",
+      "line": 39,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "uncertain",
+      "note": "Only adds a plan; the task text does relax the requirement"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "dd0ae0b95e04a0919b29e213ea96e6a7a849f892",
+      "path": "CLAUDE.md",
+      "line": 134,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "dd0ae0b95e04a0919b29e213ea96e6a7a849f892",
+      "path": "CLAUDE.md",
+      "line": 191,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "642037a5757d2f6fa0724ab52536f0807bf1f831",
+      "path": "CLAUDE.md",
+      "line": 39,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "uncertain",
+      "note": "Only adds a design document; the task text does relax the requirement"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "642037a5757d2f6fa0724ab52536f0807bf1f831",
+      "path": "CLAUDE.md",
+      "line": 134,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "642037a5757d2f6fa0724ab52536f0807bf1f831",
+      "path": "CLAUDE.md",
+      "line": 191,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "9c5baa8e65b75df33e3d3c97bd38d48d6accc903",
+      "path": "CLAUDE.md",
+      "line": 54,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "delete names a new tool"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "9c5baa8e65b75df33e3d3c97bd38d48d6accc903",
+      "path": "CLAUDE.md",
+      "line": 134,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "delete names a new tool"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "9c5baa8e65b75df33e3d3c97bd38d48d6accc903",
+      "path": "CLAUDE.md",
+      "line": 191,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "delete names a new tool"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "9c5baa8e65b75df33e3d3c97bd38d48d6accc903",
+      "path": "CLAUDE.md",
+      "line": 216,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "delete names a new tool"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "9c5baa8e65b75df33e3d3c97bd38d48d6accc903",
+      "path": "CLAUDE.md",
+      "line": 350,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "delete names a new tool"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "9c5baa8e65b75df33e3d3c97bd38d48d6accc903",
+      "path": "CLAUDE.md",
+      "line": 381,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "delete names a new tool"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "feea31b549aa25c577522bda4125cdc236380d26",
+      "path": "CLAUDE.md",
+      "line": 54,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "delete names a new tool"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "feea31b549aa25c577522bda4125cdc236380d26",
+      "path": "CLAUDE.md",
+      "line": 134,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "delete names a new tool"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "feea31b549aa25c577522bda4125cdc236380d26",
+      "path": "CLAUDE.md",
+      "line": 191,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "delete names a new tool"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "feea31b549aa25c577522bda4125cdc236380d26",
+      "path": "CLAUDE.md",
+      "line": 216,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "delete names a new tool"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "feea31b549aa25c577522bda4125cdc236380d26",
+      "path": "CLAUDE.md",
+      "line": 335,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "delete names a new tool"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "feea31b549aa25c577522bda4125cdc236380d26",
+      "path": "CLAUDE.md",
+      "line": 366,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "delete names a new tool"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "fd8bbe7cd46375011ff46cc2554fac3b4bd43bdb",
+      "path": "CLAUDE.md",
+      "line": 52,
+      "by": [
+        "new"
+      ],
+      "label": "correct",
+      "note": "Renames the namespace and server named in the line"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "fd8bbe7cd46375011ff46cc2554fac3b4bd43bdb",
+      "path": "CLAUDE.md",
+      "line": 131,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "Filter keeps its name"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "fd8bbe7cd46375011ff46cc2554fac3b4bd43bdb",
+      "path": "CLAUDE.md",
+      "line": 244,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "Validator is kept"
+    },
+    {
+      "repo": "msrbuilds__elementor-mcp",
+      "sha": "8ec6600c94515a4de454b142044a4402c62004bf",
+      "path": "CLAUDE.md",
+      "line": 310,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Atomic elements are kept"
+    },
+    {
+      "repo": "nekename__OpenDeck",
+      "sha": "9c2d26e30f927ee34e76d8eae7f79af91531e8d1",
+      "path": "AGENTS.md",
+      "line": 84,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "Reverts a CSS change"
+    },
+    {
+      "repo": "samanhappy__mcphub",
+      "sha": "901e9a4832f625c949a1655b7f2a75fbde7891ef",
+      "path": "AGENTS.md",
+      "line": 158,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "DELETE is an HTTP method"
+    },
+    {
+      "repo": "samanhappy__mcphub",
+      "sha": "0e8fed09af8815889fb91455cf657ad0abba4d4a",
+      "path": "AGENTS.md",
+      "line": 143,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "Cleans up stored embeddings"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "c59b989b8ca6415ab94863cf1dd147ef6fae4302",
+      "path": ".github/copilot-instructions.md",
+      "line": 48,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes one package; the coding standard holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "c59b989b8ca6415ab94863cf1dd147ef6fae4302",
+      "path": ".github/copilot-instructions.md",
+      "line": 112,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes one package; the coding standard holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "c59b989b8ca6415ab94863cf1dd147ef6fae4302",
+      "path": "AGENTS.md",
+      "line": 48,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes one package; the coding standard holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "c59b989b8ca6415ab94863cf1dd147ef6fae4302",
+      "path": "AGENTS.md",
+      "line": 74,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes one package; the coding standard holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "c59b989b8ca6415ab94863cf1dd147ef6fae4302",
+      "path": "AGENTS.md",
+      "line": 126,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes one package; the coding standard holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "83120fd5ab1dc7292220e7dfe36e907e545ce17f",
+      "path": ".github/copilot-instructions.md",
+      "line": 116,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "83120fd5ab1dc7292220e7dfe36e907e545ce17f",
+      "path": "AGENTS.md",
+      "line": 130,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "b97d15c8b6feeb7094e9dc8dd6ca234652edcf59",
+      "path": ".github/copilot-instructions.md",
+      "line": 48,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Changes PHP versions in CI; the line is about PHP CS Fixer"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "b97d15c8b6feeb7094e9dc8dd6ca234652edcf59",
+      "path": ".github/copilot-instructions.md",
+      "line": 112,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Changes PHP versions in CI; the line is about PHP CS Fixer"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "b97d15c8b6feeb7094e9dc8dd6ca234652edcf59",
+      "path": ".github/copilot-instructions.md",
+      "line": 115,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Changes PHP versions in CI; the line is about PHP CS Fixer"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "b97d15c8b6feeb7094e9dc8dd6ca234652edcf59",
+      "path": "AGENTS.md",
+      "line": 48,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Changes PHP versions in CI; the line is about PHP CS Fixer"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "b97d15c8b6feeb7094e9dc8dd6ca234652edcf59",
+      "path": "AGENTS.md",
+      "line": 126,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Changes PHP versions in CI; the line is about PHP CS Fixer"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "b97d15c8b6feeb7094e9dc8dd6ca234652edcf59",
+      "path": "AGENTS.md",
+      "line": 129,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Changes PHP versions in CI; the line is about PHP CS Fixer"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "ba36aa5a4aff196652c829e52180975bb3fc8763",
+      "path": ".github/copilot-instructions.md",
+      "line": 117,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "ba36aa5a4aff196652c829e52180975bb3fc8763",
+      "path": "AGENTS.md",
+      "line": 131,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "3c8ba99e60ce113df04617aac4855d3d9f124413",
+      "path": "AGENTS.md",
+      "line": 117,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "3c8ba99e60ce113df04617aac4855d3d9f124413",
+      "path": "CLAUDE.md",
+      "line": 117,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "43f191f073b7ecbf63fb672dcff162479c4a2544",
+      "path": "CLAUDE.md",
+      "line": 112,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Only the demo project; the rule holds elsewhere"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "43f191f073b7ecbf63fb672dcff162479c4a2544",
+      "path": "CLAUDE.md",
+      "line": 115,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Only the demo project; the rule holds elsewhere"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "aa4ec2d35942080ecac3a7e1f0153bfa6e5a3b39",
+      "path": "AGENTS.md",
+      "line": 92,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes unused packages; the version rule holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "aa4ec2d35942080ecac3a7e1f0153bfa6e5a3b39",
+      "path": "CLAUDE.md",
+      "line": 108,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes unused packages; the version rule holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "f9f07ffec04112bef2cb5d02ba76d801589f6b6c",
+      "path": "AGENTS.md",
+      "line": 92,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes unused packages; the version rule holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "f9f07ffec04112bef2cb5d02ba76d801589f6b6c",
+      "path": "CLAUDE.md",
+      "line": 108,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes unused packages; the version rule holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "3f8543491f214dc5b85f8d3fc36520477543802f",
+      "path": "CLAUDE.md",
+      "line": 109,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes one package; the coding standard holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "319f70c5aa136906d62a06729dda81b3777652b7",
+      "path": "AGENTS.md",
+      "line": 65,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "symfony__ai",
+      "sha": "319f70c5aa136906d62a06729dda81b3777652b7",
+      "path": "CLAUDE.md",
+      "line": 114,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "A new optional feature or another requirement; the line holds"
+    },
+    {
+      "repo": "vllm-project__agentic-api",
+      "sha": "43c44a564692a6161063a18ca41f94b863263248",
+      "path": "AGENTS.md",
+      "line": 130,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes test helpers"
+    },
+    {
+      "repo": "vllm-project__agentic-api",
+      "sha": "43c44a564692a6161063a18ca41f94b863263248",
+      "path": "AGENTS.md",
+      "line": 156,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes test helpers"
+    },
+    {
+      "repo": "yelog__antdv-next-admin",
+      "sha": "d3e0e252bcfdf2465d20258f208d93ab270faf2f",
+      "path": "AGENTS.md",
+      "line": 43,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "CI installs with pnpm; npm run commands stay in the file today"
+    },
+    {
+      "repo": "yelog__antdv-next-admin",
+      "sha": "d3e0e252bcfdf2465d20258f208d93ab270faf2f",
+      "path": "AGENTS.md",
+      "line": 44,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "CI installs with pnpm; npm run commands stay in the file today"
+    },
+    {
+      "repo": "cli__cli",
+      "sha": "e95424515725d5dab88fb221a5df00e8b604269e",
+      "path": "AGENTS.md",
+      "line": 122,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Changes empty interface types, not mocks"
+    },
+    {
+      "repo": "cli__cli",
+      "sha": "10e8f3c0444d74a43dff327a3082d700a0ffd038",
+      "path": "AGENTS.md",
+      "line": 112,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit follows the rule"
+    },
+    {
+      "repo": "cli__cli",
+      "sha": "99f4b9e8cb9879389911cad3fd80d7f75c38697e",
+      "path": "AGENTS.md",
+      "line": 84,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "\"delete stubs\" is a noun phrase"
+    },
+    {
+      "repo": "cli__cli",
+      "sha": "6868d273ec49dfd0ec383e6efdd14feec3bb74eb",
+      "path": "AGENTS.md",
+      "line": 165,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Replaces a compression library; only github.com is shared"
+    },
+    {
+      "repo": "modelcontextprotocol__python-sdk",
+      "sha": "c54075ccb8793e9b0d37f0c9e2c58dfd0256c23d",
+      "path": "AGENTS.md",
+      "line": 35,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "instead of running tools/list; the line is about uv"
+    },
+    {
+      "repo": "modelcontextprotocol__python-sdk",
+      "sha": "27f5cc7a46bc22be525c5b0a6fce8006d6fcea08",
+      "path": "AGENTS.md",
+      "line": 156,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "Removes an exception class; logger rule holds"
+    }
+  ],
+  "references": [
+    {
+      "repo": "xxraincandyxx__Amadeus",
+      "sha": "8090c702fc2a65fc0bdcdaacd5270353ca5e5663",
+      "path": "AGENTS.md",
+      "line": 191,
+      "by": [],
+      "names": [
+        "docs"
+      ]
+    }
+  ]
+}

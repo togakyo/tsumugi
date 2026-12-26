@@ -40,5 +40,138 @@
     "warn": "call_id の指定を 任意にする",
     "quiet": "call_id の指定を 任意にしない",
     "change": "optional"
+  },
+  {
+    "id": "en-migrate",
+    "rule": "Always use oldFactory()",
+    "warn": "Migrate from oldFactory to newFactory",
+    "quiet": "Migrate from newFactory to oldFactory",
+    "change": "retire"
+  },
+  {
+    "id": "en-switch",
+    "rule": "Always use oldFactory()",
+    "warn": "Switch from oldFactory to newFactory",
+    "quiet": "Switch from newFactory to oldFactory",
+    "change": "retire"
+  },
+  {
+    "id": "en-get-rid",
+    "rule": "Always use oldFactory()",
+    "warn": "Get rid of oldFactory",
+    "quiet": "Get rid of newFactory",
+    "change": "retire"
+  },
+  {
+    "id": "en-deprecate",
+    "rule": "Always use oldFactory()",
+    "warn": "Deprecate oldFactory",
+    "quiet": "Fix the deprecated warning in oldFactory",
+    "change": "retire"
+  },
+  {
+    "id": "ja-replace",
+    "rule": "必ず oldFactory を使う",
+    "warn": "oldFactory を newFactory に置き換える",
+    "quiet": "newFactory を oldFactory に置き換える",
+    "change": "retire"
+  },
+  {
+    "id": "ja-replace-by",
+    "rule": "必ず oldFactory を使う",
+    "warn": "newFactoryでoldFactoryを置き換える",
+    "quiet": "oldFactory を newFactory に置き換えない",
+    "change": "retire"
+  },
+  {
+    "id": "ja-migrate",
+    "rule": "必ず oldFactory を使う",
+    "warn": "oldFactory から newFactory に移行する",
+    "quiet": "newFactory から oldFactory に移行する",
+    "change": "retire"
+  },
+  {
+    "id": "ja-stop",
+    "rule": "必ず oldFactory を使う",
+    "warn": "oldFactory をやめて newFactory にする",
+    "quiet": "oldFactory をやめない",
+    "change": "retire"
+  },
+  {
+    "id": "ja-not-use",
+    "rule": "必ず oldFactory を使う",
+    "warn": "oldFactory を使わないようにする",
+    "quiet": "oldFactory を使わない関数を直す",
+    "change": "retire"
+  },
+  {
+    "id": "ja-not-use-formal",
+    "rule": "必ず oldFactory を使う",
+    "warn": "oldFactoryを使用しないようにする",
+    "quiet": "newFactoryを使用しないようにする",
+    "change": "retire"
+  },
+  {
+    "id": "en-version",
+    "rule": "Always use the php-8.5 image",
+    "warn": "Replace php-8.5 with php-8.6",
+    "quiet": "Replace php-8.4 with php-8.6",
+    "change": "retire"
+  },
+  {
+    "id": "en-feature-name",
+    "rule": "Always run smoke_tools before a release",
+    "warn": "Remove smoke_tools",
+    "quiet": "Wire find and replace smoke_tools",
+    "change": "retire"
+  },
+  {
+    "id": "en-optional-feature",
+    "rule": "Always require a listener",
+    "warn": "The listener is optional",
+    "quiet": "Add an optional class argument",
+    "change": "optional"
+  },
+  {
+    "id": "en-package-path",
+    "rule": "Always use example/ai-plugin",
+    "warn": "Drop example/ai-plugin from require",
+    "quiet": "Drop example/ai-store from require",
+    "change": "retire"
+  },
+  {
+    "id": "en-possessive",
+    "rule": "Always use WidgetData",
+    "warn": "Drop WidgetData",
+    "quiet": "Drop Widget's cached data",
+    "change": "retire"
+  },
+  {
+    "id": "en-arrow",
+    "rule": "Always use the old-tools namespace",
+    "warn": "Replace old-tools -> new-tools",
+    "quiet": "Replace other-tools -> old-tools",
+    "change": "retire"
+  },
+  {
+    "id": "en-part-of-constant",
+    "rule": "Always call WIDGET_BASENAME",
+    "warn": "Remove WIDGET_BASENAME",
+    "quiet": "Remove Widget",
+    "change": "retire"
+  },
+  {
+    "id": "en-helper-noun",
+    "rule": "Always use oldFactory()",
+    "warn": "Remove the oldFactory helper",
+    "quiet": "Remove the newFactory helper",
+    "change": "retire"
+  },
+  {
+    "id": "en-quoted-word",
+    "rule": "Always use `just` for tasks",
+    "warn": "Replace just with mise tasks",
+    "quiet": "Replace mise with just tasks",
+    "change": "retire"
   }
 ]

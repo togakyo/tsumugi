@@ -1,0 +1,1208 @@
+{
+  "plan_sha256": "e5da3f4928c2fc78547456c4fa8da2c044cdcabbc4b626c55b91a48f12136ab8",
+  "summary": {
+    "old": {
+      "false": 33,
+      "warnings": 33,
+      "commits": 27,
+      "references_found": 0
+    },
+    "new": {
+      "false": 28,
+      "warnings": 28,
+      "commits": 23,
+      "references_found": 0
+    },
+    "references": 21,
+    "all_warnings": {
+      "old": 37,
+      "new": 35
+    },
+    "commits": {
+      "old": {
+        "correct_commits": 0,
+        "judged_commits": 27,
+        "interval": [
+          0.0,
+          0.125
+        ],
+        "decision": "narrow to exact code names"
+      },
+      "new": {
+        "correct_commits": 0,
+        "judged_commits": 23,
+        "interval": [
+          -0.0,
+          0.143
+        ],
+        "decision": "narrow to exact code names"
+      }
+    }
+  },
+  "counts": [
+    {
+      "repo": "AdriaanBoshoff__OpenMailClient",
+      "commits": 206,
+      "old_subjects": 1,
+      "new_subjects": 3,
+      "no_parent": 1
+    },
+    {
+      "repo": "AmanSikarwar__freedium_mobile",
+      "commits": 548,
+      "old_subjects": 33,
+      "new_subjects": 36,
+      "no_parent": 1
+    },
+    {
+      "repo": "Ark0N__LogoLight",
+      "commits": 209,
+      "old_subjects": 9,
+      "new_subjects": 9,
+      "no_parent": 1
+    },
+    {
+      "repo": "BULDEE__ai-craftsman-superpowers",
+      "commits": 1112,
+      "old_subjects": 36,
+      "new_subjects": 36,
+      "no_parent": 1
+    },
+    {
+      "repo": "BenchmarkSims__bms-helper",
+      "commits": 1003,
+      "old_subjects": 0,
+      "new_subjects": 0,
+      "no_parent": 1
+    },
+    {
+      "repo": "BrainLesion__BraTS",
+      "commits": 577,
+      "old_subjects": 3,
+      "new_subjects": 3,
+      "no_parent": 1
+    },
+    {
+      "repo": "FriendsOfREDAXO__search_it",
+      "commits": 517,
+      "old_subjects": 5,
+      "new_subjects": 5,
+      "no_parent": 1
+    },
+    {
+      "repo": "Galapix__galapix",
+      "commits": 1861,
+      "old_subjects": 25,
+      "new_subjects": 26,
+      "no_parent": 10
+    },
+    {
+      "repo": "Homebrew__BrewUI",
+      "commits": 1145,
+      "old_subjects": 86,
+      "new_subjects": 96,
+      "no_parent": 1
+    },
+    {
+      "repo": "MuckRock__documentcloud-frontend",
+      "commits": 3675,
+      "old_subjects": 7,
+      "new_subjects": 7
+    },
+    {
+      "repo": "OpenAEC-Foundation__open-bim-studio",
+      "commits": 1226,
+      "old_subjects": 25,
+      "new_subjects": 26,
+      "no_parent": 1
+    },
+    {
+      "repo": "PaulKinlan__Co-do",
+      "commits": 276,
+      "old_subjects": 14,
+      "new_subjects": 16,
+      "no_parent": 1
+    },
+    {
+      "repo": "Piebald-AI__gemini-cli-desktop",
+      "commits": 317,
+      "old_subjects": 11,
+      "new_subjects": 11,
+      "no_parent": 1
+    },
+    {
+      "repo": "RichardKnop__minisql",
+      "commits": 809,
+      "old_subjects": 24,
+      "new_subjects": 23,
+      "no_parent": 1
+    },
+    {
+      "repo": "Yuelioi__bdl",
+      "commits": 334,
+      "old_subjects": 1,
+      "new_subjects": 1,
+      "no_parent": 1
+    },
+    {
+      "repo": "adrianlyjak__obsidian-aloud-tts",
+      "commits": 231,
+      "old_subjects": 2,
+      "new_subjects": 2,
+      "no_parent": 1
+    },
+    {
+      "repo": "afaneca__myfin",
+      "commits": 1033,
+      "old_subjects": 7,
+      "new_subjects": 7,
+      "no_parent": 1
+    },
+    {
+      "repo": "altasoft__DomainPrimitives",
+      "commits": 219,
+      "old_subjects": 1,
+      "new_subjects": 1
+    },
+    {
+      "repo": "baiyea__workbuddy2api-ui",
+      "commits": 381,
+      "old_subjects": 1,
+      "new_subjects": 1
+    },
+    {
+      "repo": "boot-industries__claudezilla",
+      "commits": 323,
+      "old_subjects": 14,
+      "new_subjects": 15,
+      "no_parent": 1
+    },
+    {
+      "repo": "cardmagic__solid-objects-js",
+      "commits": 522,
+      "old_subjects": 4,
+      "new_subjects": 4,
+      "no_parent": 1
+    },
+    {
+      "repo": "chronoxor__NetCoreServer",
+      "commits": 415,
+      "old_subjects": 1,
+      "new_subjects": 1
+    },
+    {
+      "repo": "clice-io__xclang",
+      "commits": 368,
+      "old_subjects": 0,
+      "new_subjects": 0
+    },
+    {
+      "repo": "contentauth__c2pa-js",
+      "commits": 243,
+      "old_subjects": 0,
+      "new_subjects": 0,
+      "no_parent": 1
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "commits": 508,
+      "old_subjects": 42,
+      "new_subjects": 54
+    },
+    {
+      "repo": "dajudge__kindcontainer",
+      "commits": 400,
+      "old_subjects": 6,
+      "new_subjects": 7
+    },
+    {
+      "repo": "dejuknow__md-redline",
+      "commits": 1503,
+      "old_subjects": 68,
+      "new_subjects": 93,
+      "no_parent": 1
+    },
+    {
+      "repo": "eclipse-tractusx__tractus-x-umbrella",
+      "commits": 523,
+      "old_subjects": 1,
+      "new_subjects": 6,
+      "no_parent": 1
+    },
+    {
+      "repo": "enisn__AbpDevTools",
+      "commits": 431,
+      "old_subjects": 1,
+      "new_subjects": 1,
+      "no_parent": 1
+    },
+    {
+      "repo": "fuzhengwei__WaLiAPI",
+      "commits": 583,
+      "old_subjects": 2,
+      "new_subjects": 2,
+      "no_parent": 1
+    },
+    {
+      "repo": "girishr__SpecPilot",
+      "commits": 575,
+      "old_subjects": 19,
+      "new_subjects": 25,
+      "no_parent": 1
+    },
+    {
+      "repo": "gitkb__meta",
+      "commits": 371,
+      "old_subjects": 28,
+      "new_subjects": 30,
+      "no_parent": 1
+    },
+    {
+      "repo": "go-sigma__sigma",
+      "commits": 382,
+      "old_subjects": 37,
+      "new_subjects": 45,
+      "no_parent": 1
+    },
+    {
+      "repo": "gre__react-native-view-shot",
+      "commits": 572,
+      "old_subjects": 14,
+      "new_subjects": 16,
+      "no_parent": 1
+    },
+    {
+      "repo": "hahwul__OmniOAST",
+      "commits": 260,
+      "old_subjects": 6,
+      "new_subjects": 6,
+      "no_parent": 1
+    },
+    {
+      "repo": "hermeum__hermeum",
+      "commits": 431,
+      "old_subjects": 24,
+      "new_subjects": 41
+    },
+    {
+      "repo": "inseq-team__inseq",
+      "commits": 345,
+      "old_subjects": 1,
+      "new_subjects": 1,
+      "no_parent": 1
+    },
+    {
+      "repo": "jatcwang__difflicious",
+      "commits": 381,
+      "old_subjects": 9,
+      "new_subjects": 9,
+      "no_parent": 1
+    },
+    {
+      "repo": "jfroy__flatops",
+      "commits": 9802,
+      "old_subjects": 143,
+      "new_subjects": 151,
+      "no_parent": 1
+    },
+    {
+      "repo": "joesdu__EasilyNET",
+      "commits": 2066,
+      "old_subjects": 0,
+      "new_subjects": 0,
+      "no_parent": 1
+    },
+    {
+      "repo": "larsderidder__tether",
+      "commits": 385,
+      "old_subjects": 24,
+      "new_subjects": 28,
+      "no_parent": 1
+    },
+    {
+      "repo": "lucavb__homebridge-esphome-ts",
+      "commits": 203,
+      "old_subjects": 0,
+      "new_subjects": 0
+    },
+    {
+      "repo": "mandiant__flare-floss",
+      "commits": 2170,
+      "old_subjects": 74,
+      "new_subjects": 86,
+      "no_parent": 1
+    },
+    {
+      "repo": "max-sixty__jean-claude",
+      "commits": 237,
+      "old_subjects": 10,
+      "new_subjects": 10,
+      "no_parent": 1
+    },
+    {
+      "repo": "neur1n__x.h",
+      "commits": 210,
+      "old_subjects": 0,
+      "new_subjects": 0,
+      "no_parent": 1
+    },
+    {
+      "repo": "objectbox__objectbox-python",
+      "commits": 500,
+      "old_subjects": 10,
+      "new_subjects": 13
+    },
+    {
+      "repo": "overpressure__phoenix",
+      "commits": 507,
+      "old_subjects": 22,
+      "new_subjects": 22,
+      "no_parent": 1
+    },
+    {
+      "repo": "peetzweg__opendisplay",
+      "commits": 380,
+      "old_subjects": 6,
+      "new_subjects": 6,
+      "no_parent": 1
+    },
+    {
+      "repo": "realiti4__claude-swap",
+      "commits": 730,
+      "old_subjects": 11,
+      "new_subjects": 11,
+      "no_parent": 1
+    },
+    {
+      "repo": "ringsaturn__tzf-rs",
+      "commits": 366,
+      "old_subjects": 2,
+      "new_subjects": 2
+    },
+    {
+      "repo": "rngtng__NabaztagHackKit",
+      "commits": 365,
+      "old_subjects": 12,
+      "new_subjects": 14,
+      "no_parent": 1
+    },
+    {
+      "repo": "securego__gosec",
+      "commits": 1481,
+      "old_subjects": 1,
+      "new_subjects": 1,
+      "no_parent": 1
+    },
+    {
+      "repo": "sitkoru__Sitko.Core",
+      "commits": 3021,
+      "old_subjects": 0,
+      "new_subjects": 0,
+      "no_parent": 1
+    },
+    {
+      "repo": "sonofmagic__uni-app-tailwindcss-template",
+      "commits": 304,
+      "old_subjects": 1,
+      "new_subjects": 1,
+      "no_parent": 1
+    },
+    {
+      "repo": "tagyoureit__nodejs-poolController",
+      "commits": 1859,
+      "old_subjects": 11,
+      "new_subjects": 12
+    },
+    {
+      "repo": "thecfu__scraparr",
+      "commits": 318,
+      "old_subjects": 5,
+      "new_subjects": 6
+    },
+    {
+      "repo": "tizuio__TizuMark-Markdown-Editor",
+      "commits": 340,
+      "old_subjects": 0,
+      "new_subjects": 0
+    },
+    {
+      "repo": "valkey-io__valkey-glide-csharp",
+      "commits": 389,
+      "old_subjects": 19,
+      "new_subjects": 21,
+      "no_parent": 1
+    },
+    {
+      "repo": "vladkens__macmon",
+      "commits": 192,
+      "old_subjects": 0,
+      "new_subjects": 0,
+      "no_parent": 1
+    },
+    {
+      "repo": "xavierjohn__Trellis",
+      "commits": 936,
+      "old_subjects": 51,
+      "new_subjects": 60,
+      "no_parent": 1
+    }
+  ],
+  "warnings": [
+    {
+      "repo": "AmanSikarwar__freedium_mobile",
+      "sha": "2c3855157c7af4886e29b67ae1bc8d2cd023adb8",
+      "path": "AGENTS.md",
+      "line": 62,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit drops the emulator jobs from CI, but the smoke scripts remain and the updated validation doc says to run them locally, so the disposable-emulator precaution holds."
+    },
+    {
+      "repo": "Galapix__galapix",
+      "sha": "4baa983eb0fc7fca8764907eb3e0233a7c1b6e83",
+      "path": "AGENTS.md",
+      "line": 102,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "The diff changes only how the dev shell locates the thumtoo source tree; callback threading is untouched."
+    },
+    {
+      "repo": "Galapix__galapix",
+      "sha": "4baa983eb0fc7fca8764907eb3e0233a7c1b6e83",
+      "path": "AGENTS.md",
+      "line": 125,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "The diff changes the thumtoo source override variable, not tile scale computation."
+    },
+    {
+      "repo": "Galapix__galapix",
+      "sha": "98a1a7ceb4da39b4ab7ad08f9d93670ff24865f6",
+      "path": "AGENTS.md",
+      "line": 110,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit adds a drop-file case and an open_paths method; it does not alter window event forwarding or viewport handling."
+    },
+    {
+      "repo": "Galapix__galapix",
+      "sha": "853b5921cb1f5e7ffa51f0f950cce1518d647f82",
+      "path": "AGENTS.md",
+      "line": 111,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit removes stale includes of a deleted database provider from image.cpp; the thumtoo provider's scale requirement is untouched."
+    },
+    {
+      "repo": "Homebrew__BrewUI",
+      "sha": "cebad5c9aba5fa08bb07be86e654eeb3e6edbe7a",
+      "path": "AGENTS.md",
+      "line": 32,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "Only a README screenshot URL and size change; the product description still holds."
+    },
+    {
+      "repo": "Homebrew__BrewUI",
+      "sha": "00302c67d44c754f100d2397197e964164fb3230",
+      "path": "AGENTS.md",
+      "line": 32,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "Only test host and target names in the Xcode project change; the line describes the product and stayed in the file until a much later docs consolidation."
+    },
+    {
+      "repo": "Homebrew__BrewUI",
+      "sha": "8d16318be1947c45ea8058dfe8129ef0d980a54f",
+      "path": "AGENTS.md",
+      "line": 87,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit strips redundant nonisolated keywords from sources; the linter and its nonisolated-extension rule still exist and still cover the same tree."
+    },
+    {
+      "repo": "Homebrew__BrewUI",
+      "sha": "a18b14fa3945cf6638ef1b1093cdd037ef0b6d26",
+      "path": "AGENTS.md",
+      "line": 32,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "Only the Swift package identifier changes in Package.swift; the line describes the product, not the package."
+    },
+    {
+      "repo": "Homebrew__BrewUI",
+      "sha": "0dc8b394a68c3da515241ebd97f9d3718f6881c3",
+      "path": "AGENTS.md",
+      "line": 32,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "Xcode project, scheme and targets are renamed, while the line describes the product; the commit keeps the repository folder and bundle id as BrewUI."
+    },
+    {
+      "repo": "RichardKnop__minisql",
+      "sha": "49031c6778e3824ede0223b5547b226cf49b307b",
+      "path": "AGENTS.md",
+      "line": 473,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit swaps computed field lists for a cached one; it neither introduces nor relaxes the local-variable naming convention."
+    },
+    {
+      "repo": "RichardKnop__minisql",
+      "sha": "644cf5168e88a962de4a46be6d13ed49cfae1882",
+      "path": "AGENTS.md",
+      "line": 311,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit touches inverted index and select execution code, not the SQL parser steps the line describes."
+    },
+    {
+      "repo": "RichardKnop__minisql",
+      "sha": "644cf5168e88a962de4a46be6d13ed49cfae1882",
+      "path": "AGENTS.md",
+      "line": 692,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit changes inverted index reads; WAL synchronous handling is not in the diff."
+    },
+    {
+      "repo": "RichardKnop__minisql",
+      "sha": "dd77064a6dd98321c3cee884e674f06e1872e478",
+      "path": "AGENTS.md",
+      "line": 576,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "OCC is removed, so the stated reason is dated, but VACUUM still opens its temp DB with a background context and the later file keeps the directive, citing an active write transaction."
+    },
+    {
+      "repo": "RichardKnop__minisql",
+      "sha": "4fcce55412f7206331a74b05f258d60b732404f2",
+      "path": "AGENTS.md",
+      "line": 735,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit deletes unused full-text scan helpers; row storage and its page limit are unchanged."
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "201d9208b66ad60e40463d94e2e7e96e40843cc6",
+      "path": "CLAUDE.md",
+      "line": 12,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit adds a delete confirmation to the macros view; build scripts and when to use them are untouched."
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "3a403641b0371dd5d3027db324bd0cd94926bc31",
+      "path": "CLAUDE.md",
+      "line": 11,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit adds update logging in the app; the build script and its steps are not changed."
+    },
+    {
+      "repo": "dajudge__kindcontainer",
+      "sha": "4d49744fa6da9f5618d53b16093b3b7602f70d68",
+      "path": "AGENTS.md",
+      "line": 21,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The plugin is replaced by direct git calls that still derive the version from a clean release tag and otherwise give a timestamped snapshot."
+    },
+    {
+      "repo": "dajudge__kindcontainer",
+      "sha": "019f2dc1b939a2c41cea95fc638f88ffb7bf555e",
+      "path": "AGENTS.md",
+      "line": 60,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit only deletes one-off 2.1.0 release scaffolding; where the release tag must point is unchanged, and the removal is the cleanup the process expects."
+    },
+    {
+      "repo": "dajudge__kindcontainer",
+      "sha": "02d0d22a7748238a1d1dd3fd0646027414443e62",
+      "path": "AGENTS.md",
+      "line": 57,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit deletes the used 2.1.0 notes file after release; the fallback step for future releases still stands."
+    },
+    {
+      "repo": "dajudge__kindcontainer",
+      "sha": "02d0d22a7748238a1d1dd3fd0646027414443e62",
+      "path": "AGENTS.md",
+      "line": 60,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit only deletes one-off 2.1.0 release scaffolding; it is a notes file, and the tag placement requirement is unaffected."
+    },
+    {
+      "repo": "dajudge__kindcontainer",
+      "sha": "e8313c58240f26f7ec20417babc9050126d1796e",
+      "path": "AGENTS.md",
+      "line": 60,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit only deletes one-off 2.1.0 release scaffolding; removing the finalizer workflow does not change where the tag must point."
+    },
+    {
+      "repo": "dajudge__kindcontainer",
+      "sha": "3befdbc30a48ee873a5c6b6e31dc4c39725c5dd0",
+      "path": "AGENTS.md",
+      "line": 53,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "Deleting the used 2.1.0 helper is the cleanup step of this same fallback procedure, which remains available for later releases."
+    },
+    {
+      "repo": "dajudge__kindcontainer",
+      "sha": "3befdbc30a48ee873a5c6b6e31dc4c39725c5dd0",
+      "path": "AGENTS.md",
+      "line": 60,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit only deletes one-off 2.1.0 release scaffolding; removing the helper workflow is consistent with tagging the commit that predates it."
+    },
+    {
+      "repo": "dejuknow__md-redline",
+      "sha": "ba3a7c973738eec80c808a3e9510b057e7fbd52e",
+      "path": "AGENTS.md",
+      "line": 5993,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit fixes delete-key behaviour around hidden comments; the editing setting, its default and its actions are unchanged."
+    },
+    {
+      "repo": "dejuknow__md-redline",
+      "sha": "547f825f926970ecc4ca6a4edb78bbd67871243a",
+      "path": "AGENTS.md",
+      "line": 283,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit documents duplicate, rename and trash client behaviour; the create endpoint is not changed."
+    },
+    {
+      "repo": "dejuknow__md-redline",
+      "sha": "0e86dbf516ff180b6820c0ff4faf1ae0308be95b",
+      "path": "AGENTS.md",
+      "line": 984,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit fixes save holds on rename in client hooks; the session-id reply form is unrelated."
+    },
+    {
+      "repo": "dejuknow__md-redline",
+      "sha": "0e86dbf516ff180b6820c0ff4faf1ae0308be95b",
+      "path": "AGENTS.md",
+      "line": 1273,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit changes rename hold bookkeeping; the order in which closed tabs are reopened is not touched."
+    },
+    {
+      "repo": "dejuknow__md-redline",
+      "sha": "f2be2c1430a623e27c0abaa6bfd163df7538b057",
+      "path": "AGENTS.md",
+      "line": 208,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit moves a CSS offset into the ReviewBand component; the native picker endpoints and their guard are unrelated."
+    },
+    {
+      "repo": "dejuknow__md-redline",
+      "sha": "3bd5125e075e0a586fedb66c798748bc02a84f50",
+      "path": "AGENTS.md",
+      "line": 1548,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The hand-written items removed are type declaration files in bin/; the eval agent's hand-written preamble is something else."
+    },
+    {
+      "repo": "eclipse-tractusx__tractus-x-umbrella",
+      "sha": "6e82e14fba2e79cee7307ca1df7a1005b5802dd0",
+      "path": "AGENTS.md",
+      "line": 164,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit adds an optional DTR bundle and also adds a guide and an index entry under docs/, following the line."
+    },
+    {
+      "repo": "girishr__SpecPilot",
+      "sha": "907fc6bad724884afa8118f31eafc617636c8e64",
+      "path": ".github/copilot-instructions.md",
+      "line": 18,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "One spec file is deleted, but the duty to keep affected spec files current remains, and the commit itself updates prompts.md and tasks.md."
+    },
+    {
+      "repo": "gitkb__meta",
+      "sha": "b7a65a33265349cf211aa5ff01e8be6398184edd",
+      "path": "CLAUDE.md",
+      "line": 40,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit changes guard hook behaviour and skill text; the cross-repo caller search is unaffected."
+    },
+    {
+      "repo": "gitkb__meta",
+      "sha": "2b9b64aa73135c440083865d71f54a838a76ae97",
+      "path": ".claude/rules/meta-destructive-commands.md",
+      "line": 26,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The task concerns SSH setup in meta git and the recorded commit has no file changes; the hard-reset alternative is unaffected."
+    },
+    {
+      "repo": "gitkb__meta",
+      "sha": "2b9b64aa73135c440083865d71f54a838a76ae97",
+      "path": ".claude/rules/meta-workspace-discipline.md",
+      "line": 7,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The task removes only the setup-ssh subcommand; using meta git across repos remains the expected way, and the commit has no file changes."
+    },
+    {
+      "repo": "gitkb__meta",
+      "sha": "2b9b64aa73135c440083865d71f54a838a76ae97",
+      "path": "CLAUDE.md",
+      "line": 10,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The task is about SSH handling in an existing crate; how new crates are set up is unaffected, and the commit has no file changes."
+    },
+    {
+      "repo": "go-sigma__sigma",
+      "sha": "e2e38e120a87f44f8f44902b0f0b61485baaa672",
+      "path": "AGENTS.md",
+      "line": 118,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The aliases removed are local variables holding repositories; the prefixed package import aliases stay in the code and in the later rule file."
+    },
+    {
+      "repo": "go-sigma__sigma",
+      "sha": "0e939c38080e14f5e9067fa488d3dd2cccd171e8",
+      "path": "AGENTS.md",
+      "line": 155,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit removes certificate files and edits sample config paths; no Go function signatures are involved."
+    },
+    {
+      "repo": "go-sigma__sigma",
+      "sha": "2adc82c54be9ef984953b98305da82525404f8ab",
+      "path": "AGENTS.md",
+      "line": 77,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "The cache package under pkg/infra is renamed; repository domain packages and their test aliases are unchanged."
+    },
+    {
+      "repo": "go-sigma__sigma",
+      "sha": "2adc82c54be9ef984953b98305da82525404f8ab",
+      "path": "AGENTS.md",
+      "line": 91,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "The renamed package is infrastructure cache, not a repository package, so the repository alias prefix still applies as before."
+    },
+    {
+      "repo": "go-sigma__sigma",
+      "sha": "2adc82c54be9ef984953b98305da82525404f8ab",
+      "path": "AGENTS.md",
+      "line": 93,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "The renamed package is infrastructure cache, not a service package, so the service alias prefix still applies as before."
+    },
+    {
+      "repo": "go-sigma__sigma",
+      "sha": "2adc82c54be9ef984953b98305da82525404f8ab",
+      "path": "AGENTS.md",
+      "line": 282,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit aligns an infrastructure package name with its directory; handler packages are untouched and the requirement stands."
+    },
+    {
+      "repo": "jfroy__flatops",
+      "sha": "f2b9f3c2cfd4f47f01e68dd81263f86bf96d671d",
+      "path": "AGENTS.md",
+      "line": 13,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit edits a HelmRelease image and drops a container command override in Git; live-cluster command restrictions are unaffected."
+    },
+    {
+      "repo": "jfroy__flatops",
+      "sha": "f2b9f3c2cfd4f47f01e68dd81263f86bf96d671d",
+      "path": "AGENTS.md",
+      "line": 15,
+      "by": [
+        "old"
+      ],
+      "label": "false",
+      "note": "The commit is a manifest edit in Git; troubleshooting tool preference and asking before live changes still hold."
+    },
+    {
+      "repo": "jfroy__flatops",
+      "sha": "de6394555aac52189f6d931f31857620734774ab",
+      "path": ".github/instructions/flux.instructions.md",
+      "line": 63,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit removes an OOM-watch argument patch; helm-controller still runs, so checking its deployment status still applies."
+    },
+    {
+      "repo": "max-sixty__jean-claude",
+      "sha": "4c258e8059b313255bac73b1aed16c285886a633",
+      "path": "CLAUDE.md",
+      "line": 156,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit removes a duplicate WhatsApp mark-read command that main already had; the Gmail thread and message id distinction is unaffected."
+    },
+    {
+      "repo": "rngtng__NabaztagHackKit",
+      "sha": "cce18a04959005d98af711c345bb80a0c82de2b0",
+      "path": "CLAUDE.md",
+      "line": 78,
+      "by": [
+        "new"
+      ],
+      "label": "false",
+      "note": "After the commit the verify task still chains both of these builds, and the edited rule file keeps this line; only the test and firmware sim tasks were moved or renamed."
+    },
+    {
+      "repo": "tagyoureit__nodejs-poolController",
+      "sha": "786b615a63b9d91f911da22308f2c836760ab2fa",
+      "path": "AGENTS.md",
+      "line": 335,
+      "by": [
+        "old",
+        "new"
+      ],
+      "label": "false",
+      "note": "The commit fixes an else-if in the state socket; the line is an open protocol question about controller registration."
+    }
+  ],
+  "references": [
+    {
+      "repo": "Galapix__galapix",
+      "sha": "13cfa069051480609cce55918c641d114fd3b676",
+      "path": "AGENTS.md",
+      "line": 72,
+      "by": [],
+      "names": [
+        "fetchFromGitHub"
+      ]
+    },
+    {
+      "repo": "Homebrew__BrewUI",
+      "sha": "7233d4f0a807bc1658464228b4c99663bb183a25",
+      "path": "AGENTS.md",
+      "line": 87,
+      "by": [],
+      "names": [
+        "Brew"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "33047b5ec76a5e4a15af60b3b4f4f35ce3bd54ac",
+      "path": "CLAUDE.md",
+      "line": 26,
+      "by": [],
+      "names": [
+        "MouseButtons"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 29,
+      "by": [],
+      "names": [
+        "PageG510",
+        "PageOtherDevice"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 41,
+      "by": [],
+      "names": [
+        "Page515"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 45,
+      "by": [],
+      "names": [
+        "Page515"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 49,
+      "by": [],
+      "names": [
+        "PageMouse"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 50,
+      "by": [],
+      "names": [
+        "PageHeadset"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 51,
+      "by": [],
+      "names": [
+        "PageSpeaker"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 52,
+      "by": [],
+      "names": [
+        "PageG510"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 53,
+      "by": [],
+      "names": [
+        "PageLight"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 54,
+      "by": [],
+      "names": [
+        "PageOtherDevice"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 59,
+      "by": [],
+      "names": [
+        "PageMouse"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 60,
+      "by": [],
+      "names": [
+        "PageMouse"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 62,
+      "by": [],
+      "names": [
+        "PageMouse"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 76,
+      "by": [],
+      "names": [
+        "PageUpdate"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "f1dc17e2a5515d88b718323ecba4087ba6c8fe4b",
+      "path": "CLAUDE.md",
+      "line": 81,
+      "by": [],
+      "names": [
+        "Page515",
+        "PageHeadset",
+        "PageMouse"
+      ]
+    },
+    {
+      "repo": "csmarvz__g-lite",
+      "sha": "6aef8935041d79325d5041547a1afb95bc768550",
+      "path": "CLAUDE.md",
+      "line": 28,
+      "by": [],
+      "names": [
+        "AudioModel"
+      ]
+    },
+    {
+      "repo": "dejuknow__md-redline",
+      "sha": "3c38922d8650ed6bc9dd28114ebb9487f0843349",
+      "path": "CLAUDE.md",
+      "line": 144,
+      "by": [],
+      "names": [
+        "status"
+      ]
+    },
+    {
+      "repo": "dejuknow__md-redline",
+      "sha": "3c38922d8650ed6bc9dd28114ebb9487f0843349",
+      "path": "CLAUDE.md",
+      "line": 162,
+      "by": [],
+      "names": [
+        "status"
+      ]
+    },
+    {
+      "repo": "jfroy__flatops",
+      "sha": "8edcde053c072370cca42a3a5678a5525fc559ca",
+      "path": "AGENTS.md",
+      "line": 26,
+      "by": [],
+      "names": [
+        "just"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "old": "829511e",
+  "labels": {
+    "correct": "The commit retires, replaces or relaxes something this line tells agents to use or require.",
+    "false": "The line still holds after the commit, or is about something else.",
+    "uncertain": "The commit and the line do not settle it."
+  },
+  "commits_per_repo": 5,
+  "seed": 20261225,
+  "decisions": {
+    "min_judged": 10,
+    "keep": 0.5,
+    "narrow": 0.2
+  },
+  "sha256": {
+    "evals/preflight/history02.py": "670be77b0547fe920180283ceafa1dc864a633d70d1c981ed5fdf0e66e9ea9dc",
+    "evals/preflight/history.py": "b76479a0829ba040af9e95192b44593cc12874a4d07b1aa185561a63f9f036cb",
+    "src/tsumugi/preflight.py": "28c9e18cfe71d7c85628c15a8b6dd054954680872fd5926a4eaedbae6481ace2",
+    "src/tsumugi/insights.py": "644910fa3446e726ee8a302521c7b83d0b100718a91d865ca9181064e108a5a8",
+    "src/tsumugi/audit.py": "d222ae892cb2337aee78a57e2524b45e4118c31a1c422afb899b439bfdc2e0d6"
+  },
+  "sample_sha256": "e8abf00cf85e01becbf6c4c321b8da07056bddd4ce4f089a488eaf527ce4211a",
+  "plan_sha256": "aeda11e2d9dca949c2e9dfeea3a237f6ef431c39ba0c2320dc655b542ae43dda"
+}

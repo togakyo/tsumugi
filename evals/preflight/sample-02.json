@@ -1,0 +1,370 @@
+{
+  "source": "metadata of stale-04, 2026-12-24, without its 120 repositories",
+  "pool": 246,
+  "seed": 20261225,
+  "max_disk_kb": 30000,
+  "per_owner": 1,
+  "disk_kb": 537608,
+  "repos": [
+    {
+      "repo": "Ark0N/LogoLight",
+      "sha": "5572bd8c88ab1a380ed026c198a3ca1270f2e40c",
+      "commits": 219,
+      "disk_kb": 13841
+    },
+    {
+      "repo": "valkey-io/valkey-glide-csharp",
+      "sha": "a2490c5708a20a46fffc8f7cf2dc94feecb98ac3",
+      "commits": 389,
+      "disk_kb": 4043
+    },
+    {
+      "repo": "eclipse-tractusx/tractus-x-umbrella",
+      "sha": "4a742d58e53e6d0b9218c8a08fb3e2b85a5719a0",
+      "commits": 649,
+      "disk_kb": 5038
+    },
+    {
+      "repo": "jfroy/flatops",
+      "sha": "0cf6c05a970d9340a2812ba92f3aed91f5504e72",
+      "commits": 9804,
+      "disk_kb": 15561
+    },
+    {
+      "repo": "inseq-team/inseq",
+      "sha": "6927c03c4969b82a670907f576bb78336db40807",
+      "commits": 482,
+      "disk_kb": 9099
+    },
+    {
+      "repo": "RichardKnop/minisql",
+      "sha": "0b14b0577243473acdd9cf189a277e123aba1ad4",
+      "commits": 1130,
+      "disk_kb": 6250
+    },
+    {
+      "repo": "chronoxor/NetCoreServer",
+      "sha": "325bf388e5a05ea6fef705f954f35bd2690bf6c1",
+      "commits": 425,
+      "disk_kb": 22614
+    },
+    {
+      "repo": "rngtng/NabaztagHackKit",
+      "sha": "f47dbf4f6fe87a654e01c68d00b133b567f02909",
+      "commits": 373,
+      "disk_kb": 3481
+    },
+    {
+      "repo": "boot-industries/claudezilla",
+      "sha": "5e4a23795d5813224b6eda038cc035d7afc8e508",
+      "commits": 360,
+      "disk_kb": 5535
+    },
+    {
+      "repo": "clice-io/xclang",
+      "sha": "e611bd5b5a22e30920193542787816d06c8b48fe",
+      "commits": 381,
+      "disk_kb": 2451
+    },
+    {
+      "repo": "Piebald-AI/gemini-cli-desktop",
+      "sha": "db8b206dff1431f9ed373f3045909f47eebc6acb",
+      "commits": 324,
+      "disk_kb": 3827
+    },
+    {
+      "repo": "securego/gosec",
+      "sha": "c86fdfeb2a5213665d482b0debe0b44d586a8903",
+      "commits": 1599,
+      "disk_kb": 7065
+    },
+    {
+      "repo": "AmanSikarwar/freedium_mobile",
+      "sha": "07f5f5c00e26f146127535cdf4b1b6eec5b8eb88",
+      "commits": 652,
+      "disk_kb": 2224
+    },
+    {
+      "repo": "dajudge/kindcontainer",
+      "sha": "91ea85ed1a2a8d97bbc32ebf7961259e57b64d25",
+      "commits": 402,
+      "disk_kb": 1064
+    },
+    {
+      "repo": "FriendsOfREDAXO/search_it",
+      "sha": "d5d39c69793c1a6157c400c4ae00bcb684eb3d22",
+      "commits": 723,
+      "disk_kb": 2006
+    },
+    {
+      "repo": "enisn/AbpDevTools",
+      "sha": "9c60d4b191b9b5bf7933f9c2741157d0d2892896",
+      "commits": 494,
+      "disk_kb": 4526
+    },
+    {
+      "repo": "go-sigma/sigma",
+      "sha": "14f3f906849b38b6a386fcc8667314c423813005",
+      "commits": 382,
+      "disk_kb": 4514
+    },
+    {
+      "repo": "realiti4/claude-swap",
+      "sha": "db29057c53be2a9e3c53dacf049a6cbaa030bbb0",
+      "commits": 907,
+      "disk_kb": 6560
+    },
+    {
+      "repo": "fuzhengwei/WaLiAPI",
+      "sha": "3fcc40f0afad2c2223cf90c59ab302a700df7388",
+      "commits": 721,
+      "disk_kb": 11895
+    },
+    {
+      "repo": "BrainLesion/BraTS",
+      "sha": "bc8dde7c41dacf5c1dd99da6aec4307ef2ce6131",
+      "commits": 732,
+      "disk_kb": 3368
+    },
+    {
+      "repo": "cardmagic/solid-objects-js",
+      "sha": "4cd80edca8cba0c2913364bcc52eb9d76a6e2d1d",
+      "commits": 634,
+      "disk_kb": 3839
+    },
+    {
+      "repo": "joesdu/EasilyNET",
+      "sha": "4d4c5dd8d7ab02bdeb89d8a11588a5b6694aad3c",
+      "commits": 3499,
+      "disk_kb": 14134
+    },
+    {
+      "repo": "baiyea/workbuddy2api-ui",
+      "sha": "387072574c41f63caadebfa064556ef21e4f389e",
+      "commits": 399,
+      "disk_kb": 5116
+    },
+    {
+      "repo": "Galapix/galapix",
+      "sha": "289ec47073fe0ba9449ce7eeeb1b76ca5437cc96",
+      "commits": 1884,
+      "disk_kb": 13605
+    },
+    {
+      "repo": "altasoft/DomainPrimitives",
+      "sha": "c05a26bff9db8c1e22f4732ab959f0b97505a298",
+      "commits": 274,
+      "disk_kb": 3567
+    },
+    {
+      "repo": "tizuio/TizuMark-Markdown-Editor",
+      "sha": "7b79002cd05c0dd30520b2f69c0172400b9385b4",
+      "commits": 358,
+      "disk_kb": 25828
+    },
+    {
+      "repo": "overpressure/phoenix",
+      "sha": "169450331e82f1b1ace576a5bbea493fa1e5df18",
+      "commits": 507,
+      "disk_kb": 5975
+    },
+    {
+      "repo": "ringsaturn/tzf-rs",
+      "sha": "26a2baf03798eff8100182cd508d82a2d6b3fd56",
+      "commits": 370,
+      "disk_kb": 1457
+    },
+    {
+      "repo": "gre/react-native-view-shot",
+      "sha": "46de04f5c412c4c37fe590667374a9377c5ce9ec",
+      "commits": 806,
+      "disk_kb": 18876
+    },
+    {
+      "repo": "vladkens/macmon",
+      "sha": "ee660bb486d97f2b7a7a304a827223ebbc4a0227",
+      "commits": 200,
+      "disk_kb": 1621
+    },
+    {
+      "repo": "objectbox/objectbox-python",
+      "sha": "0f73b8ad266f7b6cd86eb85edecbf77e63761862",
+      "commits": 556,
+      "disk_kb": 681
+    },
+    {
+      "repo": "csmarvz/g-lite",
+      "sha": "b13ab3d1898735203ab7582ea7489c2200855dc3",
+      "commits": 521,
+      "disk_kb": 7039
+    },
+    {
+      "repo": "thecfu/scraparr",
+      "sha": "8d96691d9a4eea9286da490cfb5d810bf495ac2b",
+      "commits": 441,
+      "disk_kb": 2090
+    },
+    {
+      "repo": "BenchmarkSims/bms-helper",
+      "sha": "5a1fe66bf511f8ca7c25b279861e095e4f76ffc5",
+      "commits": 1049,
+      "disk_kb": 1070
+    },
+    {
+      "repo": "adrianlyjak/obsidian-aloud-tts",
+      "sha": "758f1fb48040e59c64cd84acd0513e59e39bc8f6",
+      "commits": 233,
+      "disk_kb": 2492
+    },
+    {
+      "repo": "lucavb/homebridge-esphome-ts",
+      "sha": "8be70b276ac38bcced608d21d99f966d33813df7",
+      "commits": 287,
+      "disk_kb": 2113
+    },
+    {
+      "repo": "dejuknow/md-redline",
+      "sha": "8126252b5088d88534ba5b01dd707bdb85a76aa9",
+      "commits": 1821,
+      "disk_kb": 13245
+    },
+    {
+      "repo": "max-sixty/jean-claude",
+      "sha": "2b95171eec36cce012ea7b0926dca9f958000b38",
+      "commits": 237,
+      "disk_kb": 1125
+    },
+    {
+      "repo": "Homebrew/BrewUI",
+      "sha": "33daddcd4c41fb70ce1f95016ce24a84f411c779",
+      "commits": 1400,
+      "disk_kb": 4316
+    },
+    {
+      "repo": "tagyoureit/nodejs-poolController",
+      "sha": "2e7c1efbd863b0ad2fc2ccef67ae2b67edcedf07",
+      "commits": 1959,
+      "disk_kb": 9892
+    },
+    {
+      "repo": "Yuelioi/bdl",
+      "sha": "140014f54d4839d4fab825114b492ffe8ae975a7",
+      "commits": 335,
+      "disk_kb": 16790
+    },
+    {
+      "repo": "xavierjohn/Trellis",
+      "sha": "423d99adf10defbc8b4f47bf3a193440001504ba",
+      "commits": 936,
+      "disk_kb": 26895
+    },
+    {
+      "repo": "PaulKinlan/Co-do",
+      "sha": "1845d8b45ba6fa450ddcc384fcfef6dc6a2f97f4",
+      "commits": 294,
+      "disk_kb": 5812
+    },
+    {
+      "repo": "hahwul/OmniOAST",
+      "sha": "735d7bc803f9d0ce766dbd428cb382e7b41c929e",
+      "commits": 319,
+      "disk_kb": 8467
+    },
+    {
+      "repo": "gitkb/meta",
+      "sha": "85759c293b0d663424df17eedc6f902d2fba54c0",
+      "commits": 371,
+      "disk_kb": 8563
+    },
+    {
+      "repo": "peetzweg/opendisplay",
+      "sha": "02f97e36b86bb57b6781fb3590a0c6553e275a0f",
+      "commits": 442,
+      "disk_kb": 21839
+    },
+    {
+      "repo": "contentauth/c2pa-js",
+      "sha": "1531f6170a4b920e0bff9a43b5a6cf167f2f6ed9",
+      "commits": 244,
+      "disk_kb": 16372
+    },
+    {
+      "repo": "AdriaanBoshoff/OpenMailClient",
+      "sha": "139785618460d1b38b3108ff1667060e4f025f09",
+      "commits": 206,
+      "disk_kb": 10878
+    },
+    {
+      "repo": "sitkoru/Sitko.Core",
+      "sha": "950aa632136e725b2c9db90ffe90cea9c8bd9847",
+      "commits": 3524,
+      "disk_kb": 8018
+    },
+    {
+      "repo": "hermeum/hermeum",
+      "sha": "3799e6911a961c1e7c196ab71f6bedbc0f2f6806",
+      "commits": 435,
+      "disk_kb": 8142
+    },
+    {
+      "repo": "neur1n/x.h",
+      "sha": "74a2c924ddad7361e42771c66a4cbb0329e2de69",
+      "commits": 212,
+      "disk_kb": 560
+    },
+    {
+      "repo": "mandiant/flare-floss",
+      "sha": "27384f211ce9dce32fe6bd86a90ba66c30131634",
+      "commits": 2958,
+      "disk_kb": 26187
+    },
+    {
+      "repo": "girishr/SpecPilot",
+      "sha": "1dfc80d4fd219e5df8d7bb7a27cb2ae3c0aee472",
+      "commits": 707,
+      "disk_kb": 13436
+    },
+    {
+      "repo": "sonofmagic/uni-app-tailwindcss-template",
+      "sha": "2b1db19c10cbd3d7904523bc53c964fb259f77b3",
+      "commits": 313,
+      "disk_kb": 13602
+    },
+    {
+      "repo": "BULDEE/ai-craftsman-superpowers",
+      "sha": "dd3a049e7932a1f701da00b8e1406d5ba2df7c68",
+      "commits": 1292,
+      "disk_kb": 7952
+    },
+    {
+      "repo": "larsderidder/tether",
+      "sha": "0a5e8fc89390d383d4f5b4dfb827c5ea3128ad0a",
+      "commits": 390,
+      "disk_kb": 5399
+    },
+    {
+      "repo": "afaneca/myfin",
+      "sha": "57450930a95c87dbdd08291720dd219b70c34517",
+      "commits": 1485,
+      "disk_kb": 22611
+    },
+    {
+      "repo": "jatcwang/difflicious",
+      "sha": "ef091e2b900f2ff988d593c2e210ab1b2329e41f",
+      "commits": 638,
+      "disk_kb": 2580
+    },
+    {
+      "repo": "MuckRock/documentcloud-frontend",
+      "sha": "1813bcc2b8c08c95d6b8f0602d01025e1b24b09a",
+      "commits": 4452,
+      "disk_kb": 23076
+    },
+    {
+      "repo": "OpenAEC-Foundation/open-bim-studio",
+      "sha": "0a1db29c7eb17b8444575f111fcc4931ff60a76f",
+      "commits": 1502,
+      "disk_kb": 17386
+    }
+  ]
+}

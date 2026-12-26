@@ -160,7 +160,7 @@ def task_conflicts(service, store, cfg, task):
     from .preflight import conflicts, advice
     approved = approved_rules(service, store, cfg)
     hits = [dict(id=r['id'], **hit) for r in approved['rules'] if r['kind'] == 'instruction'
-            for hit in conflicts(task, r['content'])]
+            for hit in conflicts(task, r['content'], exact=True)]
     return dict(project=service.repo.name, conflicts=hits, advice=advice(cfg) if hits else None,
                 scope='approved instructions only')
 

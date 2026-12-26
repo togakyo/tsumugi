@@ -78,6 +78,15 @@ class DomainsTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp, patch.object(study.agent, 'ask', fake):
             folder = Path(tmp)
+            # Today's detector in a mock run only: hits, prompts and every other input must equal the frozen plan.
+            frozen, current = json.loads(study.PLAN.read_text()), study.plan()
+            frozen['hashes']['preflight.py'] = current['hashes']['preflight.py']
+            self.assertEqual(current, frozen)
+            mock_plan = folder / 'mock-plan.json'
+            mock_plan.write_text(json.dumps(current))
+            override = patch.object(study, 'PLAN', mock_plan)
+            override.start()
+            self.addCleanup(override.stop)
             for domain in study.DOMAINS:
                 study.execute(folder, domain)
                 with self.assertRaises(FileExistsError):

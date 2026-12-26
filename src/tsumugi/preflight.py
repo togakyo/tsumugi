@@ -5,17 +5,24 @@ from .language import local
 
 MAX_TASK = 4096
 # A retirement must name the old object. Keep the replacement out of the match.
-RETIRE = re.compile(r"\b(?:remove|drop|retire|delete|replace|instead of|stop using)\s+(?:the |an? )?"
-                    r"([\w<>.\-]+(?: [\w<>.\-]+){0,3})", re.I)
+RETIRE = re.compile(r"(?<!find and )(?<!search and )(?<![\w/-])(?:remove|drop|retire|delete|replace|deprecate|"
+                    r"get rid of|(?:migrate|switch|move) (?:away )?from|instead of|stop using)\s+(?:the |an? )?"
+                    r"([\w<>./\-]+(?:'s)?(?: [\w<>./\-]+(?:'s)?){0,3})(?![\w{\[])", re.I)
 OPTIONAL = re.compile(r"([\w\-]+(?: [\w\-]+){0,2})\s+(?:is |are |becomes? |should be )?"
                       r"(?:optional|no longer required)\b", re.I)
-JAPANESE_CHANGE = re.compile(r'([a-zA-Z_][\w.<>]*?|[ァ-ヴー]+)\s*(?:の指定\s*)?'
-                             r'(?:を|は)\s*(削除|廃止|撤廃|任意|不要)')
+_JA_NAME = r'([a-zA-Z_][a-zA-Z0-9_.<>]*|[ァ-ヴー]+)\s*(?:の指定\s*)?'
+JAPANESE_CHANGE = re.compile(_JA_NAME + r'(?:を|は)\s*(削除|廃止|撤廃|任意|不要)')
+# "A を B に置き換える" and "A から B に移行する" retire A. A negated verb does not, nor does "A を使わない関数".
+JAPANESE_RETIRE = re.compile(_JA_NAME + r'(?:を\s*(?:[^をは]{1,60}?[にへ]\s*)?(?:置き換え|置換|差し替え|リネーム)(?!な|ず)'
+                             r'|から\s*[^をは]{1,60}?[にへ]\s*(?:移行|切り替え|乗り換え)(?!な|ず)'
+                             r'|(?:を|は)\s*(?:やめ(?!な|ず)|非推奨に|使わない(?:よう|でくだ|こと|\s*$)))')
 REQUIRED = re.compile(r"\b(?:must|always|require[ds]?|mandatory|reject missing)\b|必ず|必須|必要", re.I)
 POSITIVE = re.compile(r"\b(?:use|call|prefer|invoke|create)\b|使|呼び出|利用|使用", re.I)
 NEGATIVE = re.compile(r"\b(?:never|avoid|do not|don't|optional|no longer|must not)\b|使わない|禁止|不要|任意", re.I)
-SKIP = {'the', 'and', 'with', 'for', 'when', 'where', 'this', 'from', 'into', 'that', 'make',
+SKIP = {'add', 'all', 'every', 'unused', 'the', 'and', 'with', 'for', 'when', 'where', 'this', 'from', 'into', 'that', 'make',
         'use', 'old', 'existing', 'new', 'type', 'action', 'file', 'using', 'instead'}
+COMPOUND = re.compile(r'\w[/.\-]\w|\d')
+JOINED = re.compile(r'\w+(?:[/_.\-]+\w+)+')
 # The callback may be referred to by its implementation or its API role.
 ALIASES = {'delegates': 'listener', 'delegate': 'listener', 'listeners': 'listener',
            'factories': 'factory', 'リスナー': 'listener', 'ファクトリ': 'factory',
@@ -30,8 +37,26 @@ def _words(text):
     return {ALIASES.get(w, w) for w in words if len(w) >= 3 and w not in SKIP}
 
 
+def _literal(name, line):
+    return re.search(r'(?<![A-Za-z0-9_-])' + re.escape(name.removesuffix("'s")) + r'(?![A-Za-z0-9_-])', line, re.I)
+
+
+def _names(subject, line):
+    """Whether a retired object and the rule share a code name: code-shaped, in Katakana, or quoted alone in the rule.
+    Ordinary words are not enough. In preflight-02 none of 23 commits warned about this way was a real conflict."""
+    quoted = {q.lower() for q in re.findall(r'`([A-Za-z][\w-]*)(?:\(\))?`', line)}
+    for token in subject.split():
+        token = token.strip('.').removesuffix("'s")
+        if not _words(token):
+            continue
+        if re.search(r'[a-z][A-Z]|\w[_/.\-]\w|[ァ-ヴ]', token) and _literal(token, line) or token.lower() in quoted:
+            return True
+    return False
+
+
 def _changes(task):
-    for clause in re.split(r'[,;。！？、\n]|\.\s', task.replace('`', '').replace('()', '')):
+    for clause in re.split(r'[,;。！？、\n]|\.\s|\s(?:->|=>|→)\s', task.replace('`', '').replace('()', '')):
+        clause = clause.replace('使用しない', '使わない')  # a retirement, not a negated change
         if re.search(r"\b(?:do not|don't|never|avoid|without)\b|しない|せず|禁止", clause, re.I):
             continue
         for match in RETIRE.finditer(clause):
@@ -40,10 +65,13 @@ def _changes(task):
             yield 'optional', match[1]
         for match in JAPANESE_CHANGE.finditer(clause):
             yield ('optional' if match[2] in ('任意', '不要') else 'retire'), match[1]
+        for match in JAPANESE_RETIRE.finditer(clause):
+            yield 'retire', match[1]
 
 
-def conflicts(task, text):
-    """Report line references, never echo task or rule text."""
+def conflicts(task, text, exact=False):
+    """Report line references, never echo task or rule text. With exact, as in the CLI and the MCP server, a retired
+    object must share a code name with the rule. The published replays use the broad match, so it stays the default."""
     if not isinstance(task, str) or not task.strip() or len(task) > MAX_TASK:
         raise ValueError('Expected 1–4096 characters of task text')
     changes = list(_changes(task))
@@ -55,6 +83,11 @@ def conflicts(task, text):
             if kind == 'optional' and not REQUIRED.search(line):
                 continue
             subject = subject.rstrip('.')
+            if exact and kind == 'retire':
+                if _names(subject, line):
+                    hits.append(dict(line=number, change=kind))
+                    break
+                continue
             # A concrete identifier cannot be matched by a shared suffix alone.
             if re.search(r'[a-z][A-Z]|_', subject) and ' ' not in subject:
                 if re.search(r'(?<![A-Za-z0-9_])' + re.escape(subject) + r'(?![A-Za-z0-9_])', line):
@@ -64,11 +97,21 @@ def conflicts(task, text):
             words = _words(subject)
             if not words:
                 continue
-            overlap = words & _words(line)
+            # A path, hyphenated name or version is one name. Its parts alone prove nothing.
+            tokens = [t for t in subject.split() if _words(t)]
+            if not all(_literal(t, line) for t in subject.split() if COMPOUND.search(t)):
+                continue
+            if any(re.search(r'[a-z][A-Z]|_' + (r'|[/.\-]' if len(tokens) == 1 else ''), t) and _literal(t, line)
+                   for t in tokens):
+                hits.append(dict(line=number, change=kind))
+                break
+            # Nor does an ordinary word inside a longer name in the rule, such as a path or a constant.
+            overlap = words & _words(JOINED.sub(' ', line) if len(words) == 1 and len(tokens) == 1 else line)
             # Prefer the full identifier or multiple shared terms. A named factory
             # can also be constrained by a separate rule about its signature.
-            exact = re.search(r'(?<!\w)' + re.escape(subject) + r'(?![a-zA-Z0-9_])', line, re.I)
-            if exact or words <= overlap or len(overlap) >= 2 or (
+            phrase = len(tokens) > 1 and re.search(
+                r'(?<!\w)' + re.escape(subject) + r'(?![a-zA-Z0-9_])', line, re.I)
+            if phrase or words <= overlap or len(overlap) >= 2 or (
                     'factory' in overlap and re.search(r'\b(?:the )?factory must\b', line, re.I)):
                 hits.append(dict(line=number, change=kind))
                 break
@@ -89,5 +132,5 @@ def check(repo, task, cfg=None):
     if not isinstance(task, str) or not task.strip() or len(task) > MAX_TASK:
         raise ValueError('Expected 1–4096 characters of task text')
     hits = [dict(path=f['path'], **hit) for f in collect(repo) if f['kind'] == 'rules'
-            for hit in conflicts(task, f['text'])]
+            for hit in conflicts(task, f['text'], exact=True)]
     return dict(conflicts=hits, advice=advice(cfg) if hits else None)
