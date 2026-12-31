@@ -181,20 +181,33 @@ _FILLER = {"run", "実行", "結果", "results", "changes", "change", "create", 
            "failing", "error", "errors", "エラー", "works", "everything", "全部", "全"}
 
 
+_REFUSAL = re.compile(
+    r"ない|ません|せず|せぬ|いいえ|やめ|だめ|ダメ|禁止|不要|中止|停止|違う|なくて|しなく"
+    r"|\b(?:no|not|never|don['’]?t|stop|avoid|without)\b"
+)
+_SHORT_ACK = re.compile(r"(?:はい[、, ]*)?(?:お願いします|おねがいします|そのままで|よろしくお願いします)|はい|👍")
+
+
 def followup_kind(text: str) -> str:
     """'' for a prompt with a task of its own. Otherwise vcs, verify or continue for a prompt that only
     commits or pushes, only asks to test or build, or only approves or nudges the agent on."""
     text = (text or "").strip()
     if not text or text.startswith("/") or len(text) > 80:
         return ""
+    # keywords() deliberately removes directives, including "do not" and "しないで".
+    normalized = norm(text)
+    if _REFUSAL.search(normalized):
+        return ""
     words = keywords(text)
     if not words:
-        return "continue" if len(text) <= 30 else ""
+        return "continue" if _SHORT_ACK.fullmatch(normalized.rstrip("。.!")) else ""
     if words - _ACK - _VERIFY - _VCS - _FILLER:
         return ""
     if words & _VCS:
         return "vcs"
-    return "verify" if words & _VERIFY else "continue"
+    if words & _VERIFY:
+        return "verify"
+    return "continue" if words & _ACK else ""
 
 
 def is_vague_request(text: str) -> bool:

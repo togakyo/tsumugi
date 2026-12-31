@@ -6,7 +6,9 @@ Start with the [short handoff](handoff.md) for the current branch and next tasks
 
 Claude Code, Codex and other maintainers share this file. Keep the current state here and link to immutable reports. A new checkout needs no private chat history.
 
-## Current state · 2026-12-26
+## Current state · 2027-01-01
+
+**Offline follow-up check.** [Replay procedure](../evals/README.md#続行承認の判定を手元で再現する). Keyword extraction discarded refusals before classification. On 36 hand-written regression cases, correct classifications went from 20 to 36. All 16 positives stayed correct. The 20 negatives include explicit refusals, questions and unrelated tasks. These are development examples. Replaying copies of saved events changed the counts but preserved which projects triggered a draft. Neither project had a recorded deployment. No real labels or effect estimate. Check false negatives on independent examples, especially approvals phrased as negations, before tuning again.
 
 **Question.** Does showing an edit preview up front reduce maintainer decision time without increasing reversals? The stale-04 study continues separately.
 
