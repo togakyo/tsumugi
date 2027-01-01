@@ -102,6 +102,8 @@ For each agent (Claude Code, Codex, Copilot; sessions whose agent the records do
 
 A rate with fewer than 3 edited sessions, 10 tool calls or 5 prompts shows as insufficient data. It also shows whether tsumugi's output reaches each agent under the current [`[outputs] agents`](#where-files-go), with the setting to add if not. Tasks and recording differ between agents, so these are tendencies, not a ranking. The Diagnostics tab of the dashboard shows the same table for the project.
 
+`--json` also gives weekly counts for each agent (`weeks`). For every week from Monday to Sunday: the number of requests (`prompts`) and how many of them only continue or approve (`continue`), ask to test or check (`verify`), or ask to commit and the like (`vcs`). A week cut short by the window, or still running, has `complete` set to `false`. To compare before and after applying an instruction, use a longer `--days` and only the complete weeks. Plain `tsumugi` shows the share of continue-or-approve requests by week in one line once two or more weeks have at least 10 requests.
+
 ## Rule health check
 
 ```bash

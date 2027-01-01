@@ -236,6 +236,23 @@ class WordingTest(TsumugiTestCase):
         none = mirror.measure({"a": Session("a", prompts=[(float(i), f"画面{i}の色を直して") for i in range(12)])})
         self.assertIn("ありませんでした", mirror.lines(none)[0])
 
+    def test_mirror_compares_weeks_that_have_enough_requests(self):
+        def at(day, hour):  # local time; 7, 14 and 21 December 2026 are Mondays
+            return datetime(2026, 12, day, hour).timestamp()
+
+        def week(day, nudges):
+            return [(at(day, 9) + i, "続けて" if i < nudges else f"画面{i}の色を直して") for i in range(10)]
+        prompts = sorted(week(7, 2) + week(14, 5) + [(at(13, 23), "はい"), (at(21, 1), "コミットして"), (at(21, 2), "/model")])
+        m = mirror.measure({"a": Session("a", prompts=prompts)}, days=30, now=at(22, 12))
+        self.assertEqual([(w["week"], w["prompts"], w["continue"], w["vcs"], w["complete"]) for w in m["weeks"]],
+                         [("2026-12-07", 11, 3, 0, True), ("2026-12-14", 10, 5, 0, True), ("2026-12-21", 1, 0, 1, False)])
+        # Sunday night belongs to the week before; the week with one request has no share.
+        self.assertIn("  週ごとの続行・承認（月曜からの週）: 12/7 27%（3/11） → 12/14 50%（5/10）", mirror.lines(m))
+        cut = mirror.measure({"a": Session("a", prompts=prompts)}, days=10, now=at(22, 12))  # the window starts on 12 December
+        self.assertIn("12/7 27%（3/11、途中）", "\n".join(mirror.lines(cut)))
+        one = mirror.measure({"a": Session("a", prompts=week(14, 5))}, days=30, now=at(22, 12))
+        self.assertNotIn("週ごと", "\n".join(mirror.lines(one)))  # nothing to compare with
+
     def test_system_language(self):
         clean = {k: "" for k in ("TSUMUGI_LANG", "LC_ALL", "LC_MESSAGES", "LANG")}
         for env, want in (({"LANG": "ja_JP.UTF-8"}, "ja"), ({"LANG": "fr_FR.UTF-8"}, "en"), ({"LC_ALL": "en_US", "LANG": "ja_JP"}, "en"),

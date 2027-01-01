@@ -28,6 +28,7 @@ def _kind(source: str) -> str:
 def counts(store, repo: Path, cfg: dict[str, Any], days: int | None = None, now: float | None = None) -> dict[str, dict[str, Any]]:
     from .evaluate import sessions as agents_of
     from .insights import _rates
+    from .mirror import weekly
     from .signals import _directive_items, _legacy_start, build_sessions
     from .textutil import cluster_keywords, followup_kind, keywords
 
@@ -59,8 +60,22 @@ def counts(store, repo: Path, cfg: dict[str, Any], days: int | None = None, now:
         result[name] = dict(sessions=len(own), prompts=len(prompts), tasks=len(prompts) - nudges, followups=nudges,
                             corrections=repeated[name], edited=rates["edited"], verified=rates["verified"],
                             calls=rates["calls"], failures=rates["failures"],
-                            sources=dict(Counter(_kind(e.get("source") or "") for e in rows)))
+                            sources=dict(Counter(_kind(e.get("source") or "") for e in rows)),
+                            weeks=weekly({s.id: s for s in own}, now - days * DAY, now))
     return result
+
+
+def _add_weeks(total: list[dict[str, Any]], more: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows = {w["week"]: dict(w) for w in total}
+    for w in more:
+        if (row := rows.get(w["week"])) is None:
+            rows[w["week"]] = dict(w)
+            continue
+        for k in w:
+            if k not in ("week", "complete"):
+                row[k] += w[k]
+        row["complete"] = row["complete"] and w["complete"]
+    return [rows[k] for k in sorted(rows)]
 
 
 def reached(cfg: dict[str, Any]) -> set[str]:
@@ -90,7 +105,7 @@ def summarize(per_agent: dict[str, dict[str, Any]], reach: dict[str, int], proje
                          verification=_rate(c["verified"], c["edited"], "verification"),
                          failures=_rate(c["failures"], c["calls"], "failures"),
                          corrections=_rate(c["corrections"], c["tasks"], "corrections"),
-                         followups=_rate(c["followups"], c["prompts"], "followups")))
+                         followups=_rate(c["followups"], c["prompts"], "followups"), weeks=c["weeks"]))
     return dict(days=days, projects=projects, agents=rows)
 
 
@@ -106,10 +121,11 @@ def merge(parts: list[tuple[dict[str, dict[str, Any]], set[str]]], days: int) ->
     for per_agent, agents in parts:
         reach.update(agents)
         for name, c in per_agent.items():
-            t = total.setdefault(name, dict({k: 0 for k in FIELDS}, sources={}))
+            t = total.setdefault(name, dict({k: 0 for k in FIELDS}, sources={}, weeks=[]))
             for k in FIELDS:
                 t[k] += c[k]
             t["sources"] = dict(Counter(t["sources"]) + Counter(c["sources"]))
+            t["weeks"] = _add_weeks(t["weeks"], c["weeks"])
     return summarize(total, dict(reach), len(parts), days)
 
 

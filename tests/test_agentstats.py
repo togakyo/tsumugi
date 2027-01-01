@@ -79,6 +79,8 @@ class AgentStatsTest(TsumugiTestCase):
         total = ProjectIndex().agents()
         claude, = total['agents']
         self.assertEqual((total['projects'], claude['sessions'], claude['verification']['count'], claude['reached']), (2, 4, 3, 1))
+        # Weeks are added across projects: each session has one task and one "続けて".
+        self.assertEqual([sum(w[k] for w in claude['weeks']) for k in ('prompts', 'continue', 'verify', 'vcs')], [8, 4, 0, 0])
         with redirect_stdout(io.StringIO()) as out:
             self.assertEqual(main(['agents', '--all-projects']), 0)
         self.assertIn('エージェント別の傾向（直近30日・登録 2 プロジェクト）', out.getvalue())
@@ -87,6 +89,9 @@ class AgentStatsTest(TsumugiTestCase):
             self.assertEqual(main(['agents', '--json', '--days', '7', '--lang', 'en', '--repo', str(self.repo)]), 0)
         data = json.loads(out.getvalue())
         self.assertEqual((data['days'], data['agents'][0]['agent']), (7, 'claude'))
+        weeks = data['agents'][0]['weeks']
+        self.assertEqual((sum(w['prompts'] for w in weeks), sum(w['continue'] for w in weeks)), (4, 2))
+        self.assertEqual(sorted(weeks[0]), ['complete', 'continue', 'prompts', 'vcs', 'verify', 'week'])
         self.assertNotIn('c0', out.getvalue())  # no session IDs
         self.assertEqual(main(['agents', '--days', '0', '--repo', str(self.repo)]), 1)
         with redirect_stdout(io.StringIO()) as out:
