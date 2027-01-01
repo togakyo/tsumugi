@@ -21,6 +21,11 @@ class HandoffTest(unittest.TestCase):
         for name in ('AGENTS.md', 'CLAUDE.md'):
             self.assertIn('docs/handoff.md', (ROOT / name).read_text(encoding='utf-8'))
 
+    def test_shared_documents_fit_in_one_read(self):
+        # The file readers agents use cut a file at about 20 KB.
+        for name in ('evaluation-handoff.md', 'ROADMAP.md', 'strategy-2027-01.md', 'strategy-2027-01-tasks.md'):
+            self.assertLess(len((ROOT / 'docs' / name).read_bytes()), 20000, name)
+
 
 if __name__ == '__main__':
     unittest.main()
