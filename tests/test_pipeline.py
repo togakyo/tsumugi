@@ -224,7 +224,8 @@ class PipelineTest(TsumugiTestCase):
         result = apply(analysis, store, proposals, label, "pr", publish=True, require_approval=False)
         self.assertEqual(result["pushed"], "yes")
         branch = result["branch"]
-        files = subprocess.run(["git", "ls-tree", "-r", "--name-only", branch], cwd=str(remote), capture_output=True, text=True, check=True).stdout
+        # --git-dir: Git refuses to discover a bare repository when safe.bareRepository is "explicit".
+        files = subprocess.run(["git", "--git-dir", str(remote), "ls-tree", "-r", "--name-only", branch], capture_output=True, text=True, check=True).stdout
         self.assertNotIn("docs/harness/HARNESS_REPORT.md", files)
         self.assertIn(".github/instructions/", files)
         self.assertNotIn(".tsumugi/", files)

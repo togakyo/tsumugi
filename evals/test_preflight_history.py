@@ -1,11 +1,13 @@
 """preflight-01 runner on a synthetic repository, and its published counts. Offline."""
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'evals/preflight'))
@@ -72,7 +74,9 @@ class SecondStudyTest(unittest.TestCase):
             self.assertTrue(second.fetch(dict(repo='o/r', sha=sha), repos, f'file://{tmp}/'))
             self.assertFalse(second.fetch(dict(repo='o/gone', sha=sha), repos, f'file://{tmp}/'))
             self.assertEqual([p.name for p in repos.iterdir()], ['o__r'])
-            _, rows, _ = study.scan(repos / 'o__r', preflight)
+            # The frozen runner works inside the clone; name the bare repository for safe.bareRepository=explicit.
+            with mock.patch.dict(os.environ, GIT_DIR=str(repos / 'o__r')):
+                _, rows, _ = study.scan(repos / 'o__r', preflight)
             self.assertEqual([(r['sha'], r['line']) for r in rows], [(sha, 1)])
 
     def test_cap_and_decision(self):
