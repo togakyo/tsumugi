@@ -10,6 +10,7 @@ from tsumugi.lifecycle import revision
 from tsumugi.signals import Signal
 from tsumugi.proposals import Proposal, from_dict, load_proposals_file
 from tsumugi.render import render, target_paths
+from tsumugi.templates import CI_REVIEW_MINER
 
 
 class ProposalTest(unittest.TestCase):
@@ -167,6 +168,10 @@ class RenderTest(unittest.TestCase):
         self.assertIn("npm install -g @github/copilot", yml)
         self.assertIn("--allow-tool='read, shell(cmake:*), shell(ctest:*)'", yml)
         self.assertIn("pull-requests: write", yml)
+        for text, steps in ((yml, ["checkout", "setup-node"]), (CI_REVIEW_MINER, ["checkout", "setup-python", "setup-node"])):
+            # These versions run on Node.js 24. setup-node caches by itself since v5, which fails without a lock file.
+            self.assertEqual(re.findall(r"uses: actions/(\S+)", text), [f"{s}@v7" for s in steps])
+            self.assertIn('node-version: "22"\n          package-manager-cache: false\n', text)
 
 
 if __name__ == "__main__":
