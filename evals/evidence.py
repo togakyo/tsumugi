@@ -433,6 +433,38 @@ def before_after(data, plan):
     return expected
 
 
+def public_share(data, plan):
+    """goahead-03: the frozen digests, and shares, rates and decisions that the published counts reproduce."""
+    from goahead03 import summary
+    if any(data[k] != plan[k] for k in ('run', 'dataset', 'revision', *(k for k in plan if k.endswith('_sha256')))):
+        raise ValueError('Published goahead-03 does not match the plan')
+    share = data['share']
+    for name, view in dict(share['views'], repositories=share['repositories']).items():
+        if any(n < plan['requests'] or not 0 <= go <= n for n, go in view['pairs']) or view != summary(view['pairs'], plan):
+            raise ValueError(f'goahead-03 shares do not match the counts: {name}')
+    main = share['repositories']
+    enough = main['units'] >= plan['repositories'] and not share['not_translated']
+    if share['decision'] != ('pending' if not enough else 'met' if main['median'] >= plan['share'] else 'not_met'):
+        raise ValueError('goahead-03 share decision does not follow the frozen rule')
+    if set(data['labels']) != set(plan['labels']):
+        raise ValueError('Unexpected goahead-03 languages')
+    for lang, result in data['labels'].items():
+        table, r = result['confusion'], result['rates']
+        sure = [v for k, v in table.items() if k != 'unsure']
+        hit, said, real = table['continue']['continue'], sum(v['continue'] for v in sure), sum(table['continue'].values())
+        expected = dict(labelled=sum(sum(v.values()) for v in sure), said=said, real=real, hit=hit,
+                        precision=round(hit / said, 3) if said else None, recall=round(hit / real, 3) if real else None)
+        if (r != expected or sum(result['missed'].values()) != real - hit or sum(result['split'].values()) != real
+                or sum(sum(v.values()) for v in table.values()) > plan['labels'][lang]['size']):
+            raise ValueError(f'goahead-03 rates do not match the counts: {lang}')
+        passed = said and real and hit / said >= plan['precision'] and hit / real >= plan['recall']
+        decision = ('descriptive' if lang == 'translated' else 'pending' if r['labelled'] < plan['minimum'] or not (said and real)
+                    else 'met' if passed else 'not_met')
+        if result['decision'] != decision:
+            raise ValueError(f'goahead-03 decision does not follow the frozen rule: {lang}')
+    return main, share['decision'], {lang: (v['rates'], v['decision']) for lang, v in data['labels'].items()}
+
+
 if __name__ == '__main__':
     for case, phase, passed, total in published():
         print(f'{case:6} {phase:7} {passed}/{total}')
@@ -492,3 +524,8 @@ if __name__ == '__main__':
     path = ROOT / 'docs/goahead-02-evidence.json'
     print('goahead-02', before_after(json.loads(path.read_text()), json.loads((ROOT / 'evals/goahead-02.json').read_text()))
           if path.exists() else 'not finished: opens after 2027-02-14')
+    main, decision, labels = public_share(json.loads((ROOT / 'docs/goahead-03-evidence.json').read_text()),
+                                          json.loads((ROOT / 'evals/goahead-03.json').read_text()))
+    print(f"goahead-03 median share {main['median']} over {main['units']} repositories {decision}")
+    for lang, (r, verdict) in labels.items():
+        print(f"goahead-03 {lang} precision {r['hit']}/{r['said']} recall {r['hit']}/{r['real']} labelled {r['labelled']} {verdict}")

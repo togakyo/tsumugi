@@ -202,7 +202,7 @@ python3.14 evals/goahead02.py score                  # 2027-02-15 以降に一�
 
 ## goahead-03 公開された会話での割合
 
-[計画](../docs/goahead-03.md)は凍結済みです。標本の本文は、Git の管理外の `evals/results/goahead03/` にあります。
+[計画](../docs/goahead-03.md)と[結果](../docs/goahead-03-results.md)があります。採点済みなので、下のコマンドは手順の記録です。標本の本文は、Git の管理外の `evals/results/goahead03/` にあります。
 
 ```sh
 python3.14 evals/goahead03.py fetch      # 選んだセッションを取得する（上限を超えるなら始めない）

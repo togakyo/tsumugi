@@ -1,10 +1,12 @@
 """goahead-03 on made-up sessions: nothing is fetched or sent."""
+import copy
 import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import evidence
 import goahead03 as g
 
 PLAN = g.SETTINGS
@@ -147,6 +149,22 @@ class LabelTest(unittest.TestCase):
         found = g.score(sample, answers, {'0': dict(label='other')}, PLAN)
         self.assertEqual({k: v['decision'] for k, v in found.items()}, dict(en='met', ja='pending', translated='descriptive'))
         self.assertEqual((found['en']['rates']['hit'], found['en']['suggestions_changed']), (200, 1))
+
+
+class PublishedTest(unittest.TestCase):
+    def test_published_counts_support_the_decisions(self):
+        data = json.loads((g.ROOT / 'docs/goahead-03-evidence.json').read_text())
+        plan = json.loads(g.PLAN.read_text())
+        main, decision, labels = evidence.public_share(data, plan)
+        self.assertEqual((main['units'], decision, {k: v[1] for k, v in labels.items()}),
+                         (33, 'not_met', dict(en='not_met', ja='not_met', translated='descriptive')))
+        for change in (lambda d: d.update(revision='x'), lambda d: d['share'].update(decision='met'),
+                       lambda d: d['share']['repositories']['pairs'].pop(), lambda d: d['labels']['en'].update(decision='met'),
+                       lambda d: d['labels']['ja']['confusion']['continue'].update({'continue': 8})):
+            altered = copy.deepcopy(data)
+            change(altered)
+            with self.assertRaises(ValueError):
+                evidence.public_share(altered, plan)
 
 
 if __name__ == '__main__':
