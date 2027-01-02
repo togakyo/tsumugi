@@ -1,0 +1,743 @@
+{
+  "run": "goahead-04",
+  "detector_sha256": "75541b47aa2f7219ea0775d1cdd9a390e5e6dcc8390a1d56f6dee3088a0a1a70",
+  "reader_sha256": "eed2e41d108a3b4eb8fcd6637970d34b8bdb2cb039a65a2d2c5c9039c24cc044",
+  "mask_sha256": "d574cc39af777fc7c8d8254a1943e14e98a166168d94fc68eb84847e6d3b9e56",
+  "runner_sha256": "69a378b3c7a4ef4f317e58195a967618ea85f3346e21b867abbf71f84074e8cd",
+  "base_sha256": "d99865dfb337c19d752eb6a5d957f173148532290a6f3622c2408d59dc52c236",
+  "labels_sha256": "f218a948a69d6928a6eaf6f2ac6a70353c0c42add9f474c4de1f171ba74bbf15",
+  "plan_sha256": "075bd9bd1d1208b0260e105f44151dc3dd495d3335105017c7e33754e1a07f76",
+  "choice_sha256": "52a94839f463c962af3266bea5ca5e38c204687bd5618f6f73dc100faff732a8",
+  "dataset": "SALT-NLP/SWE-chat",
+  "revision": "202b071f18e03c79df5a7287565ce2ebc5ee7756",
+  "license": "ODC-BY-1.0",
+  "left_out": {
+    "command": 232,
+    "machine": 121,
+    "scripted": 20,
+    "session_without_a_person": 21
+  },
+  "agreement": {
+    "counts": {
+      "en": {
+        "both": 14,
+        "neither": 2,
+        "only_maintainer": 12,
+        "unsure": 2
+      },
+      "ja": {
+        "both": 15,
+        "neither": 3,
+        "only_maintainer": 11,
+        "unsure": 1
+      }
+    },
+    "same": 34,
+    "sure": 57,
+    "passed": false
+  },
+  "accuracy": {
+    "en": {
+      "owners": 59,
+      "corrected": {
+        "confusion": {
+          "continue": {
+            "continue": 39,
+            "verify": 0,
+            "vcs": 0,
+            "other": 42
+          },
+          "verify": {
+            "continue": 1,
+            "verify": 4,
+            "vcs": 0,
+            "other": 16
+          },
+          "vcs": {
+            "continue": 2,
+            "verify": 0,
+            "vcs": 36,
+            "other": 37
+          },
+          "other": {
+            "continue": 0,
+            "verify": 2,
+            "vcs": 0,
+            "other": 304
+          },
+          "unsure": {
+            "continue": 2,
+            "verify": 0,
+            "vcs": 0,
+            "other": 7
+          }
+        },
+        "rates": {
+          "labelled": 483,
+          "said": 42,
+          "real": 81,
+          "hit": 39,
+          "precision": 0.929,
+          "recall": 0.481
+        }
+      },
+      "before": {
+        "confusion": {
+          "continue": {
+            "continue": 37,
+            "verify": 0,
+            "vcs": 0,
+            "other": 44
+          },
+          "verify": {
+            "continue": 1,
+            "verify": 4,
+            "vcs": 0,
+            "other": 16
+          },
+          "vcs": {
+            "continue": 2,
+            "verify": 0,
+            "vcs": 36,
+            "other": 37
+          },
+          "other": {
+            "continue": 0,
+            "verify": 2,
+            "vcs": 0,
+            "other": 304
+          },
+          "unsure": {
+            "continue": 2,
+            "verify": 0,
+            "vcs": 0,
+            "other": 7
+          }
+        },
+        "rates": {
+          "labelled": 483,
+          "said": 40,
+          "real": 81,
+          "hit": 37,
+          "precision": 0.925,
+          "recall": 0.457
+        }
+      },
+      "decision": "pending"
+    },
+    "ja": {
+      "owners": 21,
+      "corrected": {
+        "confusion": {
+          "continue": {
+            "continue": 17,
+            "verify": 1,
+            "vcs": 1,
+            "other": 32
+          },
+          "verify": {
+            "continue": 0,
+            "verify": 2,
+            "vcs": 0,
+            "other": 4
+          },
+          "vcs": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 11,
+            "other": 17
+          },
+          "other": {
+            "continue": 1,
+            "verify": 0,
+            "vcs": 0,
+            "other": 217
+          },
+          "unsure": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 2
+          }
+        },
+        "rates": {
+          "labelled": 303,
+          "said": 18,
+          "real": 51,
+          "hit": 17,
+          "precision": 0.944,
+          "recall": 0.333
+        }
+      },
+      "before": {
+        "confusion": {
+          "continue": {
+            "continue": 7,
+            "verify": 1,
+            "vcs": 1,
+            "other": 42
+          },
+          "verify": {
+            "continue": 0,
+            "verify": 2,
+            "vcs": 0,
+            "other": 4
+          },
+          "vcs": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 11,
+            "other": 17
+          },
+          "other": {
+            "continue": 1,
+            "verify": 0,
+            "vcs": 0,
+            "other": 217
+          },
+          "unsure": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 2
+          }
+        },
+        "rates": {
+          "labelled": 303,
+          "said": 8,
+          "real": 51,
+          "hit": 7,
+          "precision": 0.875,
+          "recall": 0.137
+        }
+      },
+      "decision": "pending"
+    }
+  },
+  "share": {
+    "by_label": {
+      "units": 42,
+      "pairs": [
+        [
+          20,
+          0
+        ],
+        [
+          20,
+          2
+        ],
+        [
+          20,
+          2
+        ],
+        [
+          21,
+          0
+        ],
+        [
+          21,
+          1
+        ],
+        [
+          21,
+          1
+        ],
+        [
+          22,
+          0
+        ],
+        [
+          22,
+          2
+        ],
+        [
+          22,
+          5
+        ],
+        [
+          23,
+          0
+        ],
+        [
+          24,
+          0
+        ],
+        [
+          24,
+          1
+        ],
+        [
+          24,
+          1
+        ],
+        [
+          25,
+          1
+        ],
+        [
+          25,
+          2
+        ],
+        [
+          26,
+          0
+        ],
+        [
+          26,
+          2
+        ],
+        [
+          26,
+          4
+        ],
+        [
+          26,
+          4
+        ],
+        [
+          26,
+          5
+        ],
+        [
+          27,
+          0
+        ],
+        [
+          27,
+          0
+        ],
+        [
+          27,
+          3
+        ],
+        [
+          28,
+          0
+        ],
+        [
+          28,
+          2
+        ],
+        [
+          28,
+          3
+        ],
+        [
+          28,
+          3
+        ],
+        [
+          29,
+          5
+        ],
+        [
+          31,
+          1
+        ],
+        [
+          31,
+          1
+        ],
+        [
+          31,
+          1
+        ],
+        [
+          31,
+          3
+        ],
+        [
+          31,
+          4
+        ],
+        [
+          32,
+          4
+        ],
+        [
+          32,
+          6
+        ],
+        [
+          33,
+          1
+        ],
+        [
+          37,
+          1
+        ],
+        [
+          37,
+          1
+        ],
+        [
+          38,
+          6
+        ],
+        [
+          39,
+          12
+        ],
+        [
+          41,
+          5
+        ],
+        [
+          56,
+          6
+        ]
+      ],
+      "median": 0.0742,
+      "interval": [
+        0.0323,
+        0.1071
+      ],
+      "at_least": 17
+    },
+    "by_rules": {
+      "units": 42,
+      "pairs": [
+        [
+          20,
+          0
+        ],
+        [
+          20,
+          0
+        ],
+        [
+          20,
+          2
+        ],
+        [
+          21,
+          0
+        ],
+        [
+          21,
+          0
+        ],
+        [
+          21,
+          1
+        ],
+        [
+          22,
+          0
+        ],
+        [
+          22,
+          1
+        ],
+        [
+          22,
+          5
+        ],
+        [
+          23,
+          0
+        ],
+        [
+          24,
+          0
+        ],
+        [
+          24,
+          1
+        ],
+        [
+          24,
+          1
+        ],
+        [
+          25,
+          1
+        ],
+        [
+          25,
+          1
+        ],
+        [
+          26,
+          0
+        ],
+        [
+          26,
+          1
+        ],
+        [
+          26,
+          2
+        ],
+        [
+          26,
+          2
+        ],
+        [
+          26,
+          5
+        ],
+        [
+          27,
+          0
+        ],
+        [
+          27,
+          0
+        ],
+        [
+          27,
+          2
+        ],
+        [
+          28,
+          0
+        ],
+        [
+          28,
+          0
+        ],
+        [
+          28,
+          0
+        ],
+        [
+          28,
+          1
+        ],
+        [
+          29,
+          5
+        ],
+        [
+          31,
+          0
+        ],
+        [
+          31,
+          1
+        ],
+        [
+          31,
+          1
+        ],
+        [
+          31,
+          1
+        ],
+        [
+          31,
+          2
+        ],
+        [
+          32,
+          1
+        ],
+        [
+          32,
+          5
+        ],
+        [
+          33,
+          0
+        ],
+        [
+          37,
+          0
+        ],
+        [
+          37,
+          1
+        ],
+        [
+          38,
+          6
+        ],
+        [
+          39,
+          11
+        ],
+        [
+          41,
+          5
+        ],
+        [
+          56,
+          2
+        ]
+      ],
+      "median": 0.034,
+      "interval": [
+        0.0,
+        0.0417
+      ],
+      "at_least": 8
+    },
+    "people": {
+      "units": 37,
+      "pairs": [
+        [
+          20,
+          0
+        ],
+        [
+          20,
+          2
+        ],
+        [
+          20,
+          2
+        ],
+        [
+          20,
+          3
+        ],
+        [
+          21,
+          0
+        ],
+        [
+          21,
+          1
+        ],
+        [
+          21,
+          1
+        ],
+        [
+          22,
+          0
+        ],
+        [
+          22,
+          5
+        ],
+        [
+          23,
+          0
+        ],
+        [
+          23,
+          0
+        ],
+        [
+          24,
+          1
+        ],
+        [
+          24,
+          4
+        ],
+        [
+          25,
+          0
+        ],
+        [
+          25,
+          1
+        ],
+        [
+          25,
+          2
+        ],
+        [
+          25,
+          3
+        ],
+        [
+          25,
+          3
+        ],
+        [
+          26,
+          0
+        ],
+        [
+          26,
+          5
+        ],
+        [
+          26,
+          5
+        ],
+        [
+          27,
+          0
+        ],
+        [
+          27,
+          3
+        ],
+        [
+          28,
+          2
+        ],
+        [
+          28,
+          3
+        ],
+        [
+          29,
+          5
+        ],
+        [
+          30,
+          1
+        ],
+        [
+          31,
+          1
+        ],
+        [
+          31,
+          1
+        ],
+        [
+          31,
+          4
+        ],
+        [
+          32,
+          4
+        ],
+        [
+          35,
+          4
+        ],
+        [
+          37,
+          1
+        ],
+        [
+          37,
+          1
+        ],
+        [
+          38,
+          6
+        ],
+        [
+          38,
+          12
+        ],
+        [
+          56,
+          6
+        ]
+      ],
+      "median": 0.08,
+      "interval": [
+        0.0333,
+        0.1143
+      ],
+      "at_least": 18
+    },
+    "languages": {
+      "en": 1361,
+      "none": 6,
+      "other": 15,
+      "translated": 14
+    },
+    "decision": "pending"
+  }
+}

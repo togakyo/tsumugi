@@ -465,6 +465,43 @@ def public_share(data, plan):
     return main, share['decision'], {lang: (v['rates'], v['decision']) for lang, v in data['labels'].items()}
 
 
+def people_share(data, plan):
+    """goahead-04: the frozen digests, and agreement, rates, shares and decisions that the published counts reproduce."""
+    from goahead import decide, rates
+    from goahead03 import share_decision, summary
+    if any(data[k] != plan[k] for k in ('run', 'dataset', 'revision', *(k for k in plan if k.endswith('_sha256')))):
+        raise ValueError('Published goahead-04 does not match the plan')
+    check, total = data['agreement'], {}
+    for counts in check['counts'].values():
+        if sum(counts.values()) != 2 * plan['blind']['each']:
+            raise ValueError('goahead-04 does not have the planned blind labels')
+        for name, n in counts.items():
+            total[name] = total.get(name, 0) + n
+    same = total.get('both', 0) + total.get('neither', 0)
+    sure = sum(total.values()) - total.get('unsure', 0)
+    trusted = sure >= plan['blind']['least'] and same >= plan['blind']['agree'] * sure
+    if (check['same'], check['sure'], check['passed']) != (same, sure, trusted):
+        raise ValueError('goahead-04 agreement does not match the counts')
+    if set(data['accuracy']) != set(plan['test']):
+        raise ValueError('Unexpected goahead-04 languages')
+    for lang, result in data['accuracy'].items():
+        new, old = result['corrected'], result['before']
+        if (any(v['rates'] != rates(v['confusion']) for v in (new, old))
+                or any(sum(new['confusion'][k].values()) != sum(row.values()) for k, row in old['confusion'].items())
+                or sum(sum(v.values()) for v in new['confusion'].values()) > plan['test'][lang]['size']):
+            raise ValueError(f'goahead-04 rates do not match the counts: {lang}')
+        if result['decision'] != (decide(new['rates'], plan) if trusted and new['rates']['real'] >= plan['least_real'] else 'pending'):
+            raise ValueError(f'goahead-04 decision does not follow the frozen rule: {lang}')
+    share = data['share']
+    for name in ('by_label', 'by_rules', 'people'):
+        view = share[name]
+        if any(n < plan['requests'] or not 0 <= go <= n for n, go in view['pairs']) or view != summary(view['pairs'], plan):
+            raise ValueError(f'goahead-04 shares do not match the counts: {name}')
+    if share['decision'] != (share_decision(share['by_label'], plan) if trusted else 'pending'):
+        raise ValueError('goahead-04 share decision does not follow the frozen rule')
+    return check, {k: (v['corrected']['rates'], v['decision']) for k, v in data['accuracy'].items()}, (share['by_label'], share['decision'])
+
+
 if __name__ == '__main__':
     for case, phase, passed, total in published():
         print(f'{case:6} {phase:7} {passed}/{total}')
@@ -529,3 +566,9 @@ if __name__ == '__main__':
     print(f"goahead-03 median share {main['median']} over {main['units']} repositories {decision}")
     for lang, (r, verdict) in labels.items():
         print(f"goahead-03 {lang} precision {r['hit']}/{r['said']} recall {r['hit']}/{r['real']} labelled {r['labelled']} {verdict}")
+    check, accuracy, (main, decision) = people_share(json.loads((ROOT / 'docs/goahead-04-evidence.json').read_text()),
+                                                     json.loads((ROOT / 'evals/goahead-04.json').read_text()))
+    print(f"goahead-04 blind labels agree {check['same']}/{check['sure']} {'passed' if check['passed'] else 'not passed'}")
+    for lang, (r, verdict) in accuracy.items():
+        print(f"goahead-04 {lang} precision {r['hit']}/{r['said']} recall {r['hit']}/{r['real']} labelled {r['labelled']} {verdict}")
+    print(f"goahead-04 median share {main['median']} over {main['units']} repositories {decision}")

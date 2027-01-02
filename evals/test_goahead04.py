@@ -1,6 +1,8 @@
 """goahead-04 on made-up listings: nothing is fetched or sent."""
+import copy
 import unittest
 
+import evidence
 import goahead04 as g
 from test_goahead03 import listed, request
 
@@ -95,6 +97,23 @@ class MeasureTest(unittest.TestCase):
         sample = [dict(r, id=n, use=['share']) for n, r in enumerate(rows[:10])]
         found = g.label_shares(rows, sample, {str(n): 'continue' if n < 4 else 'other' for n in range(10)}, PLAN)
         self.assertEqual(found['pairs'], [[20, 4]])
+
+
+class PublishedTest(unittest.TestCase):
+    def test_published_counts_support_the_decisions(self):
+        data = g.json.loads((g.ROOT / 'docs/goahead-04-evidence.json').read_text())
+        plan = g.json.loads(g.PLAN.read_text())
+        check, accuracy, (main, decision) = evidence.people_share(data, plan)
+        self.assertEqual((check['same'], check['sure'], check['passed'], main['units'], decision, {k: v[1] for k, v in accuracy.items()}),
+                         (34, 57, False, 42, 'pending', dict(en='pending', ja='pending')))
+        for change in (lambda d: d.update(revision='x'), lambda d: d['agreement'].update(passed=True),
+                       lambda d: d['agreement']['counts']['ja'].update(both=16), lambda d: d['share'].update(decision='not_met'),
+                       lambda d: d['share']['by_label']['pairs'].pop(), lambda d: d['accuracy']['en'].update(decision='not_met'),
+                       lambda d: d['accuracy']['ja']['before']['confusion']['continue'].update({'continue': 8})):
+            altered = copy.deepcopy(data)
+            change(altered)
+            with self.assertRaises(ValueError):
+                evidence.people_share(altered, plan)
 
 
 if __name__ == '__main__':

@@ -219,7 +219,7 @@ python3.14 evals/goahead03.py score      # 公開する件数を書き出す
 
 ## goahead-04 判定の修正と測り直し
 
-[計画](../docs/goahead-04.md)。直す用（`dev-` で始まる手順）は終わっています。測る用は、次の順に実行します。
+[計画](../docs/goahead-04.md)と[結果](../docs/goahead-04-results.md)があります。採点済みなので、下のコマンドは手順の記録です。標本の本文は、Git の管理外の `evals/results/goahead04/` にあります。
 
 ```sh
 export PYTHONPATH=src
@@ -239,4 +239,4 @@ python3.14 evals/goahead04.py score      # 公開する件数を書き出す
 
 | データ | 使う評価 | ライセンスと条件 | 置き場所 |
 |---|---|---|---|
-| [SWE-chat](https://huggingface.co/datasets/SALT-NLP/SWE-chat)（Baumann ほか、COLM 2026、[論文](https://arxiv.org/abs/2604.20779)） | [goahead-03](../docs/goahead-03.md) | ODC-BY。取得する人が Hugging Face で連絡先の共有に同意する | Git の管理外の `evals/results/goahead03/`。再配布しない |
+| [SWE-chat](https://huggingface.co/datasets/SALT-NLP/SWE-chat)（Baumann ほか、COLM 2026、[論文](https://arxiv.org/abs/2604.20779)） | [goahead-03](../docs/goahead-03.md)、[goahead-04](../docs/goahead-04.md) | ODC-BY。取得する人が Hugging Face で連絡先の共有に同意する | Git の管理外の `evals/results/goahead03/` と `goahead04/`。再配布しない |
