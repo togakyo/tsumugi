@@ -24,7 +24,7 @@ Claude Code、Codex、ほかの Agent と保守者が共有する入口です。
 
 ## してはいけないこと・確認が必要なこと
 
-- goahead-01 と goahead-01b は採点済み。計画、標本、ラベル、件数を変えず、この2つの標本に合わせて `followup_kind` を調整しない。本文は `evals/results/` にあり、Git に入れない。
+- goahead-01 と goahead-01b は採点済み。計画、標本、ラベル、件数を変えず、この2つの標本に合わせて `followup_kind` を調整しない。本文は Git の管理外にあり（[置き場所](../evals/README.md#goahead-01-ラベル付きの標本)）、Git に入れない。
 - goahead-02 の採点が終わるまで、`evals/goahead02.py` と `docs/goahead-02.md` を変えない。判定はコミット `786edef` のコードで行うので、履歴を書き換えない。対象のプロジェクト名を文書やコミットに書かない。
 - goahead-03 と goahead-04 は採点済み。計画、標本、ラベル、件数を変えず、この標本に合わせて規則を調整しない。`evals/goahead.py`、`goahead03.py` を変えると、公開した件数の確認が失敗することがある。
 - SWE-chat の本文、リポジトリ名、人の名前を Git に入れない。公開する結果には出所と ODC-BY を示す。元の本文は 2027-02-15 の報告の後に消す。
