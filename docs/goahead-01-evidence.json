@@ -1,0 +1,247 @@
+{
+  "run": "goahead-01",
+  "detector_sha256": "28b537d8d445b311983fd00822bbbd2f8fa8a6a1e3eec3e417e9c7b1a75bb3d0",
+  "runner_sha256": "ef8237ac5184d85630d2cfc48a7b0b7469130d768f2203587117a12515320f73",
+  "plan_sha256": "33ef076ddb701c1b4414641af06bf1d737f7576e8884d14dc6184c7e8fad3d05",
+  "frame": {
+    "ja": {
+      "requests": 620,
+      "texts": 312,
+      "sources": {
+        "claude-code": 442,
+        "codex": 178
+      }
+    },
+    "en": {
+      "requests": 3,
+      "texts": 2,
+      "sources": {
+        "claude-code": 3
+      }
+    }
+  },
+  "left_out": {
+    "long": 43,
+    "command": 7,
+    "no_language": 1,
+    "outside_period": 24
+  },
+  "sample": {
+    "ja": {
+      "requests": 250,
+      "texts": 145,
+      "sources": {
+        "claude-code": 177,
+        "codex": 73
+      }
+    },
+    "en": {
+      "requests": 3,
+      "texts": 2,
+      "sources": {
+        "claude-code": 3
+      }
+    }
+  },
+  "results": {
+    "ja": {
+      "confusion": {
+        "requests": {
+          "continue": {
+            "continue": 63,
+            "verify": 0,
+            "vcs": 0,
+            "other": 36
+          },
+          "verify": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 14
+          },
+          "vcs": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 11,
+            "other": 12
+          },
+          "other": {
+            "continue": 1,
+            "verify": 1,
+            "vcs": 0,
+            "other": 112
+          },
+          "unsure": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 0
+          }
+        },
+        "texts": {
+          "continue": {
+            "continue": 9,
+            "verify": 0,
+            "vcs": 0,
+            "other": 27
+          },
+          "verify": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 7
+          },
+          "vcs": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 7,
+            "other": 9
+          },
+          "other": {
+            "continue": 1,
+            "verify": 1,
+            "vcs": 0,
+            "other": 82
+          },
+          "unsure": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 2
+          }
+        }
+      },
+      "rates": {
+        "requests": {
+          "labelled": 250,
+          "said": 64,
+          "real": 99,
+          "hit": 63,
+          "precision": 0.984,
+          "recall": 0.636
+        },
+        "texts": {
+          "labelled": 143,
+          "said": 10,
+          "real": 36,
+          "hit": 9,
+          "precision": 0.9,
+          "recall": 0.25
+        }
+      },
+      "missed": {
+        "refusal_word": 1,
+        "unknown_word": 35
+      },
+      "split": {
+        "keep": 33,
+        "avoidable": 55,
+        "unsure": 11
+      },
+      "suggestions": {
+        "accepted": 248,
+        "changed": 2,
+        "without": 0
+      },
+      "decision": "not_met"
+    },
+    "en": {
+      "confusion": {
+        "requests": {
+          "continue": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 0
+          },
+          "verify": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 0
+          },
+          "vcs": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 0
+          },
+          "other": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 2
+          },
+          "unsure": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 1
+          }
+        },
+        "texts": {
+          "continue": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 0
+          },
+          "verify": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 0
+          },
+          "vcs": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 0
+          },
+          "other": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 1
+          },
+          "unsure": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 1
+          }
+        }
+      },
+      "rates": {
+        "requests": {
+          "labelled": 2,
+          "said": 0,
+          "real": 0,
+          "hit": 0,
+          "precision": null,
+          "recall": null
+        },
+        "texts": {
+          "labelled": 1,
+          "said": 0,
+          "real": 0,
+          "hit": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "missed": {},
+      "split": {
+        "keep": 0,
+        "avoidable": 0,
+        "unsure": 0
+      },
+      "suggestions": {
+        "accepted": 3,
+        "changed": 0,
+        "without": 0
+      },
+      "decision": "pending"
+    }
+  }
+}
