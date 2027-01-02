@@ -188,9 +188,24 @@ _REFUSAL = re.compile(
 _SHORT_ACK = re.compile(r"(?:はい[、, ]*)?(?:お願いします|おねがいします|そのままで|よろしくお願いします)|はい|👍")
 
 
-def followup_kind(text: str) -> str:
+# keywords() cuts these into pieces that match nothing: 引き続き -> 引, 次進めて -> 次進
+_GO_ON = re.compile(r"引き?続き|^次(?=進)")
+# An approval may repeat what the agent proposed ("はい、READMEの更新に進めて"). It needs a word of approval and no question.
+_APPROVAL = re.compile(r"進め|続け|はい|承認|よい|良い|いい|お願い|\b(?:ok|okay|yes|go ahead|proceed|continue|approved?|lgtm)\b")
+_QUESTION = re.compile(r"[?？]|か[。.]?$|どう|なぜ|何|教えて")
+
+
+def _restates(words: set[str], normalized: str, before: str) -> bool:
+    """Every remaining word was already in the agent's last message, so the prompt adds no task of its own."""
+    said = norm(before)
+    return bool(said and _APPROVAL.search(normalized) and not _QUESTION.search(normalized) and all(w in said for w in words))
+
+
+def followup_kind(text: str, before: str = "") -> str:
     """'' for a prompt with a task of its own. Otherwise vcs, verify or continue for a prompt that only
-    commits or pushes, only asks to test or build, or only approves or nudges the agent on."""
+    commits or pushes, only asks to test or build, or only approves or nudges the agent on.
+
+    ``before`` is the agent's message the prompt answers. Without it only the prompt's own words count."""
     text = (text or "").strip()
     if not text or text.startswith("/") or len(text) > 80:
         return ""
@@ -198,13 +213,16 @@ def followup_kind(text: str) -> str:
     normalized = norm(text)
     if _REFUSAL.search(normalized):
         return ""
-    words = keywords(text)
+    words = keywords(_GO_ON.sub(lambda m: "次 " if m[0] == "次" else "続行 ", normalized))
     if not words:
         return "continue" if _SHORT_ACK.fullmatch(normalized.rstrip("。.!")) else ""
-    if words - _ACK - _VERIFY - _VCS - _FILLER:
+    own = words - _ACK - _VERIFY - _VCS - _FILLER
+    if own and not _restates(own, normalized, before):
         return ""
     if words & _VCS:
         return "vcs"
+    if own:
+        return "continue"
     if words & _VERIFY:
         return "verify"
     return "continue" if words & _ACK else ""

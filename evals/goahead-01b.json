@@ -1,0 +1,40 @@
+{
+  "run": "goahead-01b",
+  "seed": 20270103,
+  "before": "2027-01-02",
+  "max_length": 80,
+  "sample": 250,
+  "minimum": 200,
+  "precision": 0.8,
+  "recall": 0.7,
+  "languages": [
+    "ja"
+  ],
+  "labels": [
+    "continue",
+    "verify",
+    "vcs",
+    "other",
+    "unsure"
+  ],
+  "split": [
+    "keep",
+    "avoidable",
+    "unsure"
+  ],
+  "suggest_model": "claude-opus-5-6",
+  "excludes": {
+    "run": "goahead-01",
+    "seed": 20270102,
+    "languages": [
+      "ja",
+      "en"
+    ]
+  },
+  "old_rules": "b67348b",
+  "detector_sha256": "468992f031f0d53cea073d38e4f17b7fecea525ed26a3f3523fbb1719d0e2867",
+  "context_sha256": "5f44e99568431ecd7f192d270e5f884d5df775b11153b4a47c21ffce09e9ae76",
+  "reader_sha256": "eed2e41d108a3b4eb8fcd6637970d34b8bdb2cb039a65a2d2c5c9039c24cc044",
+  "runner_sha256": "f218a948a69d6928a6eaf6f2ac6a70353c0c42add9f474c4de1f171ba74bbf15",
+  "plan_sha256": "283b4eb9f14a4a567abf1816691fc1da0b63b31190bb88aaf5f22712dcbb7f97"
+}

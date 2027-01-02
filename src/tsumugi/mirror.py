@@ -14,7 +14,7 @@ from typing import Any
 
 from .language import local
 from .signals import Session, build_sessions
-from .textutil import followup_kind, short
+from .textutil import short
 
 DAYS = 30
 MINIMUM = 10  # prompts needed before a share means anything
@@ -27,9 +27,9 @@ def _phrase(text: str) -> str:
     return short(text.strip().rstrip("。.!！"), 40)
 
 
-def _requests(sess: Session) -> list[tuple[float, str]]:
+def _requests(sess: Session) -> list[tuple[float, str, str]]:
     """Picking a model or running a command is not a request."""
-    return [(ts, text) for ts, text in sess.prompts if not text.lstrip().startswith(("/", "<command-"))]
+    return [(ts, text, kind) for ts, text, kind in sess.followups() if not text.lstrip().startswith(("/", "<command-"))]
 
 
 def weekly(sessions: dict[str, Session], start: float, now: float) -> list[dict[str, Any]]:
@@ -38,11 +38,11 @@ def weekly(sessions: dict[str, Session], start: float, now: float) -> list[dict[
     A week the window cuts short, or that is still running, is not complete."""
     rows: dict[Any, dict[str, int]] = {}
     for sess in sessions.values():
-        for ts, text in _requests(sess):
+        for ts, _, kind in _requests(sess):
             day = datetime.fromtimestamp(ts).date()
             row = rows.setdefault(day - timedelta(days=day.weekday()), dict(prompts=0, **{k: 0 for k in KINDS}))
             row["prompts"] += 1
-            if kind := followup_kind(text):
+            if kind:
                 row[kind] += 1
 
     def whole(monday) -> bool:
@@ -56,10 +56,9 @@ def measure(sessions: dict[str, Session], days: int = DAYS, now: float | None = 
     kinds, phrases, waits, prompts, active = Counter(), Counter(), [], 0, set()
     for sess in sessions.values():
         moves = sorted([t for t, _ in sess.assistant] + [t for t, *_ in sess.commands] + [t for t, _ in sess.edits])
-        for ts, text in _requests(sess):
+        for ts, text, kind in _requests(sess):
             prompts += 1
             active.add(sess.id)
-            kind = followup_kind(text)
             if not kind:
                 continue
             kinds[kind] += 1

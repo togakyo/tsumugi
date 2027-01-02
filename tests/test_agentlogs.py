@@ -143,6 +143,20 @@ class AgentLogsTest(TsumugiTestCase):
         self.assertIn("FAILED", first[1]["text"])
         self.assertEqual(first[1]["source"], "claude-code-log")
 
+    def test_codex_answers_come_from_message_items_once(self) -> None:
+        from tsumugi.agentlogs import parse_codex
+
+        def item(role, text):
+            return _codex("response_item", {"type": "message", "role": role, "content": [{"type": "output_text", "text": text}]})
+        path = self.tmp / "codex/sessions/answers.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        for extra, expected in (([item("assistant", "直しました")], ["直しました"]), ([], ["古い形式"])):
+            path.write_text("\n".join(json.dumps(r) for r in [
+                _codex("session_meta", {"id": "cx-4", "cwd": str(self.ws)}), item("user", "直して"),
+                _codex("event_msg", {"type": "agent_message", "message": "古い形式"}), *extra]) + "\n", encoding="utf-8")
+            events = parse_codex(path).turns[0].events
+            self.assertEqual([e["text"] for e in events if e["event"] == "assistant"], expected)
+
     def test_codex_commands_workdir_and_reviewer_sessions(self) -> None:
         from tsumugi.agentlogs import codex_commands, parse_codex
 

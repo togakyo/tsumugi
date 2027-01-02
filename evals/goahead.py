@@ -1,15 +1,15 @@
-"""goahead-01: compare followup_kind with the maintainer's own labels. Only counts leave evals/results/.
+"""goahead-01b: compare the corrected followup_kind with the maintainer's labels on requests not drawn before.
 
   PYTHONPATH=src python evals/followups.py goahead count    # frame sizes only
   PYTHONPATH=src python evals/followups.py goahead freeze   # pin the plan, before sampling
   PYTHONPATH=src python evals/followups.py goahead sample   # draw the private sample once
-  PYTHONPATH=src python evals/followups.py goahead context  # add what the agent said next to the same sample
   PYTHONPATH=src python evals/followups.py goahead suggest  # a separate Claude proposes labels (sends the text)
   PYTHONPATH=src python evals/followups.py goahead label    # the maintainer confirms or corrects, resumable
   PYTHONPATH=src python evals/followups.py goahead score    # write the public counts
 
-Prompt text is read from local logs and stays in evals/results/goahead01/, except that "suggest" sends the
-sample to Anthropic. Neither that Claude nor the labelling screen is given what the classifier said."""
+The first round, goahead-01, ran from this file at commit 9fd913f. Prompt text is read from local logs and stays
+in evals/results/, except that "suggest" sends the sample to Anthropic. Neither that Claude nor the labelling
+screen is given what the classifier said."""
 from __future__ import annotations
 
 import hashlib
@@ -20,6 +20,7 @@ import re
 import sqlite3
 import subprocess
 import tempfile
+import types
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -27,19 +28,23 @@ from datetime import datetime
 from pathlib import Path
 
 from tsumugi import agentlogs, paths, textutil
+from tsumugi.capture import _truncate
+from tsumugi.config import DEFAULTS
 from tsumugi.normalize import parse_ts
 from tsumugi.redact import redact_text
 
 ROOT = Path(__file__).resolve().parents[1]
-PLAN = ROOT / 'evals/goahead-01.json'
-EVIDENCE = ROOT / 'docs/goahead-01-evidence.json'
-OUT = ROOT / 'evals/results/goahead01'
+PLAN = ROOT / 'evals/goahead-01b.json'
+EVIDENCE = ROOT / 'docs/goahead-01b-evidence.json'
+OUT = ROOT / 'evals/results/goahead01b'
+FIRST = ROOT / 'evals/results/goahead01/sample.json'
 SETTINGS = dict(
-    run='goahead-01', seed=20270102, before='2027-01-02', max_length=80, sample=250,
-    minimum=200, precision=0.8, recall=0.7, languages=['ja', 'en'],
-    labels=['continue', 'verify', 'vcs', 'other', 'unsure'], split=['keep', 'avoidable', 'unsure'],
-    suggest_model='claude-opus-5-6', amends='4ec9408')
-FILES = dict(detector_sha256='src/tsumugi/textutil.py', runner_sha256='evals/goahead.py', plan_sha256='docs/goahead-01.md')
+    run='goahead-01b', seed=20270103, before='2027-01-02', max_length=80, sample=250, minimum=200, precision=0.8, recall=0.7,
+    languages=['ja'], labels=['continue', 'verify', 'vcs', 'other', 'unsure'], split=['keep', 'avoidable', 'unsure'],
+    suggest_model='claude-opus-5-6', excludes=dict(run='goahead-01', seed=20270102, languages=['ja', 'en']),
+    old_rules='b67348b')
+FILES = dict(detector_sha256='src/tsumugi/textutil.py', context_sha256='src/tsumugi/signals.py',
+             reader_sha256='src/tsumugi/agentlogs.py', runner_sha256='evals/goahead.py', plan_sha256='docs/goahead-01b.md')
 _JA = re.compile(r'[぀-ヿ㐀-鿿]')
 _IDE = re.compile(r'\A# Context from my IDE setup:.*?^## My request for Codex:\s*', re.S | re.M)
 
@@ -88,26 +93,6 @@ def _scripted(path, source):
     return times
 
 
-def _codex_answers(path):
-    """Newer Codex versions log answers only as message items, which the product's parser does not read."""
-    for rec in agentlogs._jsonl(path):
-        item = rec.get('payload') if isinstance(rec.get('payload'), dict) else {}
-        if rec.get('type') == 'response_item' and item.get('type') == 'message' and item.get('role') == 'assistant':
-            if text := agentlogs._blocks_text(item.get('content')):
-                yield float(parse_ts(rec.get('timestamp'))), text
-
-
-def _with_answers(rows, answers):
-    """Fill in the messages around each prompt where the parser found none."""
-    rows, since = list(rows), 0.0
-    for n, row in enumerate(rows):
-        until = rows[n + 1]['ts'] if n + 1 < len(rows) else float('inf')
-        before = [text for ts, text in answers if since <= ts <= row['ts']]
-        later = [text for ts, text in answers if row['ts'] < ts <= until]
-        yield dict(row, context=row['context'] or (before[-1] if before else ''), after=row['after'] or (later[0] if later else ''))
-        since = row['ts']
-
-
 def _logs(seen):
     """Typed prompts from the agents' own logs. Every session read is added to seen, scripted ones too."""
     home = agentlogs.codex_home()
@@ -118,10 +103,7 @@ def _logs(seen):
             seen.add(session.id)
             scripted = _scripted(path, source)
             if scripted is not True:
-                mine = _from_turns(source, session)
-                if source == 'codex':
-                    mine = _with_answers(mine, list(_codex_answers(path)))
-                yield from (r for r in mine if not scripted or r['ts'] not in scripted)
+                yield from (r for r in _from_turns(source, session) if not scripted or r['ts'] not in scripted)
 
 
 def _snapshot(path):
@@ -205,15 +187,32 @@ def _head(text, limit=600):
     return text if len(text) <= limit else text[:limit] + '…'
 
 
-def draw(rows, plan):
-    rng, chosen = random.Random(plan['seed']), []
-    for lang in plan['languages']:
+def _pick(rows, seed, size, languages):
+    rng, chosen = random.Random(seed), []
+    for lang in languages:
         mine = [r for r in rows if r['language'] == lang]
-        chosen += rng.sample(mine, min(plan['sample'], len(mine)))
+        chosen += rng.sample(mine, min(size, len(mine)))
     rng.shuffle(chosen)
-    # Mask credentials as the product does before it stores or classifies anything; keep only the end of an answer.
+    return chosen
+
+
+def not_drawn(rows, plan, first):
+    """Repeat the first draw, check that it is the sample that was labelled, and leave those requests out."""
+    old = _pick(rows, plan['excludes']['seed'], plan['sample'], plan['excludes']['languages'])
+    if [redact_text(r['typed']) for r in old] != [r['typed'] for r in first]:
+        raise SystemExit('The logs no longer give the first sample, so its requests cannot be left out.')
+    used = {id(r) for r in old}
+    return [r for r in rows if id(r) not in used]
+
+
+def draw(rows, plan, first=()):
+    """stored is the agent's message as tsumugi keeps it, for the rules; context and after are for the people labelling."""
+    known = {text_key(r) for r in first}
+    limit = DEFAULTS['collect']['max_text_chars']
     return [dict(id=n, source=r['source'], language=r['language'], text=redact_text(r['text']), typed=redact_text(r['typed']),
-                 context=_tail(redact_text(r['context'])), after=_head(redact_text(r.get('after') or ''))) for n, r in enumerate(chosen)]
+                 stored=_truncate(redact_text(r['context']), limit), new=text_key(dict(typed=redact_text(r['typed']))) not in known,
+                 context=_tail(redact_text(r['context'])), after=_head(redact_text(r.get('after') or '')))
+            for n, r in enumerate(_pick(rows, plan['seed'], plan['sample'], plan['languages']))]
 
 
 # ---- Labels ----------------------------------------------------------------------------------------------
@@ -351,7 +350,7 @@ def label(sample, suggestions, path, read=input, write=print):
 
 # ---- Score -----------------------------------------------------------------------------------------------
 
-def missed_because(text):
+def missed_because(text, before=''):
     """Why the rules did not call this a plain approval."""
     normalized, words = textutil.norm(text), textutil.keywords(text)
     if len(text.strip()) > 80:
@@ -361,8 +360,19 @@ def missed_because(text):
     if not words:
         return 'no_keyword'
     if words - textutil._ACK - textutil._VERIFY - textutil._VCS - textutil._FILLER:
-        return 'unknown_word'
+        if not before:
+            return 'no_message_before'
+        approves = textutil._APPROVAL.search(normalized) and not textutil._QUESTION.search(normalized)
+        return 'word_not_in_message' if approves else 'no_word_of_approval'
     return 'other_kind'
+
+
+def old_rules(commit):
+    """followup_kind as it was before the correction, from Git."""
+    source = subprocess.run(['git', 'show', f'{commit}:src/tsumugi/textutil.py'], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    module = types.ModuleType('old_textutil')
+    exec(compile(source, 'old_textutil', 'exec'), module.__dict__)
+    return module.followup_kind
 
 
 def rates(confusion):
@@ -381,7 +391,7 @@ def decide(result, plan):
     return 'met' if met else 'not_met'
 
 
-def score(plan, sample, answers, suggestions):
+def score(plan, sample, answers, suggestions, before_fix):
     if set(answers) != {str(r['id']) for r in sample} or not set(answers.values()) <= set(NAMES):
         raise SystemExit('Labels are not complete. Run "label" again.')
     kinds, out = ('continue', 'verify', 'vcs', 'other'), {}
@@ -389,20 +399,19 @@ def score(plan, sample, answers, suggestions):
     def truth(row):
         return kind_of(answers[str(row['id'])])
 
-    def shared(rows):
-        """The label most of the identical texts got; a tie cannot be decided."""
-        top = Counter(map(truth, rows)).most_common(2)
-        return 'unsure' if len(top) == 2 and top[0][1] == top[1][1] else top[0][0]
     for lang in plan['languages']:
         rows = [r for r in sample if r['language'] == lang]
-        pairs = dict(requests=[(truth(r), r) for r in rows], texts=[(shared(g), g[0]) for g in groups(rows).values()])
+        said = {r['id']: textutil.followup_kind(r['text'], r['stored']) or 'other' for r in rows}
+        pairs = dict(requests=[(truth(r), said[r['id']]) for r in rows],
+                     new_texts=[(truth(r), said[r['id']]) for r in rows if r['new']],
+                     old_rules=[(truth(r), before_fix(r['text']) or 'other') for r in rows])
         tables = {}
         for unit, items in pairs.items():
             tables[unit] = {t: dict.fromkeys(kinds, 0) for t in plan['labels']}
-            for real, row in items:
-                tables[unit][real][textutil.followup_kind(row['text']) or 'other'] += 1
-        missed = Counter(missed_because(r['text']) for real, r in pairs['requests']
-                         if real == 'continue' and textutil.followup_kind(r['text']) != 'continue')
+            for real, kind in items:
+                tables[unit][real][kind] += 1
+        missed = Counter(missed_because(r['text'], r['stored']) for r in rows
+                         if truth(r) == 'continue' and said[r['id']] != 'continue')
         split = Counter(APPROVALS[answers[str(r['id'])]] for r in rows if truth(r) == 'continue')
         offered = [(suggestions.get(str(r['id'])), answers[str(r['id'])]) for r in rows]
         review = dict(accepted=sum(bool(s) and s['label'] == a for s, a in offered),
@@ -433,39 +442,36 @@ def counts(rows):
             for lang in SETTINGS['languages'] for mine in [[r for r in rows if r['language'] == lang]]}
 
 
+def remaining(plan):
+    first = json.loads(FIRST.read_text(encoding='utf-8'))['rows']
+    rows, left_out = frame(collect(), dict(plan, languages=plan['excludes']['languages']))
+    return not_drawn(rows, plan, first), left_out, first
+
+
 def main(step):
     if step == 'count':
-        rows, left_out = frame(collect(), SETTINGS)
+        rows, left_out, _ = remaining(SETTINGS)
         return print(json.dumps(dict(frame=counts(rows), left_out=left_out), indent=2))
-    sample_path, context_path = OUT / 'sample.json', OUT / 'context.json'
-    suggestions_path, labels_path = OUT / 'suggestions.json', OUT / 'labels.json'
+    sample_path, suggestions_path, labels_path = OUT / 'sample.json', OUT / 'suggestions.json', OUT / 'labels.json'
     if step == 'freeze':
-        if any(path.exists() for path in (suggestions_path, labels_path, EVIDENCE)):
-            raise SystemExit('The plan cannot change once labelling has started.')
+        if sample_path.exists():
+            raise SystemExit('The plan cannot change once the sample is drawn.')
         PLAN.write_text(json.dumps(dict(SETTINGS, **digests()), indent=2) + '\n')
         return print(PLAN.relative_to(ROOT))
     plan = frozen()
     if step == 'sample':
         if sample_path.exists():
             raise SystemExit('The sample is drawn once.')
-        rows, left_out = frame(collect(), plan)
-        chosen = draw(rows, plan)
+        rows, left_out, first = remaining(plan)
+        chosen = draw(rows, plan, first)
         OUT.mkdir(parents=True, mode=0o700)
         _save(sample_path, dict(rows=chosen, frame=counts(rows), left_out=left_out))
-        return print(json.dumps(dict(frame=counts(rows), left_out=left_out, sample=counts(chosen)), indent=2))
-    if step not in ('context', 'suggest', 'label', 'score'):
+        return print(json.dumps(dict(frame=counts(rows), left_out=left_out, sample=counts(chosen),
+                                     new=sum(r['new'] for r in chosen)), indent=2))
+    if step not in ('suggest', 'label', 'score'):
         raise SystemExit(__doc__)
     saved = json.loads(sample_path.read_text(encoding='utf-8'))
-    if step == 'context':
-        again = draw(frame(collect(), plan)[0], plan)
-        same = ('id', 'source', 'language', 'text', 'typed')
-        if [[r[k] for k in same] for r in again] != [[r[k] for k in same] for r in saved['rows']]:
-            raise SystemExit('The logs no longer give the same sample. Nothing was written.')
-        _save(context_path, {str(r['id']): dict(context=r['context'], after=r['after']) for r in again})
-        return print(json.dumps(dict(requests=len(again), before=sum(bool(r['context']) for r in again),
-                                     after=sum(bool(r['after']) for r in again))))
-    around = json.loads(context_path.read_text(encoding='utf-8'))
-    sample = [dict(r, **around[str(r['id'])]) for r in saved['rows']]
+    sample = saved['rows']
     if step == 'suggest':
         data = suggest(plan, sample, suggestions_path)
         return print(json.dumps(dict(suggested=len(data['items']), of=len(sample), models=data['models'], usd=round(data['cost'], 2))))
@@ -474,6 +480,7 @@ def main(step):
         done = label(sample, offered, labels_path)
         return print('\nすべて終わりました。' if done else '\n保存しました。同じコマンドで続きから始められます。')
     result = dict(run=plan['run'], **{k: plan[k] for k in FILES}, frame=saved['frame'], left_out=saved['left_out'],
-                  sample=counts(sample), results=score(plan, sample, json.loads(labels_path.read_text(encoding='utf-8')), offered))
+                  sample=counts(sample), results=score(plan, sample, json.loads(labels_path.read_text(encoding='utf-8')), offered,
+                                                       old_rules(plan['old_rules'])))
     EVIDENCE.write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result['results'], indent=2))

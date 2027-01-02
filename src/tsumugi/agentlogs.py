@@ -329,6 +329,14 @@ def _is_codex_user_item(rec: dict[str, Any]) -> bool:
     return rec.get("type") == "response_item" and payload.get("type") == "message" and payload.get("role") == "user"
 
 
+def _codex_answer(rec: dict[str, Any]) -> str:
+    """What the agent said in an assistant message item."""
+    payload = rec.get("payload") if isinstance(rec.get("payload"), dict) else {}
+    if rec.get("type") != "response_item" or payload.get("type") != "message" or payload.get("role") != "assistant":
+        return ""
+    return _blocks_text(payload.get("content")).strip()
+
+
 def parse_codex(path: Path) -> Session | None:
     session = Session(id=path.stem)
     turn: Turn | None = None
@@ -339,6 +347,7 @@ def parse_codex(path: Path) -> Session | None:
     records = list(_jsonl(path))
     # Prompts are user message items in every version seen; some versions also send user_message events.
     items = any(_is_codex_user_item(r) and _codex_user_text(r["payload"]) for r in records)
+    answers = any(map(_codex_answer, records))  # newer versions send few or no agent_message events
     for rec in records:
         kind = rec.get("type")
         payload = rec.get("payload") if isinstance(rec.get("payload"), dict) else {}
@@ -359,7 +368,9 @@ def parse_codex(path: Path) -> Session | None:
                 turn.events.append(_event("codex", session.id, ts, cwd, "prompt", text=text))
         elif turn is None:
             continue
-        elif kind == "event_msg" and ptype == "agent_message" and payload.get("message"):
+        elif answers and (text := _codex_answer(rec)):
+            turn.events.append(_event("codex", session.id, ts, cwd, "assistant", text=text))
+        elif not answers and kind == "event_msg" and ptype == "agent_message" and payload.get("message"):
             turn.events.append(_event("codex", session.id, ts, cwd, "assistant", text=str(payload["message"])))
         elif kind == "event_msg" and ptype == "context_compacted":
             turn.events.append(_event("codex", session.id, ts, cwd, "compact"))

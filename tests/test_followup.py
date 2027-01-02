@@ -3,7 +3,8 @@ import unittest
 
 from tsumugi.config import DEFAULTS, load_config
 from tsumugi.distill import heuristic_proposal
-from tsumugi.signals import extract_signals
+from tsumugi.mirror import measure
+from tsumugi.signals import build_sessions, extract_signals
 from tsumugi.textutil import followup_kind
 
 EN = dict(DEFAULTS, general=dict(DEFAULTS['general'], language='en'))
@@ -35,6 +36,28 @@ class FollowupTest(unittest.TestCase):
             '続けて' + 'あ' * 90: '',
         }
         self.assertEqual({text: followup_kind(text) for text in cases}, cases)
+
+    def test_an_approval_may_repeat_what_the_agent_proposed(self):
+        asked = 'テストは通りました。次は README の更新と、不要なブランチの削除です。進めますか？'
+        cases = {
+            'はい、READMEの更新を進めてください': 'continue', 'READMEの更新とブランチの削除を進めて': 'continue',
+            'はい、コミットしてブランチを削除してください': 'vcs', '引き続き進めてください': 'continue', '次進めてください': 'continue',
+            'READMEを更新して': '',  # no word of approval: it could be a task of its own
+            'はい、CHANGELOGの更新も進めて': '', 'READMEの更新を進めてもよいですか': '', 'ブランチの削除は進めないで': '',
+        }
+        self.assertEqual({text: followup_kind(text, asked) for text in cases}, cases)
+        self.assertEqual(followup_kind('はい、READMEの更新を進めてください'), '')
+        self.assertEqual(followup_kind('Yes, update the README', 'Shall I update the README?'), 'continue')
+
+    def test_only_the_message_just_before_a_prompt_counts(self):
+        now = time.time()
+
+        def event(age, kind, text):
+            return dict(repo='/r', session_id='s', ts=now - age, event=kind, text=text, source='hook')
+        found = build_sessions([event(50, 'assistant', 'READMEの更新を進めますか？'), event(40, 'prompt', 'READMEの更新を進めて'),
+                                event(30, 'prompt', 'READMEの更新を進めて'), event(20, 'assistant', '済みました')])
+        self.assertEqual([kind for _, _, kind in found['s'].followups()], ['continue', ''])
+        self.assertEqual(measure(found, now=now)['kinds'], {'continue': 1})
 
     def test_lazy_prompts_become_one_harness_signal_not_skills(self):
         cfg = load_config(None)

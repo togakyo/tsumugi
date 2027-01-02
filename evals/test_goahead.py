@@ -1,6 +1,7 @@
-"""goahead-01 on made-up prompts: no real record is read and no label is real."""
+"""goahead-01b on made-up prompts: no real record is read and no label is real."""
 import copy
 import json
+import subprocess
 import tempfile
 import unittest
 from datetime import datetime
@@ -10,8 +11,10 @@ from unittest import mock
 import evidence
 import goahead
 from followups import CASES
+from tsumugi.textutil import followup_kind
 
-PLAN = dict(goahead.SETTINGS, detector_sha256='d', runner_sha256='r', plan_sha256='p')
+PLAN = dict(goahead.SETTINGS, **dict.fromkeys(goahead.FILES, 'd'))
+BOTH = dict(PLAN, languages=['ja', 'en'])
 DAY = datetime(2026, 12, 1).timestamp()
 
 
@@ -29,7 +32,7 @@ def answered(sample, choose):
 
 def published(sample, answers):
     return dict({k: PLAN[k] for k in ('run', *goahead.FILES)}, sample=goahead.counts(sample),
-                results=goahead.score(PLAN, sample, answers, {}))
+                results=goahead.score(PLAN, sample, answers, {}, followup_kind))
 
 
 class FrameTest(unittest.TestCase):
@@ -37,7 +40,7 @@ class FrameTest(unittest.TestCase):
         late = datetime(2027, 1, 2).timestamp()
         rows = [row('進めて'), row('進めて'), row('進めて', 5), row('/clear', 1), row('あ' * 81, 2), row('👍', 3),
                 row('Go ahead', 4), row('進めて', ts=late)]
-        kept, out = goahead.frame(rows, PLAN)
+        kept, out = goahead.frame(rows, BOTH)
         self.assertEqual([(r['typed'], r['language']) for r in kept], [('進めて', 'ja'), ('Go ahead', 'en'), ('進めて', 'ja')])
         self.assertEqual(out, dict(duplicate=1, command=1, long=1, no_language=1, outside_period=1))
 
@@ -47,14 +50,30 @@ class FrameTest(unittest.TestCase):
         self.assertEqual((kept[0]['typed'], kept[0]['text']), ('進めて', text))
 
     def test_the_sample_is_capped_repeatable_and_masked(self):
-        texts = [f'{n}番を直して' for n in range(300)] + ['Go ahead']
+        texts = [f'{n}番を直して' for n in range(300)]
         sample = sampled(*texts)
         self.assertEqual(goahead.counts(sample)['ja']['requests'], PLAN['sample'])
-        self.assertEqual(goahead.counts(sample)['en']['requests'], 1)
         self.assertEqual(sample, sampled(*texts))
         secret = 'ghp_' + 'a1B2' * 9
         masked = goahead.draw(goahead.frame([row('進めて', context=secret)], PLAN)[0], PLAN)
         self.assertNotIn(secret, json.dumps(masked))
+
+
+    def test_requests_of_the_first_round_are_left_out(self):
+        plan = dict(PLAN, sample=6)
+        rows = goahead.frame([row(t, n) for n, t in enumerate(['進めて'] * 4 + [f'{n}番を直して' for n in range(8)])], plan)[0]
+        first = [dict(typed=r['typed']) for r in goahead._pick(rows, plan['excludes']['seed'], 6, ['ja', 'en'])]
+        rest = goahead.not_drawn(rows, plan, first)
+        self.assertEqual(sorted([r['typed'] for r in rest] + [r['typed'] for r in first]), sorted(r['typed'] for r in rows))
+        known = {r['typed'] for r in first}
+        self.assertTrue(all(r['new'] == (r['typed'] not in known) for r in goahead.draw(rest, plan, first)))
+        with self.assertRaises(SystemExit):
+            goahead.not_drawn(rows, plan, [dict(typed='別')] * 6)
+
+    def test_the_rules_get_the_message_as_it_is_stored(self):
+        sample = goahead.draw(goahead.frame([row('進めて', context='あ' * 2100 + '終')], PLAN)[0], PLAN)
+        self.assertEqual(sample[0]['stored'], 'あ' * 2000 + '…[+101 chars]')
+        self.assertTrue(sample[0]['context'].endswith('終'))
 
 
 class ReadTest(unittest.TestCase):
@@ -142,27 +161,27 @@ class LabelTest(unittest.TestCase):
 
 class ScoreTest(unittest.TestCase):
     def test_counts_rates_and_reasons(self):
-        sample = sampled('進めて', '進めて', '問題ないので続けて', 'READMEを直して', 'はい', 'テストして')
-        answers = answered(sample, {'進めて': 'avoidable', '問題ないので続けて': 'keep', 'READMEを直して': 'other',
-                                    'はい': 'unsure', 'テストして': 'verify'}.get)
-        offered = {k: dict(label='avoidable', reason='') for k in list(answers)[:5]}
-        result = goahead.score(PLAN, sample, answers, offered)['ja']
-        self.assertEqual(result['rates']['requests'], dict(labelled=5, said=2, real=3, hit=2, precision=1.0, recall=0.667))
-        self.assertEqual(result['rates']['texts'], dict(labelled=4, said=1, real=2, hit=1, precision=1.0, recall=0.5))
-        self.assertEqual(result['missed'], dict(refusal_word=1))
-        self.assertEqual(result['split'], dict(keep=1, avoidable=2, unsure=0))
-        self.assertEqual(result['suggestions']['accepted'] + result['suggestions']['changed'], 5)
+        rows = [row(t, n, context='READMEの更新に進みますか？') for n, t in enumerate(
+            ['進めて', '進めて', 'READMEの更新を進めて', '問題ないので続けて', 'CHANGELOGに進めて', 'READMEを直して', 'はい', 'テストして'])]
+        sample = goahead.draw(goahead.frame(rows, PLAN)[0], PLAN, [dict(typed='進めて')])
+        answers = answered(sample, {'進めて': 'avoidable', 'READMEの更新を進めて': 'avoidable', '問題ないので続けて': 'keep',
+                                    'CHANGELOGに進めて': 'keep', 'READMEを直して': 'other', 'はい': 'unsure', 'テストして': 'verify'}.get)
+        offered = {k: dict(label='avoidable', reason='') for k in list(answers)[:7]}
+        result = goahead.score(PLAN, sample, answers, offered, followup_kind)['ja']
+        rates = {k: (v['labelled'], v['said'], v['real'], v['hit']) for k, v in result['rates'].items()}
+        self.assertEqual(rates, dict(requests=(7, 3, 5, 3), new_texts=(5, 1, 3, 1), old_rules=(7, 2, 5, 2)))
+        self.assertEqual(result['missed'], dict(refusal_word=1, word_not_in_message=1))
+        self.assertEqual(result['split'], dict(keep=2, avoidable=3, unsure=0))
+        self.assertEqual(result['suggestions']['accepted'] + result['suggestions']['changed'], 7)
         self.assertEqual(result['suggestions']['without'], 1)
         self.assertEqual(result['decision'], 'pending')
 
-    def test_one_text_with_two_meanings_is_decided_by_most(self):
-        sample = sampled('はい', 'はい', 'はい')
-        ids = [str(r['id']) for r in sample]
-
-        def texts(*labels):
-            return goahead.score(PLAN, sample[:len(labels)], dict(zip(ids, labels)), {})['ja']['confusion']['texts']
-        self.assertEqual(texts('keep', 'avoidable', 'other')['continue']['continue'], 1)
-        self.assertEqual(texts('keep', 'other')['unsure']['continue'], 1)
+    def test_the_old_rules_come_from_git(self):
+        try:
+            old = goahead.old_rules(PLAN['old_rules'])
+        except subprocess.CalledProcessError:
+            self.skipTest('a shallow clone does not hold the old commit')
+        self.assertEqual((old('進めて'), old('次進めてください'), followup_kind('次進めてください')), ('continue', '', 'continue'))
 
     def test_decision_boundaries(self):
         def decide(labelled, said, real, hit):
@@ -178,7 +197,7 @@ class ScoreTest(unittest.TestCase):
         answers = answered(sample, lambda t: 'keep')
         answers.popitem()
         with self.assertRaises(SystemExit):
-            goahead.score(PLAN, sample, answers, {})
+            goahead.score(PLAN, sample, answers, {}, followup_kind)
 
 
 class EvidenceTest(unittest.TestCase):
@@ -203,8 +222,8 @@ class EvidenceTest(unittest.TestCase):
         breaks(lambda d: d['results']['ja']['suggestions'].update(accepted=99))
 
     def test_the_plan_text_and_settings_agree(self):
-        text = (goahead.ROOT / 'docs/goahead-01.md').read_text(encoding='utf-8')
-        for value in ('20270102', '最大250件', '600文字まで', 'claude-opus-5-6', '200件以上', '適合率80%以上', '再現率70%以上', '80文字以下'):
+        text = (goahead.ROOT / 'docs/goahead-01b.md').read_text(encoding='utf-8')
+        for value in ('20270103', '250件', 'claude-opus-5-6', '200件以上', '適合率80%以上', '再現率70%以上', 'b67348b'):
             self.assertIn(value, text)
         if goahead.PLAN.exists():
             plan = json.loads(goahead.PLAN.read_text())

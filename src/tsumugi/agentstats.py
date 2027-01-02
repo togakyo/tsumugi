@@ -30,7 +30,7 @@ def counts(store, repo: Path, cfg: dict[str, Any], days: int | None = None, now:
     from .insights import _rates
     from .mirror import weekly
     from .signals import _directive_items, _legacy_start, build_sessions
-    from .textutil import cluster_keywords, followup_kind, keywords
+    from .textutil import cluster_keywords, keywords
 
     now = time.time() if now is None else now
     days = days or cfg["analysis"]["lookback_days"]
@@ -55,7 +55,7 @@ def counts(store, repo: Path, cfg: dict[str, Any], days: int | None = None, now:
     for name, rows in grouped.items():
         own = [s for sid, s in sessions.items() if agent.get(sid, "unknown") == name]
         prompts = [text for s in own for _, text in s.prompts]
-        nudges = sum(bool(followup_kind(text)) for text in prompts)
+        nudges = sum(bool(kind) for s in own for _, _, kind in s.followups())
         rates = _rates(rows, cfg["analysis"]["verify_patterns"])
         result[name] = dict(sessions=len(own), prompts=len(prompts), tasks=len(prompts) - nudges, followups=nudges,
                             corrections=repeated[name], edited=rates["edited"], verified=rates["verified"],

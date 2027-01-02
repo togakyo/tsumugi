@@ -361,8 +361,8 @@ def rubric_results(data=None):
 
 
 def goahead(data, plan):
-    """goahead-01: the frozen digests, and rates and decisions that the published counts reproduce."""
-    for key in ('run', 'detector_sha256', 'runner_sha256', 'plan_sha256'):
+    """goahead-01 and -01b: the frozen digests, and rates and decisions that the published counts reproduce."""
+    for key in ('run', *(k for k in plan if k.endswith('_sha256'))):
         if data[key] != plan[key]:
             raise ValueError(f'Published goahead-01 does not match the plan: {key}')
     if set(data['results']) != set(plan['languages']):
@@ -373,7 +373,9 @@ def goahead(data, plan):
             if (set(table) != set(plan['labels']) or any(set(v) != kinds for v in table.values())
                     or any(type(n) is not int or n < 0 for v in table.values() for n in v.values())):
                 raise ValueError(f'Invalid goahead-01 counts: {lang}/{unit}')
-            if sum(sum(v.values()) for v in table.values()) != data['sample'][lang][unit]:
+            total = sum(sum(v.values()) for v in table.values())
+            size = data['sample'][lang]['texts' if unit == 'texts' else 'requests']
+            if total > size or (total != size and unit != 'new_texts'):
                 raise ValueError(f'goahead-01 counts do not add up to the sample: {lang}/{unit}')
             sure = [v for k, v in table.items() if k != 'unsure']
             hit, said, real = table['continue']['continue'], sum(v['continue'] for v in sure), sum(table['continue'].values())
@@ -394,12 +396,12 @@ def goahead(data, plan):
     return rows
 
 
-def published_goahead():
+def published_goahead(run='goahead-01'):
     """None until the maintainer's labels are in and the counts are published."""
-    path = ROOT / 'docs/goahead-01-evidence.json'
+    path = ROOT / f'docs/{run}-evidence.json'
     if not path.exists():
         return None
-    return goahead(json.loads(path.read_text()), json.loads((ROOT / 'evals/goahead-01.json').read_text()))
+    return goahead(json.loads(path.read_text()), json.loads((ROOT / f'evals/{run}.json').read_text()))
 
 
 if __name__ == '__main__':
@@ -452,8 +454,9 @@ if __name__ == '__main__':
         arm = fourth['summary']['ja'][version]
         print('preflight-04', 'ja', version, 'correct', arm['hits'].get('conflict', 0), 'of', arm['judged'], 'judged',
               'below sample threshold' if not arm['measurable'] else '')
-    labelled = published_goahead()
-    for lang, (r, decision) in (labelled or {}).items():
-        print(f"goahead-01 {lang} precision {r['hit']}/{r['said']} recall {r['hit']}/{r['real']} labelled {r['labelled']} {decision}")
-    if labelled is None:
-        print('goahead-01 no published labels yet')
+    for run in ('goahead-01', 'goahead-01b'):
+        labelled = published_goahead(run)
+        for lang, (r, decision) in (labelled or {}).items():
+            print(f"{run} {lang} precision {r['hit']}/{r['said']} recall {r['hit']}/{r['real']} labelled {r['labelled']} {decision}")
+        if labelled is None:
+            print(run, 'no published labels yet')

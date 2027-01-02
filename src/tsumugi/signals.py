@@ -87,6 +87,15 @@ class Session:
     repo: str = ""
     background: set[tuple[float, str]] = field(default_factory=set)  # started, result not recorded
 
+    def followups(self) -> list[tuple[float, str, str]]:
+        """Each prompt with its followup_kind, judged with what the agent last said since the prompt before it."""
+        out, since = [], float("-inf")
+        for ts, text in self.prompts:
+            said = [t for t_ts, t in self.assistant if since < t_ts <= ts]
+            out.append((ts, text, followup_kind(text, said[-1] if said else "")))
+            since = ts
+        return out
+
 
 _BUILD_LIKE = re.compile(r"(--build|\bmake\b(?!\s+(test|check))|\bninja\b|\bbuild\b)")
 
@@ -699,7 +708,7 @@ def review_feedback_signals(events: list[dict[str, Any]], cfg: dict[str, Any]) -
 
 def followup_signals(sessions: dict[str, Session], cfg: dict[str, Any]) -> list[Signal]:
     """Many prompts that only approve, nudge on, ask for a test or a commit: the agent stops too often."""
-    items = [(followup_kind(text), sess.id, ts, text) for sess in sessions.values() for ts, text in sess.prompts]
+    items = [(kind, sess.id, ts, text) for sess in sessions.values() for ts, text, kind in sess.followups()]
     items = [item for item in items if item[0]]
     prompts = sum(len(sess.prompts) for sess in sessions.values())
     sids = {item[1] for item in items}

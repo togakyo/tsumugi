@@ -135,7 +135,7 @@ def _count(item: dict[str, Any], events: list[dict[str, Any]], cfg: dict[str, An
                 if _h(head or p["tool"] or "?") == item["key"]:
                     hits.append(s.id)
     elif kind == "routine_followup":
-        hits = [s.id for s in sessions.values() for _, text in s.prompts if followup_kind(text)]
+        hits = [s.id for s in sessions.values() for _, _, kind in s.followups() if kind]
         base = sum(len(s.prompts) for s in sessions.values())
     elif kind == "verification_gap":
         from .insights import _rates
