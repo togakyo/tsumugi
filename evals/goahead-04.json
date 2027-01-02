@@ -1,0 +1,66 @@
+{
+  "run": "goahead-04",
+  "dataset": "SALT-NLP/SWE-chat",
+  "revision": "202b071f18e03c79df5a7287565ce2ebc5ee7756",
+  "seed": 20270105,
+  "limit_bytes": 850000000,
+  "max_file": 3000000,
+  "agents": [
+    "Claude Code",
+    "Codex"
+  ],
+  "general": {
+    "repos": 60,
+    "reserve": 10,
+    "prompts": 30,
+    "sessions": 20,
+    "least": 20
+  },
+  "requests": 20,
+  "repositories": 30,
+  "share": 0.1,
+  "max_length": 80,
+  "minimum": 200,
+  "precision": 0.8,
+  "recall": 0.7,
+  "translate_model": "claude-sonnet-5-6",
+  "suggest_model": "claude-opus-5-6",
+  "old_rules": "786edef",
+  "usd": 15,
+  "dev": {
+    "en": {
+      "size": 200,
+      "per_owner": 10
+    },
+    "ja": {
+      "size": 150,
+      "per_owner": 30
+    }
+  },
+  "ja_sessions": 12,
+  "ja_per_owner": 30,
+  "test": {
+    "en": {
+      "size": 600,
+      "per_owner": 10
+    },
+    "ja": {
+      "size": 600,
+      "per_owner": 30
+    }
+  },
+  "least_real": 30,
+  "blind": {
+    "each": 15,
+    "agree": 0.9,
+    "least": 50
+  },
+  "detector_sha256": "75541b47aa2f7219ea0775d1cdd9a390e5e6dcc8390a1d56f6dee3088a0a1a70",
+  "reader_sha256": "eed2e41d108a3b4eb8fcd6637970d34b8bdb2cb039a65a2d2c5c9039c24cc044",
+  "mask_sha256": "d574cc39af777fc7c8d8254a1943e14e98a166168d94fc68eb84847e6d3b9e56",
+  "runner_sha256": "69a378b3c7a4ef4f317e58195a967618ea85f3346e21b867abbf71f84074e8cd",
+  "base_sha256": "d99865dfb337c19d752eb6a5d957f173148532290a6f3622c2408d59dc52c236",
+  "labels_sha256": "f218a948a69d6928a6eaf6f2ac6a70353c0c42add9f474c4de1f171ba74bbf15",
+  "plan_sha256": "075bd9bd1d1208b0260e105f44151dc3dd495d3335105017c7e33754e1a07f76",
+  "choice_sha256": "52a94839f463c962af3266bea5ca5e38c204687bd5618f6f73dc100faff732a8"
+}

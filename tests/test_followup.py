@@ -49,6 +49,28 @@ class FollowupTest(unittest.TestCase):
         self.assertEqual(followup_kind('はい、READMEの更新を進めてください'), '')
         self.assertEqual(followup_kind('Yes, update the README', 'Shall I update the README?'), 'continue')
 
+    def test_approvals_in_other_words(self):
+        for text in ('sure', 'I agree', 'Please move on', 'yes, let’s do it', 'ok go', 'contineu', 'can you continue?', 'はい。お願いします',
+                     'じゃあ、そうしよう', '続けてもらえますか？', 'おねがいできますか？？', 'めっちゃいいですね！！', 'OKです！', 'では、次へ'):
+            self.assertEqual(followup_kind(text), 'continue', text)
+        for text in ('次はどうすればいいんだっけ', 'どこで確認できる？', 'それで？', 'では', 'now', 'ok?', '進めていいの？', 'もういい', 'go back',
+                     'go to the docs', 'yes but use sqlite', 'いいけど色が違う', 'good question', '1', '?', '続きは明日'):
+            self.assertEqual(followup_kind(text), '', text)
+
+    def test_giving_back_the_one_thing_the_agent_offered(self):
+        for text, asked in (('修正してください', '方法Bが適切です。修正しますか？'), ('fix it', "I'd leave it, but happy to fix it if you want."),
+                            ('add the tests', 'Done. Should I add the tests?')):
+            self.assertEqual((followup_kind(text, asked), followup_kind(text)), ('continue', ''), text)
+        for text, asked in (('use brew', 'Should I use brew or npm?'), ('修正してください', '修正しました。'), ('修正しました', '修正しますか？'),
+                            ('add the docs', 'Should I add the tests?'), ('修正は必要ですか？', '修正しますか？')):
+            self.assertEqual(followup_kind(text, asked), '', text)
+
+    def test_long_repetition_is_quick(self):
+        started = time.perf_counter()
+        for text in ('いいですね' * 15 + 'x', 'してそれして' * 13 + '色', 'do it so ' * 8 + 'x', '続き続け' * 19 + '色'):
+            followup_kind(text[:80])
+        self.assertLess(time.perf_counter() - started, 1)
+
     def test_only_the_message_just_before_a_prompt_counts(self):
         now = time.time()
 

@@ -6,6 +6,7 @@ import json
 import re
 import shlex
 import unicodedata
+from difflib import get_close_matches
 from typing import Any, Iterable, Sequence
 
 _TOKEN = re.compile(r"[a-z0-9_.+#/-]+|[぀-ヿ㐀-鿿豈-﫿ｦ-ﾟ]+")
@@ -194,6 +195,49 @@ _GO_ON = re.compile(r"引き?続き|^次(?=進)")
 _APPROVAL = re.compile(r"進め|続け|はい|承認|よい|良い|いい|お願い|\b(?:ok|okay|yes|go ahead|proceed|continue|approved?|lgtm)\b")
 _QUESTION = re.compile(r"[?？]|か[。.]?$|どう|なぜ|何|教えて")
 
+# A message made only of these phrases approves or nudges, however they are combined ("じゃあ、そうしよう", "sure, go for it").
+_GO_JA = (
+    r"はい|うん|ええ|おけ|オッケー|オーケー|了解(?:です|しました)?|承知(?:です|しました)?|同意(?:します|です)?|賛成(?:です)?|どうぞ"
+    r"|(?:よろしく)?(?:お願い?|おねがい)(?:いたし|致し|し|でき)?(?:ます|たいです)?|よろしく|頼(?:む|みます)|任せ(?:る|ます)"
+    r"|(?:続|つづ)き(?:を|から)?|(?:進|すす)め|(?:続|つづ)け"
+    r"|(?:そう|それ|これ)?(?:やって|して|(?:進|すす)めて|(?:続|つづ)けて|(?:進|すす)んで)(?:ください|下さい|ほしい|欲しい|いい|良い|よい)?"
+    r"|(?:そう|それで|(?:進|すす)め|(?:続|つづ)け)(?:しよう|しましょう?|ましょう?|よう)"
+    r"|(?:とても|めっちゃ|すごく)?(?:いい|良い|良さそう|よさそう|大丈夫|最高|完璧|素晴らしい)(?:です|と思います)?[ねよ]*")
+_LINK_JA = r"じゃあ?|では|それでは|それなら|ぜひ|是非|このまま|そのまま|これで|それで|[でのを]|この|その|次(?:に|へ)?|です[ねよ]*"
+_GO_EN = (
+    r"yes|yeah|yea|yep|yup|ya|sure(?: thing)?|ok|okay|k|alright|all right|absolutely|definitely|of course|(?:i )?agreed?|approved?|lgtm"
+    r"|great|good|cool|nice|perfect|awesome|excellent|fine|(?:sounds|looks|all) good|that works|works for me|thanks|thank you"
+    r"|go|go ahead|go on|go for it|let'?s go|keep going|carry on|move on|continue|proceed|resume|next|(?:let'?s )?do (?:it|that|this|so)|make it so")
+_LINK_EN = r"please|pls|just|then|now|so|and|with (?:it|that|this)"
+_ALL_JA, _SOME_JA = re.compile(f"(?:{_GO_JA}|{_LINK_JA})+"), re.compile(_GO_JA)
+_ALL_EN, _SOME_EN = (re.compile(f"(?:(?:{words})(?: |$))+") for words in (f"{_GO_EN}|{_LINK_EN}", _GO_EN))
+# Asks for it, not about it ("続けてもらえますか？", "can you continue?").
+_POLITE = re.compile(r"(?:(?<=でき)|(?:くれ|もらえ|いただけ))ますか[?]*$|^(?:can|could|will|would) you\b")
+_PAUSES = re.compile(r"[、。，．,.!！~〜…ー\s-]+")
+_ASKS_HOW = re.compile(r"どう(?!ぞ)|どこ|どれ|なぜ|何|いつ(?!も)|っけ|教えて|^(?:(?:ok|and|so|but)[, ]+)*(?:how|what|why|which|where|when|who)\b")
+# The agent offers to do one thing. With a choice in it, naming one side is a decision, not an approval.
+_OFFER = re.compile(r"(?:し|り|き|ち|い|め|べ|け|せ|て|れ)(?:ますか|ましょうか|ょうか)|\b(?:want me to|shall i|should i|would you like me to|happy to|ready to)\b")
+_CHOICE = re.compile(r"\bor\b|それとも|どちら|どっち|どの|どれ|\bwhich\b")
+_ORDERS = re.compile(r"(?:て|てください|て下さい|てほしい|お願いします|しよう|しましょう)$")
+
+
+def _only_go(normalized: str) -> bool:
+    request = _POLITE.sub("ます" if "できますか" in normalized else "", normalized)
+    words = _PAUSES.sub(" ", request.rstrip("?") if request != normalized else request).strip()
+    if words.isascii() and get_close_matches(words, ("continue", "proceed"), 1, 0.85):  # mistyped
+        return True
+    japanese, english = re.sub(r"[ -~]+", "", words), " ".join(re.findall(r"[!-~]+", words))
+    return (bool(words) and (not japanese or bool(_ALL_JA.fullmatch(japanese))) and (not english or bool(_ALL_EN.fullmatch(english)))
+            and bool(_SOME_JA.search(japanese) or _SOME_EN.search(english)))
+
+
+def _accepts_offer(words: set[str], normalized: str, before: str) -> bool:
+    """Gives back the verb of the one thing the agent just offered ("修正しますか？" -> "修正してください")."""
+    offers = [o for o in sentences(norm(before)[-400:])[-3:] if _OFFER.search(o)]
+    if not words or not offers or _CHOICE.search(offers[-1]) or _QUESTION.search(normalized):
+        return False
+    return (normalized.isascii() or bool(_ORDERS.search(normalized.rstrip("。.! ")))) and all(w in offers[-1] for w in words)
+
 
 def _restates(words: set[str], normalized: str, before: str) -> bool:
     """Every remaining word was already in the agent's last message, so the prompt adds no task of its own."""
@@ -213,10 +257,16 @@ def followup_kind(text: str, before: str = "") -> str:
     normalized = norm(text)
     if _REFUSAL.search(normalized):
         return ""
+    if _only_go(normalized.replace("’", "'")):
+        return "continue"
     words = keywords(_GO_ON.sub(lambda m: "次 " if m[0] == "次" else "続行 ", normalized))
     if not words:
         return "continue" if _SHORT_ACK.fullmatch(normalized.rstrip("。.!")) else ""
+    if _ASKS_HOW.search(normalized):
+        return ""
     own = words - _ACK - _VERIFY - _VCS - _FILLER
+    if not words & _VCS and (own or not words & _VERIFY) and _accepts_offer(words - _ACK, normalized, before):
+        return "continue"
     if own and not _restates(own, normalized, before):
         return ""
     if words & _VCS:
@@ -225,7 +275,7 @@ def followup_kind(text: str, before: str = "") -> str:
         return "continue"
     if words & _VERIFY:
         return "verify"
-    return "continue" if words & _ACK else ""
+    return "continue" if words & _ACK and ("?" not in normalized or _POLITE.search(normalized)) else ""
 
 
 def is_vague_request(text: str) -> bool:

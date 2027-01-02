@@ -217,6 +217,24 @@ python3.14 evals/goahead03.py score      # 公開する件数を書き出す
 
 `translate` と `suggest` は、途中で失敗しても、同じコマンドで残りから続けられます。
 
+## goahead-04 判定の修正と測り直し
+
+[計画](../docs/goahead-04.md)。直す用（`dev-` で始まる手順）は終わっています。測る用は、次の順に実行します。
+
+```sh
+export PYTHONPATH=src
+python3.14 evals/goahead04.py fetch      # 測る用の会話を取得する
+python3.14 evals/goahead04.py rows       # 依頼を読み取り、認証情報を伏せる
+python3.14 evals/goahead04.py translate  # 日本語と英語以外を英語にする（本文を Anthropic に送る）
+python3.14 evals/goahead04.py sample     # ラベルを付ける依頼を一度だけ決める
+python3.14 evals/goahead04.py suggest    # 別の Claude がラベルを付ける（本文を Anthropic に送る）
+python3.14 evals/goahead04.py blind      # 確認用の60件を選び、英語に日本語訳を付ける（本文を Anthropic に送る）
+python3.14 evals/goahead04.py label      # 利用者が、案を見ずにラベルを付ける
+python3.14 evals/goahead04.py score      # 公開する件数を書き出す
+```
+
+規則（`src/tsumugi/textutil.py`）や手順を変えると、凍結の確認で止まります。
+
 ## 外部のデータ
 
 | データ | 使う評価 | ライセンスと条件 | 置き場所 |
