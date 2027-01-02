@@ -200,8 +200,25 @@ python3.14 evals/goahead02.py score                  # 2027-02-15 以降に一�
 
 書き出した行と、プロジェクトの対応表は、Git の管理外の `evals/results/goahead02/` に置きます。依頼の本文は残しません。`export` は種類別の件数を出さず、`score` は期限の前には動きません。依頼の分類には、計画に固定したコミットのコードを使います。
 
+## goahead-03 公開された会話での割合
+
+[計画](../docs/goahead-03.md)は凍結済みです。標本の本文は、Git の管理外の `evals/results/goahead03/` にあります。
+
+```sh
+python3.14 evals/goahead03.py fetch      # 選んだセッションを取得する（上限を超えるなら始めない）
+python3.14 evals/goahead03.py rows       # 依頼を読み取り、認証情報を伏せる
+python3.14 evals/goahead03.py translate  # 日本語と英語以外を英語にする（本文を Anthropic に送る）
+python3.14 evals/goahead03.py share      # リポジトリごとの割合。件数だけを出す
+python3.14 evals/goahead03.py sample     # ラベルを付ける依頼を一度だけ引く
+python3.14 evals/goahead03.py suggest    # ラベルの案を作る（本文を Anthropic に送る）
+python3.14 evals/goahead03.py label      # 利用者が確かめる。途中で止められる
+python3.14 evals/goahead03.py score      # 公開する件数を書き出す
+```
+
+`translate` と `suggest` は、途中で失敗しても、同じコマンドで残りから続けられます。
+
 ## 外部のデータ
 
 | データ | 使う評価 | ライセンスと条件 | 置き場所 |
 |---|---|---|---|
-| [SWE-chat](https://huggingface.co/datasets/SALT-NLP/SWE-chat)（Baumann ほか、COLM 2026、[論文](https://arxiv.org/abs/2604.20779)） | [goahead-03](../docs/goahead-03.md)（準備中） | ODC-BY。取得する人が Hugging Face で連絡先の共有に同意する | Git の管理外の `evals/results/goahead03/`。再配布しない |
+| [SWE-chat](https://huggingface.co/datasets/SALT-NLP/SWE-chat)（Baumann ほか、COLM 2026、[論文](https://arxiv.org/abs/2604.20779)） | [goahead-03](../docs/goahead-03.md) | ODC-BY。取得する人が Hugging Face で連絡先の共有に同意する | Git の管理外の `evals/results/goahead03/`。再配布しない |
