@@ -16,21 +16,20 @@ DAY = datetime(2026, 12, 1).timestamp()
 
 
 def row(text, n=0, **fields):
-    return dict(dict(source='codex', session='s', ts=DAY + n, text=text, context='続けますか？'), **fields)
+    return dict(dict(source='codex', session='s', ts=DAY + n, text=text, context='続けますか？', after='続けます。'), **fields)
 
 
 def sampled(*texts):
     return goahead.draw(goahead.frame([row(t, n) for n, t in enumerate(texts)], PLAN)[0], PLAN)
 
 
-def labelled(sample, kind, split='avoidable'):
-    kinds = {k: kind(rows[0]['typed']) for k, rows in goahead.groups(sample).items()}
-    return dict(kinds=kinds, split={str(i): split for i in goahead.split_ids(sample, kinds, PLAN)})
+def answered(sample, choose):
+    return {str(r['id']): choose(r['typed']) for r in sample}
 
 
-def published(sample, labels):
+def published(sample, answers):
     return dict({k: PLAN[k] for k in ('run', *goahead.FILES)}, sample=goahead.counts(sample),
-                results=goahead.score(PLAN, sample, labels))
+                results=goahead.score(PLAN, sample, answers, {}))
 
 
 class FrameTest(unittest.TestCase):
@@ -83,44 +82,87 @@ class ReadTest(unittest.TestCase):
             with mock.patch.dict('os.environ', env):
                 rows = list(goahead._logs(seen))
         self.assertEqual([r['text'] for r in rows], ['進めて', '直して', '続けて'])
-        self.assertEqual(rows[-1]['context'], '直しました。続けますか？')
+        self.assertEqual([(r['context'], r['after']) for r in rows],
+                         [('', ''), ('', '直しました。続けますか？'), ('直しました。続けますか？', '')])
         self.assertEqual(seen, {'c', 'a', 'b'})  # saved events must not bring scripted sessions back
 
 
+class SuggestTest(unittest.TestCase):
+    def test_batches_resume_and_bad_answers_are_dropped(self):
+        sample, sent = sampled(*(f'{n}番を直して' for n in range(40))), []
+
+        def call(model, prompt):
+            self.assertEqual(model, PLAN['suggest_model'])
+            items = json.loads(prompt)
+            self.assertEqual(set(items[0]), {'id', 'before', 'request', 'after'})
+            sent.append(len(items))
+            if len(sent) == 2:
+                raise RuntimeError('quota')
+            return [dict(id=i['id'], label='other', reason='理由') for i in items[1:]] + [
+                dict(id=items[0]['id'], label='made up', reason=''), dict(id=999, label='other', reason='')], 0.1, ['m']
+        with tempfile.TemporaryDirectory() as tmp, mock.patch('builtins.print'):
+            path = Path(tmp) / 's.json'
+            self.assertEqual(len(goahead.suggest(PLAN, sample, path, call, workers=1)['items']), 31)
+            data = goahead.suggest(PLAN, sample, path, call, workers=1)
+        self.assertEqual(sent, [32, 8, 9])
+        self.assertEqual(len(data['items']), 39)
+        self.assertNotIn('999', data['items'])
+
+    def test_the_helper_gets_no_tools_settings_or_predictions(self):
+        reply = dict(structured_output=dict(items=[]), total_cost_usd=0.1, modelUsage={'m': {}})
+        with mock.patch('subprocess.run', return_value=mock.Mock(returncode=0, stdout=json.dumps(reply))) as run:
+            self.assertEqual(goahead.claude('m', 'x'), ([], 0.1, ['m']))
+        args = run.call_args.args[0]
+        self.assertEqual(args[args.index('--tools') + 1], '')
+        for flag in ('--strict-mcp-config', '--no-session-persistence', '--disable-slash-commands'):
+            self.assertIn(flag, args)
+        self.assertNotRegex(goahead.RUBRIC, r'followup_kind|textutil|tsumugi')
+
+
 class LabelTest(unittest.TestCase):
-    def test_labels_resume_go_back_and_never_show_the_prediction(self):
-        sample = sampled('進めて', '進めて', 'テストして', 'READMEを直して')
+    def test_context_suggestion_resume_and_going_back(self):
+        sample = sampled('進めて', '進めて', 'READMEを直して')
+        offered = {str(sample[0]['id']): dict(label='avoidable', reason='確認だけ'), str(sample[1]['id']): dict(label='keep', reason='公開前')}
         shown = []
 
         def run(path, *keys):
             replies = iter(keys)
-            return goahead.label(PLAN, sample, path, read=lambda _: next(replies), write=shown.append)
+            return goahead.label(sample, offered, path, read=lambda _: next(replies), write=shown.append)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'labels.json'
-            self.assertFalse(run(path, '4', 'x', 'b', '1', 'q'))
-            self.assertEqual(list(json.loads(path.read_text())['kinds'].values()), ['continue'])
+            self.assertFalse(run(path, '', 'b', '6', 'q'))
+            self.assertEqual(json.loads(path.read_text()), {str(sample[0]['id']): 'other'})
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
-            self.assertFalse(run(path, 'c', '1', '1', 'q'))  # three distinct texts, then one approval at a time
-            self.assertTrue(run(path, *'1' * 4))
-            data = json.loads(path.read_text())
-        self.assertEqual(len(data['kinds']), 3)
-        self.assertEqual(set(data['split'].values()), {'keep'})
-        self.assertEqual(len(data['split']), 4)
-        self.assertNotRegex('\n'.join(shown), r'continue|verify|vcs|followup')
+            self.assertTrue(run(path, '', '', '9', '4'))  # no suggestion for the third: Enter is not an answer
+            self.assertEqual([json.loads(path.read_text())[str(r['id'])] for r in sample], ['other', 'keep', 'verify'])
+        for part in ('続けますか？', '続けます。', '案: 2', '確認だけ'):
+            self.assertIn(part, shown[0])
+        self.assertNotRegex('\n'.join(shown), r'followup')
 
 
 class ScoreTest(unittest.TestCase):
     def test_counts_rates_and_reasons(self):
         sample = sampled('進めて', '進めて', '問題ないので続けて', 'READMEを直して', 'はい', 'テストして')
-        approvals = ('進めて', '問題ないので続けて')
-        labels = labelled(sample, lambda t: 'continue' if t in approvals else 'unsure' if t == 'はい'
-                          else 'verify' if t == 'テストして' else 'other')
-        result = goahead.score(PLAN, sample, labels)['ja']
+        answers = answered(sample, {'進めて': 'avoidable', '問題ないので続けて': 'keep', 'READMEを直して': 'other',
+                                    'はい': 'unsure', 'テストして': 'verify'}.get)
+        offered = {k: dict(label='avoidable', reason='') for k in list(answers)[:5]}
+        result = goahead.score(PLAN, sample, answers, offered)['ja']
         self.assertEqual(result['rates']['requests'], dict(labelled=5, said=2, real=3, hit=2, precision=1.0, recall=0.667))
         self.assertEqual(result['rates']['texts'], dict(labelled=4, said=1, real=2, hit=1, precision=1.0, recall=0.5))
         self.assertEqual(result['missed'], dict(refusal_word=1))
-        self.assertEqual(result['split'], dict(keep=0, avoidable=3, unsure=0))
+        self.assertEqual(result['split'], dict(keep=1, avoidable=2, unsure=0))
+        self.assertEqual(result['suggestions']['accepted'] + result['suggestions']['changed'], 5)
+        self.assertEqual(result['suggestions']['without'], 1)
         self.assertEqual(result['decision'], 'pending')
+
+    def test_one_text_with_two_meanings_is_decided_by_most(self):
+        sample = sampled('はい', 'はい', 'はい')
+        ids = [str(r['id']) for r in sample]
+
+        def texts(*labels):
+            return goahead.score(PLAN, sample[:len(labels)], dict(zip(ids, labels)), {})['ja']['confusion']['texts']
+        self.assertEqual(texts('keep', 'avoidable', 'other')['continue']['continue'], 1)
+        self.assertEqual(texts('keep', 'other')['unsure']['continue'], 1)
 
     def test_decision_boundaries(self):
         def decide(labelled, said, real, hit):
@@ -133,19 +175,17 @@ class ScoreTest(unittest.TestCase):
 
     def test_unfinished_labels_are_refused(self):
         sample = sampled('進めて', 'READMEを直して')
-        labels = labelled(sample, lambda t: 'continue')
-        for part in ('kinds', 'split'):
-            broken = copy.deepcopy(labels)
-            broken[part].popitem()
-            with self.assertRaises(SystemExit):
-                goahead.score(PLAN, sample, broken)
+        answers = answered(sample, lambda t: 'keep')
+        answers.popitem()
+        with self.assertRaises(SystemExit):
+            goahead.score(PLAN, sample, answers, {})
 
 
 class EvidenceTest(unittest.TestCase):
     def test_published_counts_are_checked_and_hold_no_text(self):
         truth = {t: kind or 'other' for kind, texts in CASES.items() for t in texts}
         sample = sampled(*(t for t in truth if not t.startswith('/')))
-        data = published(sample, labelled(sample, truth.get))
+        data = published(sample, answered(sample, lambda t: 'avoidable' if truth[t] == 'continue' else truth[t]))
         self.assertEqual(evidence.goahead(data, PLAN)['ja'][1], 'pending')
         self.assertNotIn('進めて', json.dumps(data, ensure_ascii=False))
 
@@ -159,10 +199,12 @@ class EvidenceTest(unittest.TestCase):
         breaks(lambda d: d['results']['ja']['rates']['requests'].update(precision=0.5))
         breaks(lambda d: d['results']['ja']['confusion']['requests']['other'].update(other=0))
         breaks(lambda d: d['results']['ja']['missed'].update(length=1))
+        breaks(lambda d: d['results']['ja']['split'].update(keep=99))
+        breaks(lambda d: d['results']['ja']['suggestions'].update(accepted=99))
 
     def test_the_plan_text_and_settings_agree(self):
         text = (goahead.ROOT / 'docs/goahead-01.md').read_text(encoding='utf-8')
-        for value in ('20270102', '最大250件', '最大60件', '200件以上', '適合率80%以上', '再現率70%以上', '80文字以下'):
+        for value in ('20270102', '最大250件', '600文字まで', 'claude-opus-5-6', '200件以上', '適合率80%以上', '再現率70%以上', '80文字以下'):
             self.assertIn(value, text)
         if goahead.PLAN.exists():
             plan = json.loads(goahead.PLAN.read_text())

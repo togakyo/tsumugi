@@ -4,7 +4,6 @@
   "before": "2027-01-02",
   "max_length": 80,
   "sample": 250,
-  "split_sample": 60,
   "minimum": 200,
   "precision": 0.8,
   "recall": 0.7,
@@ -24,7 +23,9 @@
     "avoidable",
     "unsure"
   ],
+  "suggest_model": "claude-opus-5-6",
+  "amends": "4ec9408",
   "detector_sha256": "28b537d8d445b311983fd00822bbbd2f8fa8a6a1e3eec3e417e9c7b1a75bb3d0",
-  "runner_sha256": "ec6f1435da56c3425364e3f2645c192276fd790e8397c0b24c32fdda3db1e72c",
-  "plan_sha256": "5c69953b693b459d3e8b4fef434ee567e029b7359b310e5bba1645ac40e3ddfa"
+  "runner_sha256": "ef8237ac5184d85630d2cfc48a7b0b7469130d768f2203587117a12515320f73",
+  "plan_sha256": "33ef076ddb701c1b4414641af06bf1d737f7576e8884d14dc6184c7e8fad3d05"
 }

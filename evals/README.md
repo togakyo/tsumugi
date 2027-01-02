@@ -178,12 +178,12 @@ PYTHONPATH=src python3.14 evals/followups.py
 
 ## goahead-01 ラベル付きの標本
 
-「進めて」の判定を、利用者本人のラベルと照合します。計画は [goahead-01](../docs/goahead-01.md) で、標本を引く前に凍結しています。モデルもネットワークも使いません。
+「進めて」の判定を、利用者本人のラベルと照合します。計画は [goahead-01](../docs/goahead-01.md) で、標本を引く前に凍結し、採点の前に一度、ラベル付けの方法だけを変えました。前後の AI の発言と、別の Claude が文脈から推測した案を見て、利用者が承認するか直します。
 
 ```sh
 PYTHONPATH=src python3.14 evals/followups.py goahead count    # 対象の件数だけを見る
-PYTHONPATH=src python3.14 evals/followups.py goahead label    # 利用者がラベルを付ける（途中でやめて再開できる）
+PYTHONPATH=src python3.14 evals/followups.py goahead label    # 利用者が案を承認するか直す（途中でやめて再開できる）
 PYTHONPATH=src python3.14 evals/followups.py goahead score    # 件数だけを docs/goahead-01-evidence.json に書く
 ```
 
-`freeze` と `sample` は実行済みで、やり直せません。標本とラベルは依頼の本文を含むため、Git の管理外の `evals/results/goahead01/` に置きます。`label` の画面には依頼の本文が出るので、Agent は実行せず、利用者に頼みます。`score` は、計画、判定のコード（`src/tsumugi/textutil.py`）、実行のコード（`evals/goahead.py`）のどれかが凍結後に変わっていると止まります。公開した件数は `make evidence` が検証します。
+`freeze`、`sample`、`context`、`suggest` は準備の手順で、利用者が実行する必要はありません。`suggest` だけは標本の本文を Anthropic に送り、利用枠を使うので、許可なしに実行しません。標本は引き直しません。標本とラベルは依頼の本文を含むため、Git の管理外の `evals/results/goahead01/` に置きます。`label` の画面には依頼の本文が出るので、Agent は実行せず、利用者に頼みます。`score` は、計画、判定のコード（`src/tsumugi/textutil.py`）、実行のコード（`evals/goahead.py`）のどれかが凍結後に変わっていると止まります。公開した件数は `make evidence` が検証します。

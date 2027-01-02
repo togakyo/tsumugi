@@ -382,8 +382,10 @@ def goahead(data, plan):
             if result['rates'][unit] != expected:
                 raise ValueError(f'goahead-01 rates do not match the counts: {lang}/{unit}')
         r = result['rates']['requests']
-        if sum(result['missed'].values()) != r['real'] - r['hit'] or set(result['split']) != set(plan['split']):
-            raise ValueError(f'goahead-01 misses or split do not match: {lang}')
+        if (sum(result['missed'].values()) != r['real'] - r['hit'] or set(result['split']) != set(plan['split'])
+                or sum(result['split'].values()) != r['real']
+                or sum(result['suggestions'].values()) != data['sample'][lang]['requests']):
+            raise ValueError(f'goahead-01 misses, split or suggestions do not match: {lang}')
         enough = r['labelled'] >= plan['minimum'] and r['said'] and r['real']
         passed = enough and r['hit'] / r['said'] >= plan['precision'] and r['hit'] / r['real'] >= plan['recall']
         if result['decision'] != ('met' if passed else 'not_met' if enough else 'pending'):
