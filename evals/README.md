@@ -178,7 +178,7 @@ PYTHONPATH=src python3.14 evals/followups.py
 
 ## goahead-01 ラベル付きの標本
 
-「進めて」の判定を、利用者本人のラベルと照合します。[goahead-01](../docs/goahead-01.md) は採点済みで、[結果](../docs/goahead-01-results.md)は再現率が基準に届きませんでした。規則を一度だけ直し、まだ引いていない依頼で [goahead-01b](../docs/goahead-01b.md) として測り直します。前後の AI の発言と、別の Claude が文脈から推測した案を見て、利用者が承認するか直します。
+「進めて」の判定を、利用者本人のラベルと照合します。[goahead-01](../docs/goahead-01.md) は採点済みで、[結果](../docs/goahead-01-results.md)は再現率が基準に届きませんでした。規則を一度だけ直し、まだ引いていない依頼で [goahead-01b](../docs/goahead-01b.md) として測り直しました（[結果](../docs/goahead-01b-results.md)）。次のコマンドはその手順で、どちらも採点済みです。前後の AI の発言と、別の Claude が文脈から推測した案を見て、利用者が承認するか直します。
 
 ```sh
 PYTHONPATH=src python3.14 evals/followups.py goahead count    # 残りの件数だけを見る

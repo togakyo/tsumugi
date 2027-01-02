@@ -1,0 +1,179 @@
+{
+  "run": "goahead-01b",
+  "detector_sha256": "468992f031f0d53cea073d38e4f17b7fecea525ed26a3f3523fbb1719d0e2867",
+  "context_sha256": "5f44e99568431ecd7f192d270e5f884d5df775b11153b4a47c21ffce09e9ae76",
+  "reader_sha256": "eed2e41d108a3b4eb8fcd6637970d34b8bdb2cb039a65a2d2c5c9039c24cc044",
+  "runner_sha256": "f218a948a69d6928a6eaf6f2ac6a70353c0c42add9f474c4de1f171ba74bbf15",
+  "plan_sha256": "283b4eb9f14a4a567abf1816691fc1da0b63b31190bb88aaf5f22712dcbb7f97",
+  "frame": {
+    "ja": {
+      "requests": 370,
+      "texts": 205,
+      "sources": {
+        "claude-code": 265,
+        "codex": 105
+      }
+    }
+  },
+  "left_out": {
+    "long": 43,
+    "command": 7,
+    "no_language": 1,
+    "outside_period": 32
+  },
+  "sample": {
+    "ja": {
+      "requests": 250,
+      "texts": 149,
+      "sources": {
+        "claude-code": 178,
+        "codex": 72
+      }
+    }
+  },
+  "results": {
+    "ja": {
+      "confusion": {
+        "requests": {
+          "continue": {
+            "continue": 77,
+            "verify": 0,
+            "vcs": 1,
+            "other": 20
+          },
+          "verify": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 0
+          },
+          "vcs": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 17,
+            "other": 10
+          },
+          "other": {
+            "continue": 6,
+            "verify": 1,
+            "vcs": 0,
+            "other": 117
+          },
+          "unsure": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 1
+          }
+        },
+        "new_texts": {
+          "continue": {
+            "continue": 12,
+            "verify": 0,
+            "vcs": 1,
+            "other": 18
+          },
+          "verify": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 0
+          },
+          "vcs": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 7,
+            "other": 6
+          },
+          "other": {
+            "continue": 4,
+            "verify": 1,
+            "vcs": 0,
+            "other": 72
+          },
+          "unsure": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 1
+          }
+        },
+        "old_rules": {
+          "continue": {
+            "continue": 66,
+            "verify": 0,
+            "vcs": 0,
+            "other": 32
+          },
+          "verify": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 0
+          },
+          "vcs": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 14,
+            "other": 13
+          },
+          "other": {
+            "continue": 0,
+            "verify": 1,
+            "vcs": 0,
+            "other": 123
+          },
+          "unsure": {
+            "continue": 0,
+            "verify": 0,
+            "vcs": 0,
+            "other": 1
+          }
+        }
+      },
+      "rates": {
+        "requests": {
+          "labelled": 249,
+          "said": 83,
+          "real": 98,
+          "hit": 77,
+          "precision": 0.928,
+          "recall": 0.786
+        },
+        "new_texts": {
+          "labelled": 121,
+          "said": 16,
+          "real": 31,
+          "hit": 12,
+          "precision": 0.75,
+          "recall": 0.387
+        },
+        "old_rules": {
+          "labelled": 249,
+          "said": 66,
+          "real": 98,
+          "hit": 66,
+          "precision": 1.0,
+          "recall": 0.673
+        }
+      },
+      "missed": {
+        "no_keyword": 2,
+        "no_word_of_approval": 10,
+        "refusal_word": 3,
+        "word_not_in_message": 6
+      },
+      "split": {
+        "keep": 37,
+        "avoidable": 56,
+        "unsure": 5
+      },
+      "suggestions": {
+        "accepted": 249,
+        "changed": 1,
+        "without": 0
+      },
+      "decision": "met"
+    }
+  }
+}
