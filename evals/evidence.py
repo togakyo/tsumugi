@@ -404,6 +404,35 @@ def published_goahead(run='goahead-01'):
     return goahead(json.loads(path.read_text()), json.loads((ROOT / f'evals/{run}.json').read_text()))
 
 
+def before_after(data, plan):
+    """goahead-02: the frozen digests, and totals and decisions that the counts per model reproduce."""
+    if any(data[k] != plan[k] for k in ('run', 'runner_sha256', 'plan_sha256')):
+        raise ValueError('Published goahead-02 does not match the plan')
+    decisions = []
+    for name, p in data['projects'].items():
+        def added(models, side):
+            return {k: sum(p['models'][m][side][k] for m in models) for k in ('requests', 'continue', 'verify', 'vcs', 'overreach')}
+        common = [m for m, t in p['models'].items() if min(t[s]['requests'] for s in ('before', 'after')) >= plan['minimum_model']]
+        b, a = added(common, 'before'), added(common, 'after')
+        if (sorted(p['common_models']) != sorted(common) or p['same_models'] != dict(before=b, after=a)
+                or p['all'] != {s: added(p['models'], s) for s in ('before', 'after')}):
+            raise ValueError(f'goahead-02 totals do not match the counts per model: {name}')
+        if min(b['requests'], a['requests']) < plan['minimum'] or not b['continue']:
+            expected = 'pending'
+        else:
+            fewer = 3 * a['continue'] * b['requests'] <= 2 * b['continue'] * a['requests']
+            careful = a['overreach'] * b['requests'] <= b['overreach'] * a['requests']
+            expected = 'met' if fewer and careful else 'not_met'
+        if p['decision'] != expected:
+            raise ValueError(f'goahead-02 decision does not follow the frozen rule: {name}')
+        decisions.append(expected)
+    expected = ('pending' if 'pending' in decisions or len(decisions) < 2
+                else decisions[0] if len(set(decisions)) == 1 else 'mixed')
+    if data['decision'] != expected:
+        raise ValueError('goahead-02 overall decision does not follow the frozen rule')
+    return expected
+
+
 if __name__ == '__main__':
     for case, phase, passed, total in published():
         print(f'{case:6} {phase:7} {passed}/{total}')
@@ -460,3 +489,6 @@ if __name__ == '__main__':
             print(f"{run} {lang} precision {r['hit']}/{r['said']} recall {r['hit']}/{r['real']} labelled {r['labelled']} {decision}")
         if labelled is None:
             print(run, 'no published labels yet')
+    path = ROOT / 'docs/goahead-02-evidence.json'
+    print('goahead-02', before_after(json.loads(path.read_text()), json.loads((ROOT / 'evals/goahead-02.json').read_text()))
+          if path.exists() else 'not finished: opens after 2027-02-14')

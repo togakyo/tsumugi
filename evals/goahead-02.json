@@ -1,0 +1,14 @@
+{
+  "run": "goahead-02",
+  "rules": "786edef",
+  "planned": {
+    "A": "2027-01-04",
+    "B": "2027-01-18"
+  },
+  "last": "2027-02-14",
+  "days": 28,
+  "minimum": 30,
+  "minimum_model": 10,
+  "runner_sha256": "248f56dc8129059e59f12774c67d6241b3536b27000f369e4264eb9da978db9a",
+  "plan_sha256": "34681e872d77a856956f8f2e9f53306c8df25c266336637d3d1dea0f3d265adf"
+}

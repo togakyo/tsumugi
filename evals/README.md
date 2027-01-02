@@ -187,3 +187,15 @@ PYTHONPATH=src python3.14 evals/followups.py goahead score    # 件数だけを 
 ```
 
 `freeze`、`sample`、`suggest` は準備の手順で、利用者が実行する必要はありません。`suggest` だけは標本の本文を Anthropic に送り、利用枠を使うので、許可なしに実行しません。標本は引き直しません。標本とラベルは依頼の本文を含むため、Git の管理外の `evals/results/goahead01/` と `goahead01b/` に置きます。`label` の画面には本文が出るので、Agent は実行せず、利用者に頼みます。`score` は、計画に固定したファイル（規則、文脈と記録の読み取り、実行のコード、計画の文書）が凍結後に変わっていると止まります。公開した件数は `make evidence` が検証します。goahead-01 を実行したコードはコミット `9fd913f` にあります。
+
+## goahead-02 指示の前後の比較
+
+「確認を求めずに進める」指示を入れる前後で、続行・承認だけの依頼の割合を比べます。計画は [goahead-02](../docs/goahead-02.md) で凍結しています。モデルもネットワークも使いません。
+
+```sh
+python3.14 evals/goahead02.py export                 # 記録から日時や種類だけを書き出す（約2週間ごと）
+python3.14 evals/goahead02.py applied A 2027-01-04   # 利用者が指示を入れた日を記録する
+python3.14 evals/goahead02.py score                  # 2027-02-15 以降に一度だけ集計する
+```
+
+書き出した行と、プロジェクトの対応表は、Git の管理外の `evals/results/goahead02/` に置きます。依頼の本文は残しません。`export` は種類別の件数を出さず、`score` は期限の前には動きません。依頼の分類には、計画に固定したコミットのコードを使います。
