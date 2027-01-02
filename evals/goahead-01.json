@@ -1,0 +1,30 @@
+{
+  "run": "goahead-01",
+  "seed": 20270102,
+  "before": "2027-01-02",
+  "max_length": 80,
+  "sample": 250,
+  "split_sample": 60,
+  "minimum": 200,
+  "precision": 0.8,
+  "recall": 0.7,
+  "languages": [
+    "ja",
+    "en"
+  ],
+  "labels": [
+    "continue",
+    "verify",
+    "vcs",
+    "other",
+    "unsure"
+  ],
+  "split": [
+    "keep",
+    "avoidable",
+    "unsure"
+  ],
+  "detector_sha256": "28b537d8d445b311983fd00822bbbd2f8fa8a6a1e3eec3e417e9c7b1a75bb3d0",
+  "runner_sha256": "ec6f1435da56c3425364e3f2645c192276fd790e8397c0b24c32fdda3db1e72c",
+  "plan_sha256": "5c69953b693b459d3e8b4fef434ee567e029b7359b310e5bba1645ac40e3ddfa"
+}

@@ -1,6 +1,7 @@
 """Replay routine follow-ups offline. Only aggregate counts leave the in-memory copy."""
 import json
 import sqlite3
+import sys
 from contextlib import closing
 from pathlib import Path
 
@@ -46,5 +47,8 @@ def saved(path, repos):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['goahead']:  # labelled sample: see docs/goahead-01.md
+        import goahead
+        sys.exit(goahead.main(sys.argv[2] if len(sys.argv) == 3 else ''))
     print(json.dumps(dict(synthetic=scores(), saved=saved(paths.registry_path().with_name('tsumugi.db'),
                                                         paths.load_registry())), indent=2))

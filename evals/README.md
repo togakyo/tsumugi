@@ -175,3 +175,15 @@ PYTHONPATH=src python3.14 evals/followups.py
 ```
 
 `synthetic` は分類ごとの [正解数, 例数] です。`saved` は登録順に、全保存期間の依頼数、依頼のあるセッション数、分類別件数、既定のしきい値で続行の指示案を生成できたかを示します。データベースを読み取り専用で開き、メモリ上の複製を使います。未取り込みの記録やプロジェクト固有の設定は使いません。本文やプロジェクト名は出力せず、提案の保存・適用もしません。模擬例は回帰確認用で、実利用での精度や適用効果は測れません。
+
+## goahead-01 ラベル付きの標本
+
+「進めて」の判定を、利用者本人のラベルと照合します。計画は [goahead-01](../docs/goahead-01.md) で、標本を引く前に凍結しています。モデルもネットワークも使いません。
+
+```sh
+PYTHONPATH=src python3.14 evals/followups.py goahead count    # 対象の件数だけを見る
+PYTHONPATH=src python3.14 evals/followups.py goahead label    # 利用者がラベルを付ける（途中でやめて再開できる）
+PYTHONPATH=src python3.14 evals/followups.py goahead score    # 件数だけを docs/goahead-01-evidence.json に書く
+```
+
+`freeze` と `sample` は実行済みで、やり直せません。標本とラベルは依頼の本文を含むため、Git の管理外の `evals/results/goahead01/` に置きます。`label` の画面には依頼の本文が出るので、Agent は実行せず、利用者に頼みます。`score` は、計画、判定のコード（`src/tsumugi/textutil.py`）、実行のコード（`evals/goahead.py`）のどれかが凍結後に変わっていると止まります。公開した件数は `make evidence` が検証します。

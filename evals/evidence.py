@@ -360,6 +360,46 @@ def rubric_results(data=None):
     return counts, decisions
 
 
+def goahead(data, plan):
+    """goahead-01: the frozen digests, and rates and decisions that the published counts reproduce."""
+    for key in ('run', 'detector_sha256', 'runner_sha256', 'plan_sha256'):
+        if data[key] != plan[key]:
+            raise ValueError(f'Published goahead-01 does not match the plan: {key}')
+    if set(data['results']) != set(plan['languages']):
+        raise ValueError('Unexpected goahead-01 languages')
+    kinds, rows = {'continue', 'verify', 'vcs', 'other'}, {}
+    for lang, result in data['results'].items():
+        for unit, table in result['confusion'].items():
+            if (set(table) != set(plan['labels']) or any(set(v) != kinds for v in table.values())
+                    or any(type(n) is not int or n < 0 for v in table.values() for n in v.values())):
+                raise ValueError(f'Invalid goahead-01 counts: {lang}/{unit}')
+            if sum(sum(v.values()) for v in table.values()) != data['sample'][lang][unit]:
+                raise ValueError(f'goahead-01 counts do not add up to the sample: {lang}/{unit}')
+            sure = [v for k, v in table.items() if k != 'unsure']
+            hit, said, real = table['continue']['continue'], sum(v['continue'] for v in sure), sum(table['continue'].values())
+            expected = dict(labelled=sum(sum(v.values()) for v in sure), said=said, real=real, hit=hit,
+                            precision=round(hit / said, 3) if said else None, recall=round(hit / real, 3) if real else None)
+            if result['rates'][unit] != expected:
+                raise ValueError(f'goahead-01 rates do not match the counts: {lang}/{unit}')
+        r = result['rates']['requests']
+        if sum(result['missed'].values()) != r['real'] - r['hit'] or set(result['split']) != set(plan['split']):
+            raise ValueError(f'goahead-01 misses or split do not match: {lang}')
+        enough = r['labelled'] >= plan['minimum'] and r['said'] and r['real']
+        passed = enough and r['hit'] / r['said'] >= plan['precision'] and r['hit'] / r['real'] >= plan['recall']
+        if result['decision'] != ('met' if passed else 'not_met' if enough else 'pending'):
+            raise ValueError(f'goahead-01 decision does not follow the frozen rule: {lang}')
+        rows[lang] = (r, result['decision'])
+    return rows
+
+
+def published_goahead():
+    """None until the maintainer's labels are in and the counts are published."""
+    path = ROOT / 'docs/goahead-01-evidence.json'
+    if not path.exists():
+        return None
+    return goahead(json.loads(path.read_text()), json.loads((ROOT / 'evals/goahead-01.json').read_text()))
+
+
 if __name__ == '__main__':
     for case, phase, passed, total in published():
         print(f'{case:6} {phase:7} {passed}/{total}')
@@ -410,3 +450,8 @@ if __name__ == '__main__':
         arm = fourth['summary']['ja'][version]
         print('preflight-04', 'ja', version, 'correct', arm['hits'].get('conflict', 0), 'of', arm['judged'], 'judged',
               'below sample threshold' if not arm['measurable'] else '')
+    labelled = published_goahead()
+    for lang, (r, decision) in (labelled or {}).items():
+        print(f"goahead-01 {lang} precision {r['hit']}/{r['said']} recall {r['hit']}/{r['real']} labelled {r['labelled']} {decision}")
+    if labelled is None:
+        print('goahead-01 no published labels yet')
