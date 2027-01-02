@@ -199,3 +199,9 @@ python3.14 evals/goahead02.py score                  # 2027-02-15 以降に一�
 ```
 
 書き出した行と、プロジェクトの対応表は、Git の管理外の `evals/results/goahead02/` に置きます。依頼の本文は残しません。`export` は種類別の件数を出さず、`score` は期限の前には動きません。依頼の分類には、計画に固定したコミットのコードを使います。
+
+## 外部のデータ
+
+| データ | 使う評価 | ライセンスと条件 | 置き場所 |
+|---|---|---|---|
+| [SWE-chat](https://huggingface.co/datasets/SALT-NLP/SWE-chat)（Baumann ほか、COLM 2026、[論文](https://arxiv.org/abs/2604.20779)） | [goahead-03](../docs/goahead-03.md)（準備中） | ODC-BY。取得する人が Hugging Face で連絡先の共有に同意する | Git の管理外の `evals/results/goahead03/`。再配布しない |
